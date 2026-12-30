@@ -1,0 +1,68 @@
+# Optional 2D Dynamic Lighting Architecture
+
+Chrono Trigger's native build includes an optional, data-driven 2D dynamic lighting subsystem isolated under `native/ct/src/lighting/` and `native/ct/lighting/`.
+
+For player usage, the `[F9]` editor guide, and the complete TOML authoring schema, see [native/ct/lighting/README.md](../../../native/ct/lighting/README.md). This document covers the C architecture, build gating, run-ahead safety, and how to extend or replace the lighting layer.
+
+---
+
+## Design Principles
+
+1. **Strictly opt-in (`OFF` by default):**
+   - `NSHVC_LIGHT2D=OFF` (in `nativeshvc/CMakeLists.txt`)
+   - `CT_LIGHTING=OFF` (in `native/ct/CMakeLists.txt`)
+   - `CT_LIGHTING_EDITOR=OFF` (in `native/ct/CMakeLists.txt`)
+   - Default upstream builds compile zero lighting sources, link zero lighting symbols, and copy no `lighting/` assets.
+2. **Single narrow integration facade (`src/lighting/lighting.h`):**
+   - Upstream game files (`main.c`, `main_loop.c`, `picture_draw.c`, `settings.{h,c}`, `pause.c`, `pause_panel.{h,c}`) include only `lighting/lighting.h`.
+   - When `CT_LIGHTING` or `CT_LIGHTING_EDITOR` is disabled, every facade function compiles to a `static inline` no-op, leaving zero hard dependencies.
+   - `settings_has_lighting()` mirrors upstream's existing `CT_FILTER` / `settings_has_filter()` pattern, and `SavedSettings` keeps its exact 48-byte binary layout across all build configurations.
+3. **Orthogonal to Cathode CRT:**
+   - Lighting runs in `nativeshvc`'s composable `eng_scene_pass` seam before `eng_picture_shader` (`cathode.c` is untouched). Players can freely combine Lighting (`Off` / `2D Smooth` / `2D Pixel`) with Cathode Ray (`Off` / `On`).
+4. **Zero gameplay state (run-ahead safe):**
+   - Every file under `src/lighting/.*\.c$` is listed in `NOT_STATE` in `native/ct/CMakeLists.txt`, so lighting caches, editor UI buffers, and smooth state transitions never pollute gameplay state sections or break `--ahead-check` determinism.
+
+---
+
+## Module Layout
+
+| File | Built When | Responsibility |
+|---|---|---|
+| `src/lighting/lighting.h` | Always (header) | Single public facade with inline no-op stubs when disabled. |
+| `src/lighting/lighting_config.{h,c}` | `CT_LIGHTING=ON` | Config registry, guardrail sanitizers, directory resolution, cross-platform hot-reload watcher, query APIs, and CLI/init facade (`--lighting-dir`, `--light-editor`). |
+| `src/lighting/lighting_config_internal.h` | `CT_LIGHTING=ON` | Private registry (`LightingConfigStore`) and internal declarations shared across the config modules. |
+| `src/lighting/lighting_defaults.c` | `CT_LIGHTING=ON` | Immutable built-in factory defaults (global settings, mood presets, era light templates, and vertical-slice scene baselines). |
+| `src/lighting/lighting_toml.c` | `CT_LIGHTING=ON` | Guardrailed TOML parser and serializer for `global.toml`, `presets.toml`, `light_presets.toml`, and per-scene TOML files. |
+| `src/lighting/lighting_scene_internal.h` | `CT_LIGHTING=ON` | Private declarations shared between the runtime lighting director and game-state collector. |
+| `src/lighting/lighting_scene_collect.c` | `CT_LIGHTING=ON` | Reads live field/world/battle state for coordinate transforms, actor shadow casters, unlit UI rects, and `[[states]]` trigger evaluation. |
+| `src/lighting/picture_lighting.c` | `CT_LIGHTING=ON` | Per-frame lighting director: fire flicker/shimmer math, mood blending, light/shadow frame assembly, editor hooks, and `nshvc_lighting_set()`. |
+| `src/lighting/dev_lighting_ui.{h,c}` | `CT_LIGHTING_EDITOR=ON` | Interactive 4-tab `[F9]` editor HUD lifecycle, hit-testing, input controller, and `lighting.h` editor facade. |
+| `src/lighting/dev_ui_internal.h` | `CT_LIGHTING_EDITOR=ON` | Private shared state (`DevUiState`), `DevCanvas`, and layout constants across the editor modules. |
+| `src/lighting/dev_ui_canvas.c` | `CT_LIGHTING_EDITOR=ON` | Software RGBA canvas primitives, 5x7 bitmap font, and floating FPS/render-time badge. |
+| `src/lighting/dev_ui_actions.c` | `CT_LIGHTING_EDITOR=ON` | Slider bindings, world/picture coordinate transforms, state preview evaluation, and light/preset editing actions. |
+| `src/lighting/dev_ui_render.c` | `CT_LIGHTING_EDITOR=ON` | Pure panel rendering onto `DevCanvas` (header, tabs, light bars, sliders with saved ticks, footer, preset dropdown). |
+| `src/lighting/dev_scene_warp.c` | `CT_LIGHTING_EDITOR=ON` | `CT_DEV_SCENE` / `CT_DEV_X` / `CT_DEV_Y` / `CT_DEV_STORY_PROG` startup warp helper. |
+
+---
+
+## Build Configuration Matrix
+
+| `NSHVC_LIGHT2D` | `CT_LIGHTING` | `CT_LIGHTING_EDITOR` | Result |
+|---|---|---|---|
+| `OFF` | `OFF` | `OFF` | Vanilla upstream build; zero lighting symbols or assets. |
+| `ON` | `ON` | `OFF` | Player build: runtime 2D lighting + pause menu toggle + `lighting/` TOMLs, no editor/dev warp. |
+| `ON` | `ON` | `ON` | Author/contributor build: runtime lighting + `[F9]`/`[F10]` editor + `CT_DEV_SCENE` warp. |
+| `OFF` | `ON` | `OFF` | Rejected cleanly at CMake configure time with `FATAL_ERROR`. |
+
+---
+
+## Extending the Subsystem
+
+- **Adding a new TOML field:**
+  1. Add the field to `LightingScene` / `LightSourceTuning` / `LightingState` in `src/lighting/lighting_config.h`.
+  2. Clamp with guardrails in `src/lighting/lighting_config.c`, parse/serialize in `src/lighting/lighting_toml.c`, and set factory defaults in `src/lighting/lighting_defaults.c`.
+  3. Consume it in `src/lighting/picture_lighting.c` (and optionally expose a slider in `src/lighting/dev_ui_actions.c`).
+- **Adding new runtime emitters (for example, battle spell lights):**
+  - Collect dynamic emitter positions in `src/lighting/picture_lighting.c` inside `build_scene_lighting()` and append `nshvc_point_light` entries before calling `nshvc_lighting_set(&L)`.
+- **Replacing the lighting implementation entirely:**
+  - Any alternative implementation only needs to provide the functions declared in `src/lighting/lighting.h` (or hook a different `eng_scene_pass` in `nativeshvc/src/engine/scene_pass.h`).
