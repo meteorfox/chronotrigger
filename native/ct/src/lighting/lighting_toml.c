@@ -1,0 +1,1270 @@
+/*
+ * lighting_toml.c: lightweight guardrailed TOML parser and serializer for global,
+ * mood preset, era light template, and per-scene lighting configs.
+ */
+#include <ctype.h>
+#include <errno.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lighting/lighting_config_internal.h"
+
+/* ---- TOML Lexical & Value Parsers ---- */
+
+/* Strips leading UTF-8 BOM (common on Windows editors) if present. */
+static char *skip_bom(char *s)
+{
+    if ((unsigned char)s[0] == 0xEF && (unsigned char)s[1] == 0xBB && (unsigned char)s[2] == 0xBF) {
+        return s + 3;
+    }
+    return s;
+}
+
+static char *trim_ws(char *s)
+{
+    while (*s && isspace((unsigned char)*s)) s++;
+    size_t len = strlen(s);
+    while (len > 0 && isspace((unsigned char)s[len - 1])) {
+        s[--len] = '\0';
+    }
+    return s;
+}
+
+/* Strips # comments that are outside double quotes. */
+static void strip_comment(char *s)
+{
+    const char *start = s;
+    bool in_str = false;
+    for (; *s; s++) {
+        if (*s == '"' && (s == start || s[-1] != '\\')) {
+            in_str = !in_str;
+        } else if (*s == '#' && !in_str) {
+            *s = '\0';
+            return;
+        }
+    }
+}
+
+static bool parse_string(const char *val, char *out, size_t cap)
+{
+    while (*val && isspace((unsigned char)*val)) val++;
+    if (*val != '"') {
+        lc_copy_str(out, cap, val);
+        return out[0] != '\0';
+    }
+    val++;
+    size_t n = 0;
+    while (*val && *val != '"') {
+        if (*val == '\\' && val[1] != '\0') {
+            val++;
+        }
+        if (n + 1 < cap) {
+            out[n++] = *val;
+        }
+        val++;
+    }
+    out[n] = '\0';
+    return true;
+}
+
+static bool parse_float(const char *val, float *out)
+{
+    char *end = NULL;
+    float v = strtof(val, &end);
+    if (end == val || !isfinite(v)) {
+        return false;
+    }
+    *out = v;
+    return true;
+}
+
+static bool parse_int(const char *val, int *out)
+{
+    char *end = NULL;
+    errno = 0;
+    long v = strtol(val, &end, 0);
+    if (end == val || errno == ERANGE || v < -1000000L || v > 1000000L) {
+        return false;
+    }
+    *out = (int)v;
+    return true;
+}
+
+static bool parse_bool(const char *val, bool *out)
+{
+    if (lc_str_ieq(val, "true") || strcmp(val, "1") == 0) {
+        *out = true;
+        return true;
+    }
+    if (lc_str_ieq(val, "false") || strcmp(val, "0") == 0) {
+        *out = false;
+        return true;
+    }
+    return false;
+}
+
+static int parse_float_array(const char *val, float *out, int max_n)
+{
+    const char *p = strchr(val, '[');
+    if (p == NULL) {
+        return 0;
+    }
+    p++;
+    int count = 0;
+    while (*p && *p != ']' && count < max_n) {
+        while (*p && (isspace((unsigned char)*p) || *p == ',')) p++;
+        if (*p == ']' || *p == '\0') break;
+        char *end = NULL;
+        float v = strtof(p, &end);
+        if (end == p || !isfinite(v)) break;
+        out[count++] = v;
+        p = end;
+    }
+    return count;
+}
+
+/* Extracts the raw value string for a key inside a TOML inline table `{ k = v, ... }`. */
+static bool parse_inline_table_kv(const char *table_str, const char *key, char *out, size_t cap)
+{
+    const char *lb = strchr(table_str, '{');
+    if (lb == NULL) {
+        return false;
+    }
+    const char *rb = strchr(lb + 1, '}');
+    if (rb == NULL) {
+        return false;
+    }
+    const char *p = lb + 1;
+    while (p < rb) {
+        while (p < rb && (isspace((unsigned char)*p) || *p == ',')) p++;
+        if (p >= rb) break;
+        const char *kstart = p;
+        while (p < rb && *p != '=' && *p != ',') p++;
+        if (p >= rb || *p != '=') {
+            while (p < rb && *p != ',') p++;
+            continue;
+        }
+        const char *kend = p;
+        while (kend > kstart && isspace((unsigned char)kend[-1])) kend--;
+        p++; /* skip '=' */
+        while (p < rb && isspace((unsigned char)*p)) p++;
+        const char *vstart = p;
+        bool in_str = false;
+        while (p < rb && (in_str || *p != ',')) {
+            if (*p == '"' && (p == vstart || p[-1] != '\\')) {
+                in_str = !in_str;
+            }
+            p++;
+        }
+        const char *vend = p;
+        while (vend > vstart && isspace((unsigned char)vend[-1])) vend--;
+
+        size_t klen = (size_t)(kend - kstart);
+        if (strlen(key) == klen) {
+            bool eq = true;
+            for (size_t i = 0; i < klen; i++) {
+                if (tolower((unsigned char)kstart[i]) != tolower((unsigned char)key[i])) {
+                    eq = false;
+                    break;
+                }
+            }
+            if (eq) {
+                size_t vlen = (size_t)(vend - vstart);
+                if (vlen >= cap) vlen = cap - 1;
+                memcpy(out, vstart, vlen);
+                out[vlen] = '\0';
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static int parse_shadow_style(const char *val, int fallback)
+{
+    char buf[32];
+    if (!parse_string(val, buf, sizeof buf)) {
+        return fallback;
+    }
+    if (lc_str_ieq(buf, "oval")) return NSHVC_SHADOW_OVAL;
+    if (lc_str_ieq(buf, "sprite")) return NSHVC_SHADOW_SPRITE;
+    return fallback;
+}
+
+static int parse_light_shape(const char *val, int fallback)
+{
+    char buf[32];
+    if (!parse_string(val, buf, sizeof buf)) {
+        return fallback;
+    }
+    if (lc_str_ieq(buf, "point") || lc_str_ieq(buf, "radial") || lc_str_ieq(buf, "bulb")) {
+        return NSHVC_LIGHT_POINT;
+    }
+    if (lc_str_ieq(buf, "spot") || lc_str_ieq(buf, "cone") || lc_str_ieq(buf, "directional")) {
+        return NSHVC_LIGHT_SPOT;
+    }
+    if (lc_str_ieq(buf, "area") || lc_str_ieq(buf, "window") || lc_str_ieq(buf, "panel")) {
+        return NSHVC_LIGHT_AREA;
+    }
+    return fallback;
+}
+
+static const char *light_shape_name(int shape)
+{
+    if (shape == NSHVC_LIGHT_SPOT) return "spot";
+    if (shape == NSHVC_LIGHT_AREA) return "area";
+    return "point";
+}
+
+/* ---- Load global.toml ---- */
+
+void lc_load_global_toml(void)
+{
+    lc_store.live_global = *lc_factory_global();
+    char path[1100];
+    snprintf(path, sizeof path, "%s/global.toml", lc_store.resolved_dir);
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        return;
+    }
+
+    char line[512];
+    bool in_global = true;
+    bool first_line = true;
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        strip_comment(p);
+        char *s = trim_ws(p);
+        if (*s == '\0') continue;
+        if (*s == '[') {
+            in_global = lc_str_ieq(s, "[global]");
+            continue;
+        }
+        if (!in_global) continue;
+        char *eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = '\0';
+        char *k = trim_ws(s);
+        char *v = trim_ws(eq + 1);
+        float fv;
+        if (lc_str_ieq(k, "shadow_style")) {
+            lc_store.live_global.shadow_style = parse_shadow_style(v, lc_store.live_global.shadow_style);
+        } else if (lc_str_ieq(k, "shadow_strength") && parse_float(v, &fv)) {
+            lc_store.live_global.shadow_strength = fv;
+        } else if (lc_str_ieq(k, "rim_scale") && parse_float(v, &fv)) {
+            lc_store.live_global.rim_scale = fv;
+        } else if (lc_str_ieq(k, "light_scale") && parse_float(v, &fv)) {
+            lc_store.live_global.light_scale = fv;
+        } else if (lc_str_ieq(k, "ambient_lift") && parse_float(v, &fv)) {
+            lc_store.live_global.ambient_lift = fv;
+        } else if (lc_str_ieq(k, "default_preset")) {
+            parse_string(v, lc_store.live_global.default_preset, sizeof lc_store.live_global.default_preset);
+        }
+    }
+    fclose(f);
+    lc_sanitize_global(&lc_store.live_global);
+}
+
+/* ---- Load presets.toml ---- */
+
+static void load_factory_presets(void)
+{
+    int count = 0;
+    const LightingPreset *src = lc_factory_presets(&count);
+    if (count > LIGHT_PRESETS_MAX) {
+        count = LIGHT_PRESETS_MAX;
+    }
+    lc_store.preset_count = count;
+    for (int i = 0; i < count; i++) {
+        lc_store.presets[i] = src[i];
+        lc_sanitize_preset(&lc_store.presets[i]);
+    }
+}
+
+static void apply_preset_kv(LightingPreset *p, const char *k, const char *v)
+{
+    float arr[3], fv;
+    if (lc_str_ieq(k, "label")) {
+        parse_string(v, p->label, sizeof p->label);
+    } else if (lc_str_ieq(k, "ambient") && parse_float_array(v, arr, 3) == 3) {
+        p->ambient_r = arr[0]; p->ambient_g = arr[1]; p->ambient_b = arr[2];
+    } else if (lc_str_ieq(k, "dir_color") && parse_float_array(v, arr, 3) == 3) {
+        p->dir_r = arr[0]; p->dir_g = arr[1]; p->dir_b = arr[2];
+    } else if (lc_str_ieq(k, "dir_intensity") && parse_float(v, &fv)) {
+        p->dir_intensity = fv;
+    } else if (lc_str_ieq(k, "dir_angle") && parse_float(v, &fv)) {
+        p->dir_angle = fv;
+    } else if (lc_str_ieq(k, "dir_shadow_scale") && parse_float(v, &fv)) {
+        p->dir_shadow_scale = fv;
+    } else if (lc_str_ieq(k, "warmth_lift") && parse_float(v, &fv)) {
+        p->warmth_lift = fv;
+    } else if (lc_str_ieq(k, "shadow_style")) {
+        p->shadow_style = parse_shadow_style(v, p->shadow_style);
+    } else if (lc_str_ieq(k, "shadow_opacity") && parse_float(v, &fv)) {
+        p->shadow_opacity = fv;
+    } else if (lc_str_ieq(k, "shadow_length") && parse_float(v, &fv)) {
+        p->shadow_length = fv;
+    } else if (lc_str_ieq(k, "shadow_softness") && parse_float(v, &fv)) {
+        p->shadow_softness = fv;
+    } else if (lc_str_ieq(k, "rim_strength") && parse_float(v, &fv)) {
+        p->rim_strength = fv;
+    } else if (lc_str_ieq(k, "body_shade") && parse_float(v, &fv)) {
+        p->body_shade = fv;
+    } else if (lc_str_ieq(k, "contact_ao") && parse_float(v, &fv)) {
+        p->contact_ao = fv;
+    }
+}
+
+void lc_load_presets_toml(void)
+{
+    load_factory_presets();
+    char path[1100];
+    snprintf(path, sizeof path, "%s/presets.toml", lc_store.resolved_dir);
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        return;
+    }
+
+    const LightingPreset *base = lc_factory_presets(NULL);
+    char line[512];
+    LightingPreset *cur = NULL;
+    bool first_line = true;
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        strip_comment(p);
+        char *s = trim_ws(p);
+        if (*s == '\0') continue;
+        if (*s == '[') {
+            cur = NULL;
+            if (strncmp(s, "[preset.", 8) == 0) {
+                char *end = strchr(s + 8, ']');
+                if (end != NULL) {
+                    *end = '\0';
+                    const char *id = s + 8;
+                    int idx = lighting_config_find_preset(id);
+                    if (idx >= 0) {
+                        cur = &lc_store.presets[idx];
+                    } else if (lc_store.preset_count < LIGHT_PRESETS_MAX) {
+                        cur = &lc_store.presets[lc_store.preset_count++];
+                        *cur = base[0];
+                        lc_copy_str(cur->id, sizeof cur->id, id);
+                        lc_copy_str(cur->label, sizeof cur->label, id);
+                    }
+                }
+            }
+            continue;
+        }
+        if (cur == NULL) continue;
+        char *eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = '\0';
+        apply_preset_kv(cur, trim_ws(s), trim_ws(eq + 1));
+    }
+    fclose(f);
+    for (int i = 0; i < lc_store.preset_count; i++) {
+        lc_sanitize_preset(&lc_store.presets[i]);
+    }
+}
+
+/* ---- Load light_presets.toml (Reusable Era Light Templates) ---- */
+
+static void load_factory_light_templates(void)
+{
+    int count = 0;
+    const LightTemplate *src = lc_factory_light_templates(&count);
+    if (count > LIGHT_TEMPLATES_MAX) {
+        count = LIGHT_TEMPLATES_MAX;
+    }
+    lc_store.light_template_count = count;
+    for (int i = 0; i < count; i++) {
+        lc_store.light_templates[i] = src[i];
+        lc_sanitize_light_template(&lc_store.light_templates[i]);
+    }
+}
+
+static void apply_light_template_kv(LightTemplate *lt, const char *k, const char *v)
+{
+    float arr[3], fv;
+    bool bv;
+    LightSourceTuning *src = &lt->tuning;
+    if (lc_str_ieq(k, "name") || lc_str_ieq(k, "label")) {
+        parse_string(v, src->name, sizeof src->name);
+    } else if (lc_str_ieq(k, "era")) {
+        parse_string(v, lt->era, sizeof lt->era);
+        lt->era_index = lc_parse_era_index(lt->era);
+    } else if (lc_str_ieq(k, "type") || lc_str_ieq(k, "shape")) {
+        src->shape = parse_light_shape(v, src->shape);
+    } else if (lc_str_ieq(k, "color") && parse_float_array(v, arr, 3) == 3) {
+        src->r = arr[0]; src->g = arr[1]; src->b = arr[2];
+    } else if (lc_str_ieq(k, "core_color") && parse_float_array(v, arr, 3) == 3) {
+        src->core_r = arr[0]; src->core_g = arr[1]; src->core_b = arr[2];
+    } else if (lc_str_ieq(k, "radius") && parse_float(v, &fv)) {
+        src->radius = fv;
+    } else if (lc_str_ieq(k, "inner_radius") && parse_float(v, &fv)) {
+        src->inner_radius = fv;
+    } else if (lc_str_ieq(k, "intensity") && parse_float(v, &fv)) {
+        src->intensity = fv;
+    } else if (lc_str_ieq(k, "falloff") && parse_float(v, &fv)) {
+        src->falloff = fv;
+    } else if (lc_str_ieq(k, "flicker_amt") && parse_float(v, &fv)) {
+        src->flicker_amt = fv;
+    } else if (lc_str_ieq(k, "core_intensity") && parse_float(v, &fv)) {
+        src->core_intensity = fv;
+    } else if (lc_str_ieq(k, "angle") && parse_float(v, &fv)) {
+        src->dir_angle = fv;
+    } else if (lc_str_ieq(k, "cone") && parse_float(v, &fv)) {
+        src->cone_deg = fv;
+    } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
+        src->width = fv;
+    } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
+        src->floor_up = bv;
+    } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
+        src->sigil_glow = bv;
+    } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
+        lt->casts_shadows = bv;
+    } else if (lc_str_ieq(k, "jitter") && parse_bool(v, &bv)) {
+        lt->jitter = bv;
+    }
+}
+
+void lc_load_light_presets_toml(void)
+{
+    load_factory_light_templates();
+    char path[1100];
+    snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        return;
+    }
+
+    const LightTemplate *base = lc_factory_light_templates(NULL);
+    char line[512];
+    LightTemplate *cur = NULL;
+    bool first_line = true;
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        strip_comment(p);
+        char *s = trim_ws(p);
+        if (*s == '\0') continue;
+        if (*s == '[') {
+            cur = NULL;
+            if (strncmp(s, "[light.", 7) == 0) {
+                char *end = strchr(s + 7, ']');
+                if (end != NULL) {
+                    *end = '\0';
+                    const char *id = s + 7;
+                    int idx = -1;
+                    for (int i = 0; i < lc_store.light_template_count; i++) {
+                        if (lc_str_ieq(lc_store.light_templates[i].id, id)) {
+                            idx = i;
+                            break;
+                        }
+                    }
+                    if (idx >= 0) {
+                        cur = &lc_store.light_templates[idx];
+                    } else if (lc_store.light_template_count < LIGHT_TEMPLATES_MAX) {
+                        cur = &lc_store.light_templates[lc_store.light_template_count++];
+                        *cur = base[0];
+                        lc_copy_str(cur->id, sizeof cur->id, id);
+                        lc_copy_str(cur->tuning.name, sizeof cur->tuning.name, id);
+                    }
+                }
+            }
+            continue;
+        }
+        if (cur == NULL) continue;
+        char *eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = '\0';
+        apply_light_template_kv(cur, trim_ws(s), trim_ws(eq + 1));
+    }
+    fclose(f);
+    for (int i = 0; i < lc_store.light_template_count; i++) {
+        lc_sanitize_light_template(&lc_store.light_templates[i]);
+    }
+}
+
+/* ---- Load Scene TOML (Overlay over Factory Defaults) ---- */
+
+enum {
+    SEC_ROOT = 0,
+    SEC_SCENE = 1,
+    SEC_SOURCE = 2,
+    SEC_LIGHT = 3,
+    SEC_TILE_LIGHT = 4,
+    SEC_PROP_SHADOW = 5,
+    SEC_STATE = 6
+};
+
+void lighting_config_load_scene(u16 place, LightingScene *out)
+{
+    lighting_config_factory_scene(place, out);
+
+    char path[1200];
+    if (!lc_find_scene_file(place, path, sizeof path)) {
+        return;
+    }
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        return;
+    }
+
+    LightingScene factory_snap = *out;
+    u32 src_set_mask[LIGHT_GROUPS_MAX];
+    memset(src_set_mask, 0, sizeof src_set_mask);
+
+    int sec = SEC_ROOT;
+    bool cleared_sources = false;
+    bool cleared_lights = false;
+    bool cleared_tile_rules = false;
+    bool cleared_props = false;
+    bool cleared_states = false;
+    bool first_line = true;
+    char line[512];
+
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        strip_comment(p);
+        char *s = trim_ws(p);
+        if (*s == '\0') continue;
+
+        if (*s == '[') {
+            if (lc_str_ieq(s, "[scene]")) {
+                sec = SEC_SCENE;
+            } else if (lc_str_ieq(s, "[[sources]]")) {
+                if (!cleared_sources) {
+                    out->source_count = 0;
+                    cleared_sources = true;
+                }
+                if (out->source_count < LIGHT_GROUPS_MAX) {
+                    LightSourceTuning *dst = &out->sources[out->source_count++];
+                    *dst = (LightSourceTuning){
+                        .name = "LIGHT",
+                        .shape = NSHVC_LIGHT_POINT,
+                        .r = 1.0f, .g = 0.6f, .b = 0.2f,
+                        .core_r = 1.0f, .core_g = 0.85f, .core_b = 0.45f,
+                        .radius = 64.0f, .inner_radius = 6.0f,
+                        .intensity = 1.5f, .falloff = 1.8f, .flicker_amt = 0.5f, .core_intensity = 0.0f,
+                        .dir_angle = 90.0f, .cone_deg = 60.0f, .width = 28.0f
+                    };
+                    sec = SEC_SOURCE;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[lights]]")) {
+                if (!cleared_lights) {
+                    out->light_count = 0;
+                    cleared_lights = true;
+                }
+                if (out->light_count < LIGHT_PLACED_MAX) {
+                    PlacedLight *dst = &out->lights[out->light_count++];
+                    memset(dst, 0, sizeof *dst);
+                    dst->radius_scale = 1.0f;
+                    dst->intensity_scale = 1.0f;
+                    dst->casts_shadows = true;
+                    sec = SEC_LIGHT;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[tile_lights]]")) {
+                if (!cleared_tile_rules) {
+                    out->tile_rule_count = 0;
+                    cleared_tile_rules = true;
+                }
+                if (out->tile_rule_count < LIGHT_TILE_RULES_MAX) {
+                    TileLightRule *dst = &out->tile_rules[out->tile_rule_count++];
+                    memset(dst, 0, sizeof *dst);
+                    dst->layer = 1;
+                    dst->offset_x = 8.0f;
+                    dst->offset_y = 8.0f;
+                    dst->scale = 1.0f;
+                    dst->casts_shadows = true;
+                    sec = SEC_TILE_LIGHT;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[prop_shadows]]")) {
+                if (!cleared_props) {
+                    out->prop_shadow_count = 0;
+                    cleared_props = true;
+                }
+                if (out->prop_shadow_count < LIGHT_PROP_SHADOWS_MAX) {
+                    PropShadow *dst = &out->prop_shadows[out->prop_shadow_count++];
+                    *dst = (PropShadow){ 128.0f, 128.0f, 10.0f, 5.0f, 28.0f, 0.85f, "" };
+                    sec = SEC_PROP_SHADOW;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[states]]")) {
+                if (!cleared_states) {
+                    out->state_count = 0;
+                    cleared_states = true;
+                }
+                if (out->state_count < LIGHT_STATES_MAX) {
+                    LightingState *dst = &out->states[out->state_count++];
+                    memset(dst, 0, sizeof *dst);
+                    dst->transition = 0.30f;
+                    dst->tile_layer = 1;
+                    dst->tile_col = -1;
+                    dst->tile_row = -1;
+                    dst->flag_mask = 0xFFu;
+                    dst->shadow_style = out->shadow_style;
+                    sec = SEC_STATE;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else {
+                sec = SEC_ROOT;
+            }
+            continue;
+        }
+
+        char *eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = '\0';
+        char *k = trim_ws(s);
+        char *v = trim_ws(eq + 1);
+        float arr[3], fv;
+        int iv;
+        bool bv;
+
+        if (sec == SEC_ROOT || sec == SEC_SCENE) {
+            if (lc_str_ieq(k, "name")) {
+                parse_string(v, out->name, sizeof out->name);
+            } else if (lc_str_ieq(k, "preset")) {
+                char pid[32];
+                if (parse_string(v, pid, sizeof pid)) {
+                    int idx = lighting_config_find_preset(pid);
+                    if (idx >= 0) {
+                        lighting_scene_apply_preset(out, idx);
+                    }
+                }
+            } else if (lc_str_ieq(k, "shadow_layers")) {
+                char sl[32];
+                if (parse_string(v, sl, sizeof sl)) {
+                    out->shadow_bg2_only = lc_str_ieq(sl, "bg2");
+                }
+            } else if (lc_str_ieq(k, "indoor") && parse_bool(v, &bv)) {
+                out->indoor = bv;
+            } else if (lc_str_ieq(k, "ambient") && parse_float_array(v, arr, 3) == 3) {
+                out->ambient_r = arr[0]; out->ambient_g = arr[1]; out->ambient_b = arr[2];
+            } else if (lc_str_ieq(k, "dir_color") && parse_float_array(v, arr, 3) == 3) {
+                out->dir_r = arr[0]; out->dir_g = arr[1]; out->dir_b = arr[2];
+            } else if (lc_str_ieq(k, "dir_intensity") && parse_float(v, &fv)) {
+                out->dir_intensity = fv;
+            } else if (lc_str_ieq(k, "dir_angle") && parse_float(v, &fv)) {
+                out->dir_angle = fv;
+            } else if (lc_str_ieq(k, "dir_shadow_scale") && parse_float(v, &fv)) {
+                out->dir_shadow_scale = fv;
+            } else if (lc_str_ieq(k, "warmth_lift") && parse_float(v, &fv)) {
+                out->warmth_lift = fv;
+            } else if (lc_str_ieq(k, "shadow_style")) {
+                out->shadow_style = parse_shadow_style(v, out->shadow_style);
+            } else if (lc_str_ieq(k, "shadow_opacity") && parse_float(v, &fv)) {
+                out->shadow_opacity = fv;
+            } else if (lc_str_ieq(k, "shadow_length") && parse_float(v, &fv)) {
+                out->shadow_length = fv;
+            } else if (lc_str_ieq(k, "shadow_softness") && parse_float(v, &fv)) {
+                out->shadow_softness = fv;
+            } else if (lc_str_ieq(k, "rim_strength") && parse_float(v, &fv)) {
+                out->rim_strength = fv;
+            } else if (lc_str_ieq(k, "body_shade") && parse_float(v, &fv)) {
+                out->body_shade = fv;
+            } else if (lc_str_ieq(k, "contact_ao") && parse_float(v, &fv)) {
+                out->contact_ao = fv;
+            } else if (lc_str_ieq(k, "cloud_shadow") && parse_float(v, &fv)) {
+                out->cloud_shadow = fv;
+            } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
+                out->water_shimmer = fv;
+            }
+        } else if (sec == SEC_SOURCE && out->source_count > 0) {
+            int si = out->source_count - 1;
+            LightSourceTuning *src = &out->sources[si];
+            if (lc_str_ieq(k, "name")) {
+                parse_string(v, src->name, sizeof src->name);
+            } else if (lc_str_ieq(k, "type") || lc_str_ieq(k, "shape")) {
+                src->shape = parse_light_shape(v, src->shape);
+                src_set_mask[si] |= (1u << 11);
+            } else if (lc_str_ieq(k, "color") && parse_float_array(v, arr, 3) == 3) {
+                src->r = arr[0]; src->g = arr[1]; src->b = arr[2];
+                src_set_mask[si] |= (1u << 0);
+            } else if (lc_str_ieq(k, "core_color") && parse_float_array(v, arr, 3) == 3) {
+                src->core_r = arr[0]; src->core_g = arr[1]; src->core_b = arr[2];
+                src_set_mask[si] |= (1u << 1);
+            } else if (lc_str_ieq(k, "radius") && parse_float(v, &fv)) {
+                src->radius = fv;
+                src_set_mask[si] |= (1u << 2);
+            } else if (lc_str_ieq(k, "inner_radius") && parse_float(v, &fv)) {
+                src->inner_radius = fv;
+                src_set_mask[si] |= (1u << 3);
+            } else if (lc_str_ieq(k, "intensity") && parse_float(v, &fv)) {
+                src->intensity = fv;
+                src_set_mask[si] |= (1u << 4);
+            } else if (lc_str_ieq(k, "falloff") && parse_float(v, &fv)) {
+                src->falloff = fv;
+                src_set_mask[si] |= (1u << 5);
+            } else if (lc_str_ieq(k, "flicker_amt") && parse_float(v, &fv)) {
+                src->flicker_amt = fv;
+                src_set_mask[si] |= (1u << 6);
+            } else if (lc_str_ieq(k, "core_intensity") && parse_float(v, &fv)) {
+                src->core_intensity = fv;
+                src_set_mask[si] |= (1u << 7);
+            } else if (lc_str_ieq(k, "angle") && parse_float(v, &fv)) {
+                src->dir_angle = fv;
+                src_set_mask[si] |= (1u << 12);
+            } else if (lc_str_ieq(k, "cone") && parse_float(v, &fv)) {
+                src->cone_deg = fv;
+                src_set_mask[si] |= (1u << 13);
+            } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
+                src->width = fv;
+                src_set_mask[si] |= (1u << 14);
+            } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
+                src->floor_up = bv;
+                src_set_mask[si] |= (1u << 8);
+            } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
+                src->sigil_glow = bv;
+                src_set_mask[si] |= (1u << 10);
+            }
+        } else if (sec == SEC_LIGHT && out->light_count > 0) {
+            PlacedLight *pl = &out->lights[out->light_count - 1];
+            if (lc_str_ieq(k, "source")) {
+                parse_string(v, pl->source_name, sizeof pl->source_name);
+            } else if (lc_str_ieq(k, "x") && parse_float(v, &fv)) {
+                pl->wx = fv;
+            } else if (lc_str_ieq(k, "y") && parse_float(v, &fv)) {
+                pl->wy = fv;
+            } else if (lc_str_ieq(k, "pos") && parse_float_array(v, arr, 2) == 2) {
+                pl->wx = arr[0]; pl->wy = arr[1];
+            } else if (lc_str_ieq(k, "radius_scale") && parse_float(v, &fv)) {
+                pl->radius_scale = fv;
+            } else if (lc_str_ieq(k, "intensity_scale") && parse_float(v, &fv)) {
+                pl->intensity_scale = fv;
+            } else if (lc_str_ieq(k, "phase") && parse_float(v, &fv)) {
+                pl->phase = fv;
+            } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
+                pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
+            } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
+                pl->casts_shadows = bv;
+            } else if (lc_str_ieq(k, "jitter") && parse_bool(v, &bv)) {
+                pl->jitter = bv;
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, pl->only_when, sizeof pl->only_when);
+            }
+        } else if (sec == SEC_TILE_LIGHT && out->tile_rule_count > 0) {
+            TileLightRule *tr = &out->tile_rules[out->tile_rule_count - 1];
+            if (lc_str_ieq(k, "source")) {
+                parse_string(v, tr->source_name, sizeof tr->source_name);
+            } else if (lc_str_ieq(k, "layer") && parse_int(v, &iv)) {
+                int lyr = (iv >= 1 && iv <= 3) ? (iv - 1) : iv;
+                tr->layer = (u8)(lyr < 0 ? 0 : lyr > 2 ? 2 : lyr);
+            } else if (lc_str_ieq(k, "tile") && parse_int(v, &iv)) {
+                tr->tile_id = (u16)(iv < 0 ? 0 : iv > 0x3FF ? 0x3FF : iv);
+            } else if (lc_str_ieq(k, "offset") && parse_float_array(v, arr, 2) == 2) {
+                tr->offset_x = arr[0]; tr->offset_y = arr[1];
+            } else if (lc_str_ieq(k, "scale") && parse_float(v, &fv)) {
+                tr->scale = fv;
+            } else if (lc_str_ieq(k, "min_row") && parse_int(v, &iv)) {
+                tr->min_row = (u8)(iv < 0 ? 0 : iv > 63 ? 63 : iv);
+            } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
+                tr->casts_shadows = bv;
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, tr->only_when, sizeof tr->only_when);
+            }
+        } else if (sec == SEC_PROP_SHADOW && out->prop_shadow_count > 0) {
+            PropShadow *ps = &out->prop_shadows[out->prop_shadow_count - 1];
+            if (lc_str_ieq(k, "x") && parse_float(v, &fv)) {
+                ps->wx = fv;
+            } else if (lc_str_ieq(k, "y") && parse_float(v, &fv)) {
+                ps->wy = fv;
+            } else if (lc_str_ieq(k, "pos") && parse_float_array(v, arr, 2) == 2) {
+                ps->wx = arr[0]; ps->wy = arr[1];
+            } else if (lc_str_ieq(k, "rx") && parse_float(v, &fv)) {
+                ps->rx = fv;
+            } else if (lc_str_ieq(k, "ry") && parse_float(v, &fv)) {
+                ps->ry = fv;
+            } else if (lc_str_ieq(k, "height") && parse_float(v, &fv)) {
+                ps->height = fv;
+            } else if (lc_str_ieq(k, "opacity_scale") && parse_float(v, &fv)) {
+                ps->opacity_scale = fv;
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, ps->only_when, sizeof ps->only_when);
+            }
+        } else if (sec == SEC_STATE && out->state_count > 0) {
+            LightingState *st = &out->states[out->state_count - 1];
+            char tval[64];
+            if (lc_str_ieq(k, "id")) {
+                parse_string(v, st->id, sizeof st->id);
+            } else if (lc_str_ieq(k, "label") || lc_str_ieq(k, "name")) {
+                parse_string(v, st->label, sizeof st->label);
+            } else if (lc_str_ieq(k, "transition") && parse_float(v, &fv)) {
+                st->transition = fv;
+            } else if (lc_str_ieq(k, "when_tile")) {
+                if (parse_inline_table_kv(v, "tile", tval, sizeof tval) && parse_int(tval, &iv)) {
+                    st->has_when_tile = true;
+                    st->tile_id = (u16)(iv < 0 ? 0 : iv > 0x3FF ? 0x3FF : iv);
+                    if (parse_inline_table_kv(v, "layer", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        int lyr = (iv >= 1 && iv <= 3) ? (iv - 1) : iv;
+                        st->tile_layer = (u8)(lyr < 0 ? 0 : lyr > 2 ? 2 : lyr);
+                    }
+                    if (parse_inline_table_kv(v, "min_row", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->tile_min_row = (u8)(iv < 0 ? 0 : iv > 63 ? 63 : iv);
+                    }
+                    if (parse_inline_table_kv(v, "col", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->tile_col = (int8_t)(iv < 0 ? -1 : iv > 63 ? 63 : iv);
+                    }
+                    if (parse_inline_table_kv(v, "row", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->tile_row = (int8_t)(iv < 0 ? -1 : iv > 63 ? 63 : iv);
+                    }
+                    if (parse_inline_table_kv(v, "absent", tval, sizeof tval) && parse_bool(tval, &bv)) {
+                        st->tile_absent = bv;
+                    }
+                }
+            } else if (lc_str_ieq(k, "when_flag")) {
+                if (parse_inline_table_kv(v, "addr", tval, sizeof tval) && parse_int(tval, &iv)) {
+                    st->has_when_flag = true;
+                    st->flag_addr = (u16)(iv < 0 ? 0 : iv > 511 ? 511 : iv);
+                    if (parse_inline_table_kv(v, "mask", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->flag_mask = (u8)(iv & 0xFF);
+                    }
+                    if (parse_inline_table_kv(v, "equals", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->has_flag_equals = true;
+                        st->flag_equals = (u8)(iv & 0xFF);
+                    }
+                    if (parse_inline_table_kv(v, "clear", tval, sizeof tval) && parse_bool(tval, &bv)) {
+                        st->flag_clear = bv;
+                    }
+                    if (parse_inline_table_kv(v, "min", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->has_flag_min = true;
+                        st->flag_min = (u8)(iv < 0 ? 0 : iv > 255 ? 255 : iv);
+                    }
+                    if (parse_inline_table_kv(v, "max", tval, sizeof tval) && parse_int(tval, &iv)) {
+                        st->has_flag_max = true;
+                        st->flag_max = (u8)(iv < 0 ? 0 : iv > 255 ? 255 : iv);
+                    }
+                }
+            } else if (lc_str_ieq(k, "when_scroll_x") && parse_float_array(v, arr, 2) == 2) {
+                st->has_when_scroll_x = true;
+                st->scroll_x_min = arr[0];
+                st->scroll_x_max = arr[1];
+            } else if (lc_str_ieq(k, "when_scroll_y") && parse_float_array(v, arr, 2) == 2) {
+                st->has_when_scroll_y = true;
+                st->scroll_y_min = arr[0];
+                st->scroll_y_max = arr[1];
+            } else if (lc_str_ieq(k, "preset")) {
+                char pid[32];
+                if (parse_string(v, pid, sizeof pid)) {
+                    int idx = lighting_config_find_preset(pid);
+                    if (idx >= 0) {
+                        lighting_state_apply_preset(st, idx);
+                    }
+                }
+            } else if (lc_str_ieq(k, "ambient") && parse_float_array(v, arr, 3) == 3) {
+                st->ambient_r = arr[0]; st->ambient_g = arr[1]; st->ambient_b = arr[2];
+                st->mood_mask |= LIGHT_MOOD_AMBIENT;
+            } else if (lc_str_ieq(k, "dir_color") && parse_float_array(v, arr, 3) == 3) {
+                st->dir_r = arr[0]; st->dir_g = arr[1]; st->dir_b = arr[2];
+                st->mood_mask |= LIGHT_MOOD_DIR_COLOR;
+            } else if (lc_str_ieq(k, "dir_intensity") && parse_float(v, &fv)) {
+                st->dir_intensity = fv;
+                st->mood_mask |= LIGHT_MOOD_DIR_INTENSITY;
+            } else if (lc_str_ieq(k, "dir_angle") && parse_float(v, &fv)) {
+                st->dir_angle = fv;
+                st->mood_mask |= LIGHT_MOOD_DIR_ANGLE;
+            } else if (lc_str_ieq(k, "dir_shadow_scale") && parse_float(v, &fv)) {
+                st->dir_shadow_scale = fv;
+                st->mood_mask |= LIGHT_MOOD_DIR_SHADOW_SCL;
+            } else if (lc_str_ieq(k, "warmth_lift") && parse_float(v, &fv)) {
+                st->warmth_lift = fv;
+                st->mood_mask |= LIGHT_MOOD_WARMTH_LIFT;
+            } else if (lc_str_ieq(k, "shadow_style")) {
+                st->shadow_style = parse_shadow_style(v, st->shadow_style);
+                st->mood_mask |= LIGHT_MOOD_SHADOW_STYLE;
+            } else if (lc_str_ieq(k, "shadow_opacity") && parse_float(v, &fv)) {
+                st->shadow_opacity = fv;
+                st->mood_mask |= LIGHT_MOOD_SHADOW_OPACITY;
+            } else if (lc_str_ieq(k, "shadow_length") && parse_float(v, &fv)) {
+                st->shadow_length = fv;
+                st->mood_mask |= LIGHT_MOOD_SHADOW_LENGTH;
+            } else if (lc_str_ieq(k, "shadow_softness") && parse_float(v, &fv)) {
+                st->shadow_softness = fv;
+                st->mood_mask |= LIGHT_MOOD_SHADOW_SOFTNESS;
+            } else if (lc_str_ieq(k, "rim_strength") && parse_float(v, &fv)) {
+                st->rim_strength = fv;
+                st->mood_mask |= LIGHT_MOOD_RIM_STRENGTH;
+            } else if (lc_str_ieq(k, "body_shade") && parse_float(v, &fv)) {
+                st->body_shade = fv;
+                st->mood_mask |= LIGHT_MOOD_BODY_SHADE;
+            } else if (lc_str_ieq(k, "contact_ao") && parse_float(v, &fv)) {
+                st->contact_ao = fv;
+                st->mood_mask |= LIGHT_MOOD_CONTACT_AO;
+            } else if (lc_str_ieq(k, "cloud_shadow") && parse_float(v, &fv)) {
+                st->cloud_shadow = fv;
+                st->mood_mask |= LIGHT_MOOD_CLOUD_SHADOW;
+            } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
+                st->water_shimmer = fv;
+                st->mood_mask |= LIGHT_MOOD_WATER_SHIMMER;
+            }
+        }
+    }
+    fclose(f);
+
+    /* Graceful forward-compat fallback: for any parsed [[sources]] entry that matches a built-in
+       source name, any key omitted by an older TOML silently inherits its factory default. */
+    if (cleared_sources) {
+        for (int i = 0; i < out->source_count; i++) {
+            int fi = lighting_scene_find_source(&factory_snap, out->sources[i].name);
+            if (fi < 0) continue;
+            const LightSourceTuning *fs = &factory_snap.sources[fi];
+            LightSourceTuning *ds = &out->sources[i];
+            u32 m = src_set_mask[i];
+            if (!(m & (1u << 0)))  { ds->r = fs->r; ds->g = fs->g; ds->b = fs->b; }
+            if (!(m & (1u << 1)))  { ds->core_r = fs->core_r; ds->core_g = fs->core_g; ds->core_b = fs->core_b; }
+            if (!(m & (1u << 2)))  ds->radius = fs->radius;
+            if (!(m & (1u << 3)))  ds->inner_radius = fs->inner_radius;
+            if (!(m & (1u << 4)))  ds->intensity = fs->intensity;
+            if (!(m & (1u << 5)))  ds->falloff = fs->falloff;
+            if (!(m & (1u << 6)))  ds->flicker_amt = fs->flicker_amt;
+            if (!(m & (1u << 7)))  ds->core_intensity = fs->core_intensity;
+            if (!(m & (1u << 8)))  ds->floor_up = fs->floor_up;
+            if (!(m & (1u << 10))) ds->sigil_glow = fs->sigil_glow;
+            if (!(m & (1u << 11))) ds->shape = fs->shape;
+            if (!(m & (1u << 12))) ds->dir_angle = fs->dir_angle;
+            if (!(m & (1u << 13))) ds->cone_deg = fs->cone_deg;
+            if (!(m & (1u << 14))) ds->width = fs->width;
+        }
+    }
+    for (int i = 0; i < out->source_count; i++) {
+        if (out->sources[i].cone_deg <= 0.0f && out->sources[i].width <= 0.0f) {
+            out->sources[i].dir_angle = 90.0f;
+            out->sources[i].cone_deg = 55.0f;
+            out->sources[i].width = 24.0f;
+        }
+    }
+    lc_sanitize_scene(out);
+}
+
+/* ---- TOML Writers (Clean, Human-Readable, Shareable) ---- */
+
+bool lighting_config_save_global(void)
+{
+    lighting_config_init();
+    lc_sanitize_global(&lc_store.live_global);
+    lc_ensure_dirs();
+
+    char path[1100];
+    snprintf(path, sizeof path, "%s/global.toml", lc_store.resolved_dir);
+    FILE *f = fopen(path, "w");
+    if (f == NULL) {
+        fprintf(stderr, "lighting: failed to write %s (%s)\n", path, strerror(errno));
+        return false;
+    }
+    fprintf(f,
+            "# Global lighting settings & master multipliers for Chrono Trigger.\n"
+            "# Delete this file or click [RESET] in the Lighting Editor [F9] to restore defaults.\n\n"
+            "[global]\n"
+            "shadow_style = \"%s\"\n"
+            "shadow_strength = %.2f\n"
+            "rim_scale = %.2f\n"
+            "light_scale = %.2f\n"
+            "ambient_lift = %.2f\n"
+            "default_preset = \"%s\"\n",
+            lc_store.live_global.shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite",
+            lc_store.live_global.shadow_strength,
+            lc_store.live_global.rim_scale,
+            lc_store.live_global.light_scale,
+            lc_store.live_global.ambient_lift,
+            lc_store.live_global.default_preset);
+    fclose(f);
+    lc_refresh_watch_sig();
+    fprintf(stderr, "lighting: saved %s\n", path);
+    return true;
+}
+
+static void make_slug(const char *name, char *out, size_t cap)
+{
+    size_t n = 0;
+    bool prev_sep = true;
+    for (; *name && n + 1 < cap; name++) {
+        unsigned char c = (unsigned char)*name;
+        if (isalnum(c)) {
+            out[n++] = (char)tolower(c);
+            prev_sep = false;
+        } else if (!prev_sep && n + 1 < cap) {
+            out[n++] = '_';
+            prev_sep = true;
+        }
+    }
+    while (n > 0 && out[n - 1] == '_') {
+        n--;
+    }
+    out[n] = '\0';
+}
+
+bool lighting_config_save_scene(const LightingScene *in)
+{
+    lighting_config_init();
+    LightingScene sc = *in;
+    lc_sanitize_scene(&sc);
+    lc_ensure_dirs();
+
+    char path[1200];
+    if (!lc_find_scene_file(sc.place, path, sizeof path)) {
+        char slug[40];
+        make_slug(sc.name, slug, sizeof slug);
+        if (slug[0] != '\0' && strncmp(slug, "place_0x", 8) != 0) {
+            snprintf(path, sizeof path, "%s/scenes/0x%03X_%s.toml",
+                     lc_store.resolved_dir, (unsigned)sc.place, slug);
+        } else {
+            snprintf(path, sizeof path, "%s/scenes/0x%03X.toml",
+                     lc_store.resolved_dir, (unsigned)sc.place);
+        }
+    }
+
+    FILE *f = fopen(path, "w");
+    if (f == NULL) {
+        fprintf(stderr, "lighting: failed to write %s (%s)\n", path, strerror(errno));
+        return false;
+    }
+
+    fprintf(f,
+            "# Chrono Trigger Lighting Scene - Place 0x%03X (%s)\n"
+            "# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.\n\n"
+            "name = \"%s\"\n"
+            "preset = \"%s\"\n",
+            (unsigned)sc.place, sc.name, sc.name, sc.preset_id[0] ? sc.preset_id : "daylight");
+    if (sc.shadow_bg2_only) {
+        fprintf(f, "shadow_layers = \"bg2\"\n");
+    }
+    if (sc.indoor) {
+        fprintf(f, "indoor = true\n");
+    }
+
+    fprintf(f,
+            "\n[scene]\n"
+            "ambient = [%.2f, %.2f, %.2f]\n"
+            "dir_color = [%.2f, %.2f, %.2f]\n"
+            "dir_intensity = %.2f\n"
+            "dir_angle = %.1f\n"
+            "dir_shadow_scale = %.2f\n"
+            "warmth_lift = %.2f\n"
+            "shadow_style = \"%s\"\n"
+            "shadow_opacity = %.2f\n"
+            "shadow_length = %.2f\n"
+            "shadow_softness = %.2f\n"
+            "rim_strength = %.2f\n"
+            "body_shade = %.2f\n"
+            "contact_ao = %.2f\n",
+            sc.ambient_r, sc.ambient_g, sc.ambient_b,
+            sc.dir_r, sc.dir_g, sc.dir_b,
+            sc.dir_intensity, sc.dir_angle, sc.dir_shadow_scale, sc.warmth_lift,
+            sc.shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite",
+            sc.shadow_opacity, sc.shadow_length, sc.shadow_softness,
+            sc.rim_strength, sc.body_shade, sc.contact_ao);
+    if (sc.cloud_shadow > 0.005f) {
+        fprintf(f, "cloud_shadow = %.2f\n", sc.cloud_shadow);
+    }
+    if (sc.water_shimmer > 0.005f) {
+        fprintf(f, "water_shimmer = %.2f\n", sc.water_shimmer);
+    }
+
+    for (int i = 0; i < sc.state_count; i++) {
+        const LightingState *st = &sc.states[i];
+        fprintf(f,
+                "\n[[states]]\n"
+                "id = \"%s\"\n"
+                "label = \"%s\"\n"
+                "transition = %.2f\n",
+                st->id, st->label, st->transition);
+        if (st->has_when_tile) {
+            fprintf(f, "when_tile = { layer = %u, tile = 0x%03X",
+                    (unsigned)(st->tile_layer + 1), (unsigned)st->tile_id);
+            if (st->tile_min_row > 0) {
+                fprintf(f, ", min_row = %u", (unsigned)st->tile_min_row);
+            }
+            if (st->tile_col >= 0) {
+                fprintf(f, ", col = %d", (int)st->tile_col);
+            }
+            if (st->tile_row >= 0) {
+                fprintf(f, ", row = %d", (int)st->tile_row);
+            }
+            if (st->tile_absent) {
+                fprintf(f, ", absent = true");
+            }
+            fprintf(f, " }\n");
+        }
+        if (st->has_when_flag) {
+            fprintf(f, "when_flag = { addr = 0x%03X, mask = 0x%02X",
+                    (unsigned)st->flag_addr, (unsigned)st->flag_mask);
+            if (st->has_flag_equals) {
+                fprintf(f, ", equals = 0x%02X", (unsigned)st->flag_equals);
+            }
+            if (st->flag_clear) {
+                fprintf(f, ", clear = true");
+            }
+            if (st->has_flag_min) {
+                fprintf(f, ", min = 0x%02X", (unsigned)st->flag_min);
+            }
+            if (st->has_flag_max) {
+                fprintf(f, ", max = 0x%02X", (unsigned)st->flag_max);
+            }
+            fprintf(f, " }\n");
+        }
+        if (st->has_when_scroll_x) {
+            fprintf(f, "when_scroll_x = [%.1f, %.1f]\n", st->scroll_x_min, st->scroll_x_max);
+        }
+        if (st->has_when_scroll_y) {
+            fprintf(f, "when_scroll_y = [%.1f, %.1f]\n", st->scroll_y_min, st->scroll_y_max);
+        }
+        if (st->preset_id[0] != '\0') {
+            fprintf(f, "preset = \"%s\"\n", st->preset_id);
+        }
+        if (st->mood_mask & LIGHT_MOOD_AMBIENT) {
+            fprintf(f, "ambient = [%.2f, %.2f, %.2f]\n", st->ambient_r, st->ambient_g, st->ambient_b);
+        }
+        if (st->mood_mask & LIGHT_MOOD_DIR_COLOR) {
+            fprintf(f, "dir_color = [%.2f, %.2f, %.2f]\n", st->dir_r, st->dir_g, st->dir_b);
+        }
+        if (st->mood_mask & LIGHT_MOOD_DIR_INTENSITY) {
+            fprintf(f, "dir_intensity = %.2f\n", st->dir_intensity);
+        }
+        if (st->mood_mask & LIGHT_MOOD_DIR_ANGLE) {
+            fprintf(f, "dir_angle = %.1f\n", st->dir_angle);
+        }
+        if (st->mood_mask & LIGHT_MOOD_DIR_SHADOW_SCL) {
+            fprintf(f, "dir_shadow_scale = %.2f\n", st->dir_shadow_scale);
+        }
+        if (st->mood_mask & LIGHT_MOOD_WARMTH_LIFT) {
+            fprintf(f, "warmth_lift = %.2f\n", st->warmth_lift);
+        }
+        if (st->mood_mask & LIGHT_MOOD_SHADOW_STYLE) {
+            fprintf(f, "shadow_style = \"%s\"\n",
+                    st->shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite");
+        }
+        if (st->mood_mask & LIGHT_MOOD_SHADOW_OPACITY) {
+            fprintf(f, "shadow_opacity = %.2f\n", st->shadow_opacity);
+        }
+        if (st->mood_mask & LIGHT_MOOD_SHADOW_LENGTH) {
+            fprintf(f, "shadow_length = %.2f\n", st->shadow_length);
+        }
+        if (st->mood_mask & LIGHT_MOOD_SHADOW_SOFTNESS) {
+            fprintf(f, "shadow_softness = %.2f\n", st->shadow_softness);
+        }
+        if (st->mood_mask & LIGHT_MOOD_RIM_STRENGTH) {
+            fprintf(f, "rim_strength = %.2f\n", st->rim_strength);
+        }
+        if (st->mood_mask & LIGHT_MOOD_BODY_SHADE) {
+            fprintf(f, "body_shade = %.2f\n", st->body_shade);
+        }
+        if (st->mood_mask & LIGHT_MOOD_CONTACT_AO) {
+            fprintf(f, "contact_ao = %.2f\n", st->contact_ao);
+        }
+        if (st->mood_mask & LIGHT_MOOD_CLOUD_SHADOW) {
+            fprintf(f, "cloud_shadow = %.2f\n", st->cloud_shadow);
+        }
+        if (st->mood_mask & LIGHT_MOOD_WATER_SHIMMER) {
+            fprintf(f, "water_shimmer = %.2f\n", st->water_shimmer);
+        }
+    }
+
+    for (int i = 0; i < sc.source_count; i++) {
+        const LightSourceTuning *s = &sc.sources[i];
+        fprintf(f,
+                "\n[[sources]]\n"
+                "name = \"%s\"\n"
+                "type = \"%s\"\n"
+                "color = [%.2f, %.2f, %.2f]\n"
+                "core_color = [%.2f, %.2f, %.2f]\n"
+                "radius = %.1f\n"
+                "inner_radius = %.1f\n"
+                "intensity = %.2f\n"
+                "falloff = %.2f\n"
+                "flicker_amt = %.2f\n"
+                "core_intensity = %.2f\n",
+                s->name, light_shape_name(s->shape), s->r, s->g, s->b, s->core_r, s->core_g, s->core_b,
+                s->radius, s->inner_radius, s->intensity, s->falloff,
+                s->flicker_amt, s->core_intensity);
+        if (s->shape != NSHVC_LIGHT_POINT) {
+            fprintf(f, "angle = %.1f\ncone = %.1f\n", s->dir_angle, s->cone_deg);
+            if (s->shape == NSHVC_LIGHT_AREA) {
+                fprintf(f, "width = %.1f\n", s->width);
+            }
+        }
+        if (s->floor_up)   fprintf(f, "floor_up = true\n");
+        if (s->sigil_glow) fprintf(f, "sigil_glow = true\n");
+    }
+
+    for (int i = 0; i < sc.light_count; i++) {
+        const PlacedLight *pl = &sc.lights[i];
+        fprintf(f,
+                "\n[[lights]]\n"
+                "source = \"%s\"\n"
+                "x = %.1f\n"
+                "y = %.1f\n"
+                "casts_shadows = %s\n",
+                pl->source_name, pl->wx, pl->wy, pl->casts_shadows ? "true" : "false");
+        if (fabsf(pl->radius_scale - 1.0f) > 0.005f) {
+            fprintf(f, "radius_scale = %.2f\n", pl->radius_scale);
+        }
+        if (fabsf(pl->intensity_scale - 1.0f) > 0.005f) {
+            fprintf(f, "intensity_scale = %.2f\n", pl->intensity_scale);
+        }
+        if (pl->phase > 0.005f) {
+            fprintf(f, "phase = %.2f\n", pl->phase);
+        }
+        if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
+            fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);
+        }
+        if (pl->jitter) {
+            fprintf(f, "jitter = true\n");
+        }
+        if (pl->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", pl->only_when);
+        }
+    }
+
+    for (int i = 0; i < sc.tile_rule_count; i++) {
+        const TileLightRule *tr = &sc.tile_rules[i];
+        fprintf(f,
+                "\n[[tile_lights]]\n"
+                "source = \"%s\"\n"
+                "layer = %u\n"
+                "tile = 0x%03X\n"
+                "offset = [%.1f, %.1f]\n"
+                "scale = %.2f\n"
+                "min_row = %u\n"
+                "casts_shadows = %s\n",
+                tr->source_name, (unsigned)(tr->layer + 1), (unsigned)tr->tile_id,
+                tr->offset_x, tr->offset_y, tr->scale, (unsigned)tr->min_row,
+                tr->casts_shadows ? "true" : "false");
+        if (tr->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", tr->only_when);
+        }
+    }
+
+    for (int i = 0; i < sc.prop_shadow_count; i++) {
+        const PropShadow *ps = &sc.prop_shadows[i];
+        fprintf(f,
+                "\n[[prop_shadows]]\n"
+                "x = %.1f\n"
+                "y = %.1f\n"
+                "rx = %.1f\n"
+                "ry = %.1f\n"
+                "height = %.1f\n"
+                "opacity_scale = %.2f\n",
+                ps->wx, ps->wy, ps->rx, ps->ry, ps->height, ps->opacity_scale);
+        if (ps->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", ps->only_when);
+        }
+    }
+
+    fclose(f);
+    lc_refresh_watch_sig();
+    fprintf(stderr, "lighting: saved %s\n", path);
+    return true;
+}

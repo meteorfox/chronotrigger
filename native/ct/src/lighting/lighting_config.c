@@ -1,0 +1,759 @@
+/*
+ * lighting_config.c: lighting config registry, guardrail sanitizers, directory resolution,
+ * cross-platform hot-reload watcher, query APIs, and lighting.h CLI/init facade.
+ */
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#include <windows.h>
+#else
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+#include "lighting/lighting.h"
+#include "lighting/lighting_config_internal.h"
+
+/* ---- Shared Registry & Private Runtime State ---- */
+
+LightingConfigStore lc_store;
+
+static bool config_initialized;
+static bool editor_mode_flag;
+static char custom_dir[1024];
+static u64 watch_sig;
+static int watch_countdown;
+
+/* ---- Guardrail Clamping & String Helpers ---- */
+
+float lc_clampf_safe(float v, float lo, float hi, float fallback)
+{
+    if (!isfinite(v)) {
+        return fallback;
+    }
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+void lc_copy_str(char *dst, size_t cap, const char *src)
+{
+    if (cap == 0) {
+        return;
+    }
+    if (src == NULL) {
+        dst[0] = '\0';
+        return;
+    }
+    size_t n = strlen(src);
+    if (n >= cap) {
+        n = cap - 1;
+    }
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
+bool lc_str_ieq(const char *a, const char *b)
+{
+    if (a == NULL || b == NULL) {
+        return false;
+    }
+    while (*a && *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return false;
+        }
+        a++;
+        b++;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+int lc_parse_era_index(const char *s)
+{
+    if (s == NULL || s[0] == '\0') return LIGHT_ERA_COMMON;
+    if (lc_str_ieq(s, "1000ad") || lc_str_ieq(s, "1000") || lc_str_ieq(s, "present")) return LIGHT_ERA_1000AD;
+    if (lc_str_ieq(s, "600ad")  || lc_str_ieq(s, "600")  || lc_str_ieq(s, "middle"))  return LIGHT_ERA_600AD;
+    if (lc_str_ieq(s, "2300ad") || lc_str_ieq(s, "2300") || lc_str_ieq(s, "future"))  return LIGHT_ERA_2300AD;
+    if (lc_str_ieq(s, "65mbc")  || lc_str_ieq(s, "prehistory"))                        return LIGHT_ERA_65MBC;
+    if (lc_str_ieq(s, "12000bc") || lc_str_ieq(s, "12kbc") || lc_str_ieq(s, "zeal"))   return LIGHT_ERA_12KBC;
+    if (lc_str_ieq(s, "eot") || lc_str_ieq(s, "end_of_time"))                          return LIGHT_ERA_EOT;
+    return LIGHT_ERA_COMMON;
+}
+
+void lc_sanitize_global(LightingGlobal *g)
+{
+    g->shadow_style = (g->shadow_style == NSHVC_SHADOW_OVAL) ? NSHVC_SHADOW_OVAL : NSHVC_SHADOW_SPRITE;
+    g->shadow_strength = lc_clampf_safe(g->shadow_strength, 0.0f, 2.0f, 1.0f);
+    g->rim_scale = lc_clampf_safe(g->rim_scale, 0.0f, 2.0f, 1.0f);
+    g->light_scale = lc_clampf_safe(g->light_scale, 0.0f, 2.0f, 1.0f);
+    g->ambient_lift = lc_clampf_safe(g->ambient_lift, -0.25f, 0.50f, 0.0f);
+    if (g->default_preset[0] == '\0') {
+        lc_copy_str(g->default_preset, sizeof g->default_preset, "daylight");
+    }
+}
+
+void lc_sanitize_preset(LightingPreset *p)
+{
+    p->ambient_r = lc_clampf_safe(p->ambient_r, 0.0f, 1.0f, 0.76f);
+    p->ambient_g = lc_clampf_safe(p->ambient_g, 0.0f, 1.0f, 0.78f);
+    p->ambient_b = lc_clampf_safe(p->ambient_b, 0.0f, 1.0f, 0.84f);
+    p->dir_r = lc_clampf_safe(p->dir_r, 0.0f, 1.0f, 1.0f);
+    p->dir_g = lc_clampf_safe(p->dir_g, 0.0f, 1.0f, 0.95f);
+    p->dir_b = lc_clampf_safe(p->dir_b, 0.0f, 1.0f, 0.84f);
+    p->dir_intensity = lc_clampf_safe(p->dir_intensity, 0.0f, 1.5f, 0.25f);
+    p->dir_angle = fmodf(lc_clampf_safe(p->dir_angle, -720.0f, 720.0f, 245.0f), 360.0f);
+    if (p->dir_angle < 0.0f) {
+        p->dir_angle += 360.0f;
+    }
+    p->dir_shadow_scale = lc_clampf_safe(p->dir_shadow_scale, 0.30f, 2.5f, 1.0f);
+    p->warmth_lift = lc_clampf_safe(p->warmth_lift, 0.0f, 1.0f, 0.0f);
+    p->shadow_style = (p->shadow_style == NSHVC_SHADOW_OVAL) ? NSHVC_SHADOW_OVAL : NSHVC_SHADOW_SPRITE;
+    p->shadow_opacity = lc_clampf_safe(p->shadow_opacity, 0.0f, 1.0f, 0.55f);
+    p->shadow_length = lc_clampf_safe(p->shadow_length, 0.40f, 2.5f, 1.0f);
+    p->shadow_softness = lc_clampf_safe(p->shadow_softness, 0.0f, 1.0f, 0.45f);
+    p->rim_strength = lc_clampf_safe(p->rim_strength, 0.0f, 1.5f, 0.35f);
+    p->body_shade = lc_clampf_safe(p->body_shade, 0.0f, 1.0f, 0.45f);
+    p->contact_ao = lc_clampf_safe(p->contact_ao, 0.0f, 1.0f, 0.45f);
+}
+
+void lc_sanitize_source(LightSourceTuning *s)
+{
+    if (s->name[0] == '\0') {
+        lc_copy_str(s->name, sizeof s->name, "LIGHT");
+    }
+    if (s->shape < NSHVC_LIGHT_POINT || s->shape > NSHVC_LIGHT_AREA) {
+        s->shape = NSHVC_LIGHT_POINT;
+    }
+    s->r = lc_clampf_safe(s->r, 0.0f, 1.0f, 1.0f);
+    s->g = lc_clampf_safe(s->g, 0.0f, 1.0f, 0.6f);
+    s->b = lc_clampf_safe(s->b, 0.0f, 1.0f, 0.2f);
+    s->core_r = lc_clampf_safe(s->core_r, 0.0f, 1.0f, 1.0f);
+    s->core_g = lc_clampf_safe(s->core_g, 0.0f, 1.0f, 0.85f);
+    s->core_b = lc_clampf_safe(s->core_b, 0.0f, 1.0f, 0.5f);
+    s->radius = lc_clampf_safe(s->radius, 8.0f, 260.0f, 64.0f);
+    float inner_hi = s->radius * 0.85f;
+    if (inner_hi > 80.0f) inner_hi = 80.0f;
+    s->inner_radius = lc_clampf_safe(s->inner_radius, 0.0f, inner_hi, 6.0f);
+    s->intensity = lc_clampf_safe(s->intensity, 0.0f, 4.0f, 1.5f);
+    s->falloff = lc_clampf_safe(s->falloff, 0.40f, 4.0f, 1.8f);
+    s->flicker_amt = lc_clampf_safe(s->flicker_amt, 0.0f, 2.5f, 0.0f);
+    s->core_intensity = lc_clampf_safe(s->core_intensity, 0.0f, 3.0f, 0.0f);
+    s->dir_angle = fmodf(lc_clampf_safe(s->dir_angle, -720.0f, 720.0f, 90.0f), 360.0f);
+    if (s->dir_angle < 0.0f) {
+        s->dir_angle += 360.0f;
+    }
+    s->cone_deg = lc_clampf_safe(s->cone_deg, 10.0f, 85.0f, s->shape == NSHVC_LIGHT_AREA ? 65.0f : 45.0f);
+    s->width = lc_clampf_safe(s->width, 4.0f, 120.0f, 28.0f);
+}
+
+void lc_sanitize_light_template(LightTemplate *lt)
+{
+    lt->era_index = lc_parse_era_index(lt->era);
+    lc_sanitize_source(&lt->tuning);
+}
+
+void lc_sanitize_state(LightingState *st, int index)
+{
+    if (st->id[0] == '\0') {
+        snprintf(st->id, sizeof st->id, "state_%d", index + 1);
+    }
+    if (st->label[0] == '\0') {
+        lc_copy_str(st->label, sizeof st->label, st->id);
+    }
+    st->transition = lc_clampf_safe(st->transition, 0.0f, 10.0f, 0.30f);
+
+    if (st->tile_layer > 2) st->tile_layer = 1;
+    if (st->tile_id > 0x3FFu) st->tile_id = 0x3FFu;
+    if (st->tile_min_row > 63) st->tile_min_row = 63;
+    if (st->tile_col < -1) st->tile_col = -1;
+    if (st->tile_col > 63) st->tile_col = 63;
+    if (st->tile_row < -1) st->tile_row = -1;
+    if (st->tile_row > 63) st->tile_row = 63;
+
+    if (st->flag_addr >= 512u) st->flag_addr = 511u;
+    if (st->flag_mask == 0) st->flag_mask = 0xFFu;
+
+    st->scroll_x_min = lc_clampf_safe(st->scroll_x_min, -1024.0f, 8192.0f, 0.0f);
+    st->scroll_x_max = lc_clampf_safe(st->scroll_x_max, -1024.0f, 8192.0f, 0.0f);
+    if (st->scroll_x_min > st->scroll_x_max) {
+        float tmp = st->scroll_x_min;
+        st->scroll_x_min = st->scroll_x_max;
+        st->scroll_x_max = tmp;
+    }
+    st->scroll_y_min = lc_clampf_safe(st->scroll_y_min, -1024.0f, 8192.0f, 0.0f);
+    st->scroll_y_max = lc_clampf_safe(st->scroll_y_max, -1024.0f, 8192.0f, 0.0f);
+    if (st->scroll_y_min > st->scroll_y_max) {
+        float tmp = st->scroll_y_min;
+        st->scroll_y_min = st->scroll_y_max;
+        st->scroll_y_max = tmp;
+    }
+
+    st->ambient_r = lc_clampf_safe(st->ambient_r, 0.0f, 1.0f, 0.50f);
+    st->ambient_g = lc_clampf_safe(st->ambient_g, 0.0f, 1.0f, 0.50f);
+    st->ambient_b = lc_clampf_safe(st->ambient_b, 0.0f, 1.0f, 0.50f);
+    st->dir_r = lc_clampf_safe(st->dir_r, 0.0f, 1.0f, 1.0f);
+    st->dir_g = lc_clampf_safe(st->dir_g, 0.0f, 1.0f, 0.95f);
+    st->dir_b = lc_clampf_safe(st->dir_b, 0.0f, 1.0f, 0.84f);
+    st->dir_intensity = lc_clampf_safe(st->dir_intensity, 0.0f, 1.5f, 0.0f);
+    st->dir_angle = fmodf(lc_clampf_safe(st->dir_angle, -720.0f, 720.0f, 245.0f), 360.0f);
+    if (st->dir_angle < 0.0f) {
+        st->dir_angle += 360.0f;
+    }
+    st->dir_shadow_scale = lc_clampf_safe(st->dir_shadow_scale, 0.30f, 2.5f, 1.0f);
+    st->warmth_lift = lc_clampf_safe(st->warmth_lift, 0.0f, 1.0f, 0.0f);
+    st->shadow_style = (st->shadow_style == NSHVC_SHADOW_OVAL) ? NSHVC_SHADOW_OVAL : NSHVC_SHADOW_SPRITE;
+    st->shadow_opacity = lc_clampf_safe(st->shadow_opacity, 0.0f, 1.0f, 0.55f);
+    st->shadow_length = lc_clampf_safe(st->shadow_length, 0.40f, 2.5f, 1.0f);
+    st->shadow_softness = lc_clampf_safe(st->shadow_softness, 0.0f, 1.0f, 0.45f);
+    st->rim_strength = lc_clampf_safe(st->rim_strength, 0.0f, 1.5f, 0.35f);
+    st->body_shade = lc_clampf_safe(st->body_shade, 0.0f, 1.0f, 0.45f);
+    st->contact_ao = lc_clampf_safe(st->contact_ao, 0.0f, 1.0f, 0.45f);
+    st->cloud_shadow = lc_clampf_safe(st->cloud_shadow, 0.0f, 1.0f, 0.0f);
+    st->water_shimmer = lc_clampf_safe(st->water_shimmer, 0.0f, 1.0f, 0.0f);
+}
+
+void lc_sanitize_scene(LightingScene *sc)
+{
+    sc->ambient_r = lc_clampf_safe(sc->ambient_r, 0.0f, 1.0f, 0.76f);
+    sc->ambient_g = lc_clampf_safe(sc->ambient_g, 0.0f, 1.0f, 0.78f);
+    sc->ambient_b = lc_clampf_safe(sc->ambient_b, 0.0f, 1.0f, 0.84f);
+    sc->dir_r = lc_clampf_safe(sc->dir_r, 0.0f, 1.0f, 1.0f);
+    sc->dir_g = lc_clampf_safe(sc->dir_g, 0.0f, 1.0f, 0.95f);
+    sc->dir_b = lc_clampf_safe(sc->dir_b, 0.0f, 1.0f, 0.84f);
+    sc->dir_intensity = lc_clampf_safe(sc->dir_intensity, 0.0f, 1.5f, 0.25f);
+    sc->dir_angle = fmodf(lc_clampf_safe(sc->dir_angle, -720.0f, 720.0f, 245.0f), 360.0f);
+    if (sc->dir_angle < 0.0f) {
+        sc->dir_angle += 360.0f;
+    }
+    sc->dir_shadow_scale = lc_clampf_safe(sc->dir_shadow_scale, 0.30f, 2.5f, 1.0f);
+    sc->warmth_lift = lc_clampf_safe(sc->warmth_lift, 0.0f, 1.0f, 0.0f);
+    sc->shadow_style = (sc->shadow_style == NSHVC_SHADOW_OVAL) ? NSHVC_SHADOW_OVAL : NSHVC_SHADOW_SPRITE;
+    sc->shadow_opacity = lc_clampf_safe(sc->shadow_opacity, 0.0f, 1.0f, 0.55f);
+    sc->shadow_length = lc_clampf_safe(sc->shadow_length, 0.40f, 2.5f, 1.0f);
+    sc->shadow_softness = lc_clampf_safe(sc->shadow_softness, 0.0f, 1.0f, 0.45f);
+    sc->rim_strength = lc_clampf_safe(sc->rim_strength, 0.0f, 1.5f, 0.35f);
+    sc->body_shade = lc_clampf_safe(sc->body_shade, 0.0f, 1.0f, 0.45f);
+    sc->contact_ao = lc_clampf_safe(sc->contact_ao, 0.0f, 1.0f, 0.45f);
+    sc->cloud_shadow = lc_clampf_safe(sc->cloud_shadow, 0.0f, 1.0f, 0.0f);
+    sc->water_shimmer = lc_clampf_safe(sc->water_shimmer, 0.0f, 1.0f, 0.0f);
+
+    if (sc->source_count < 0) sc->source_count = 0;
+    if (sc->source_count > LIGHT_GROUPS_MAX) sc->source_count = LIGHT_GROUPS_MAX;
+    for (int i = 0; i < sc->source_count; i++) {
+        lc_sanitize_source(&sc->sources[i]);
+    }
+    if (sc->light_count < 0) sc->light_count = 0;
+    if (sc->light_count > LIGHT_PLACED_MAX) sc->light_count = LIGHT_PLACED_MAX;
+    for (int i = 0; i < sc->light_count; i++) {
+        PlacedLight *pl = &sc->lights[i];
+        pl->wx = lc_clampf_safe(pl->wx, -512.0f, 4096.0f, 128.0f);
+        pl->wy = lc_clampf_safe(pl->wy, -512.0f, 4096.0f, 128.0f);
+        pl->radius_scale = lc_clampf_safe(pl->radius_scale, 0.1f, 3.0f, 1.0f);
+        pl->intensity_scale = lc_clampf_safe(pl->intensity_scale, 0.0f, 3.0f, 1.0f);
+        pl->phase = lc_clampf_safe(pl->phase, 0.0f, 100.0f, 0.0f);
+        pl->fade_scroll_y0 = lc_clampf_safe(pl->fade_scroll_y0, -512.0f, 4096.0f, 0.0f);
+        pl->fade_scroll_y1 = lc_clampf_safe(pl->fade_scroll_y1, -512.0f, 4096.0f, 0.0f);
+    }
+    if (sc->tile_rule_count < 0) sc->tile_rule_count = 0;
+    if (sc->tile_rule_count > LIGHT_TILE_RULES_MAX) sc->tile_rule_count = LIGHT_TILE_RULES_MAX;
+    for (int i = 0; i < sc->tile_rule_count; i++) {
+        TileLightRule *tr = &sc->tile_rules[i];
+        if (tr->layer > 2) tr->layer = 1;
+        tr->offset_x = lc_clampf_safe(tr->offset_x, -64.0f, 64.0f, 8.0f);
+        tr->offset_y = lc_clampf_safe(tr->offset_y, -64.0f, 64.0f, 8.0f);
+        tr->scale = lc_clampf_safe(tr->scale, 0.1f, 3.0f, 1.0f);
+        if (tr->min_row > 63) tr->min_row = 63;
+    }
+    if (sc->prop_shadow_count < 0) sc->prop_shadow_count = 0;
+    if (sc->prop_shadow_count > LIGHT_PROP_SHADOWS_MAX) sc->prop_shadow_count = LIGHT_PROP_SHADOWS_MAX;
+    for (int i = 0; i < sc->prop_shadow_count; i++) {
+        PropShadow *ps = &sc->prop_shadows[i];
+        ps->wx = lc_clampf_safe(ps->wx, -512.0f, 4096.0f, 128.0f);
+        ps->wy = lc_clampf_safe(ps->wy, -512.0f, 4096.0f, 128.0f);
+        ps->rx = lc_clampf_safe(ps->rx, 2.0f, 64.0f, 10.0f);
+        ps->ry = lc_clampf_safe(ps->ry, 2.0f, 32.0f, 5.0f);
+        ps->height = lc_clampf_safe(ps->height, 4.0f, 96.0f, 28.0f);
+        ps->opacity_scale = lc_clampf_safe(ps->opacity_scale, 0.0f, 1.5f, 0.85f);
+    }
+    if (sc->state_count < 0) sc->state_count = 0;
+    if (sc->state_count > LIGHT_STATES_MAX) sc->state_count = LIGHT_STATES_MAX;
+    for (int i = 0; i < sc->state_count; i++) {
+        lc_sanitize_state(&sc->states[i], i);
+    }
+}
+
+/* ---- Cross-Platform Live Directory Watcher (FNV-1a mtime + size fingerprint) ---- */
+
+static u64 fnv1a_u64(u64 h, u64 v)
+{
+    for (int i = 0; i < 8; i++) {
+        h ^= (v & 0xFFu);
+        h *= 1099511628211ULL;
+        v >>= 8;
+    }
+    return h;
+}
+
+static u64 fnv1a_str(u64 h, const char *s)
+{
+    while (*s) {
+        h ^= (u64)(unsigned char)*s++;
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+static u64 file_stat_hash(const char *path)
+{
+    u64 h = 14695981039346656037ULL;
+#ifdef _WIN32
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) {
+        return 0;
+    }
+    h = fnv1a_u64(h, ((u64)fad.ftLastWriteTime.dwHighDateTime << 32) | fad.ftLastWriteTime.dwLowDateTime);
+    h = fnv1a_u64(h, ((u64)fad.nFileSizeHigh << 32) | fad.nFileSizeLow);
+#else
+    struct stat st;
+    if (stat(path, &st) != 0) {
+        return 0;
+    }
+    h = fnv1a_u64(h, (u64)st.st_size);
+    h = fnv1a_u64(h, (u64)st.st_mtime);
+#if defined(__APPLE__)
+    h = fnv1a_u64(h, (u64)st.st_mtimespec.tv_nsec);
+#elif defined(__linux__)
+    h = fnv1a_u64(h, (u64)st.st_mtim.tv_nsec);
+#endif
+#endif
+    return h;
+}
+
+static u64 compute_watch_signature(void)
+{
+    u64 h = 14695981039346656037ULL;
+    char path[1200];
+
+    snprintf(path, sizeof path, "%s/global.toml", lc_store.resolved_dir);
+    h = fnv1a_u64(h, file_stat_hash(path));
+
+    snprintf(path, sizeof path, "%s/presets.toml", lc_store.resolved_dir);
+    h = fnv1a_u64(h, file_stat_hash(path));
+
+    snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
+    h = fnv1a_u64(h, file_stat_hash(path));
+
+    /* Order-independent accumulator over all .toml files in lighting/scenes/. */
+    char scenes_dir[1100];
+    snprintf(scenes_dir, sizeof scenes_dir, "%s/scenes", lc_store.resolved_dir);
+    u64 xor_acc = 0;
+    u64 sum_acc = 0;
+    u64 file_count = 0;
+
+#ifdef _WIN32
+    char pattern[1150];
+    snprintf(pattern, sizeof pattern, "%s\\*.toml", scenes_dir);
+    WIN32_FIND_DATAA fd;
+    HANDLE dh = FindFirstFileA(pattern, &fd);
+    if (dh != INVALID_HANDLE_VALUE) {
+        do {
+            snprintf(path, sizeof path, "%s/%s", scenes_dir, fd.cFileName);
+            u64 eh = fnv1a_str(14695981039346656037ULL, fd.cFileName);
+            eh = fnv1a_u64(eh, ((u64)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime);
+            eh = fnv1a_u64(eh, ((u64)fd.nFileSizeHigh << 32) | fd.nFileSizeLow);
+            xor_acc ^= eh;
+            sum_acc += eh;
+            file_count++;
+        } while (FindNextFileA(dh, &fd));
+        FindClose(dh);
+    }
+#else
+    DIR *d = opendir(scenes_dir);
+    if (d != NULL) {
+        struct dirent *ent;
+        while ((ent = readdir(d)) != NULL) {
+            const char *fn = ent->d_name;
+            size_t len = strlen(fn);
+            if (len < 6 || !lc_str_ieq(fn + len - 5, ".toml")) {
+                continue;
+            }
+            snprintf(path, sizeof path, "%s/%s", scenes_dir, fn);
+            u64 eh = fnv1a_str(14695981039346656037ULL, fn);
+            eh = fnv1a_u64(eh, file_stat_hash(path));
+            xor_acc ^= eh;
+            sum_acc += eh;
+            file_count++;
+        }
+        closedir(d);
+    }
+#endif
+    h = fnv1a_u64(h, file_count);
+    h = fnv1a_u64(h, xor_acc);
+    h = fnv1a_u64(h, sum_acc);
+    return h;
+}
+
+void lc_refresh_watch_sig(void)
+{
+    watch_sig = compute_watch_signature();
+}
+
+/* ---- Filesystem Helpers ---- */
+
+static void make_dir_one(const char *path)
+{
+#ifdef _WIN32
+    _mkdir(path);
+#else
+    mkdir(path, 0755);
+#endif
+}
+
+static void resolve_lighting_dir(void)
+{
+    if (custom_dir[0] != '\0') {
+        lc_copy_str(lc_store.resolved_dir, sizeof lc_store.resolved_dir, custom_dir);
+        return;
+    }
+    const char *env = getenv("CT_LIGHTING_DIR");
+    if (env != NULL && env[0] != '\0') {
+        lc_copy_str(lc_store.resolved_dir, sizeof lc_store.resolved_dir, env);
+        return;
+    }
+#ifdef _WIN32
+    char exe[960];
+    DWORD n = GetModuleFileNameA(NULL, exe, (DWORD)sizeof exe);
+    if (n > 0 && n < sizeof exe) {
+        char *sep = strrchr(exe, '\\');
+        if (sep == NULL) sep = strrchr(exe, '/');
+        if (sep != NULL) *sep = '\0';
+        snprintf(lc_store.resolved_dir, sizeof lc_store.resolved_dir, "%s/lighting", exe);
+        return;
+    }
+#elif defined(__linux__)
+    char exe[960];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    if (n > 0) {
+        exe[n] = '\0';
+        char *sep = strrchr(exe, '/');
+        if (sep != NULL) *sep = '\0';
+        snprintf(lc_store.resolved_dir, sizeof lc_store.resolved_dir, "%s/lighting", exe);
+        return;
+    }
+#endif
+    lc_copy_str(lc_store.resolved_dir, sizeof lc_store.resolved_dir, "lighting");
+}
+
+void lc_ensure_dirs(void)
+{
+    char scenes_dir[1100];
+    make_dir_one(lc_store.resolved_dir);
+    snprintf(scenes_dir, sizeof scenes_dir, "%s/scenes", lc_store.resolved_dir);
+    make_dir_one(scenes_dir);
+}
+
+/* Finds an existing scene TOML file matching `0xNNN` (e.g. `0x1B4.toml` or `0x1B4_fionas_forest.toml`). */
+bool lc_find_scene_file(u16 place, char *out_path, size_t cap)
+{
+    char scenes_dir[1100];
+    char hex_prefix[8];
+    snprintf(scenes_dir, sizeof scenes_dir, "%s/scenes", lc_store.resolved_dir);
+    snprintf(hex_prefix, sizeof hex_prefix, "0x%03x", (unsigned)place);
+
+#ifdef _WIN32
+    char pattern[1150];
+    snprintf(pattern, sizeof pattern, "%s\\*.toml", scenes_dir);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(pattern, &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            const char *fn = fd.cFileName;
+            if (strlen(fn) >= 10 &&
+                tolower((unsigned char)fn[0]) == '0' &&
+                tolower((unsigned char)fn[1]) == 'x' &&
+                tolower((unsigned char)fn[2]) == hex_prefix[2] &&
+                tolower((unsigned char)fn[3]) == hex_prefix[3] &&
+                tolower((unsigned char)fn[4]) == hex_prefix[4] &&
+                (fn[5] == '.' || fn[5] == '_' || fn[5] == '-')) {
+                snprintf(out_path, cap, "%s/%s", scenes_dir, fn);
+                FindClose(h);
+                return true;
+            }
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+#else
+    DIR *d = opendir(scenes_dir);
+    if (d != NULL) {
+        struct dirent *ent;
+        while ((ent = readdir(d)) != NULL) {
+            const char *fn = ent->d_name;
+            size_t len = strlen(fn);
+            if (len < 10 || !lc_str_ieq(fn + len - 5, ".toml")) {
+                continue;
+            }
+            if (tolower((unsigned char)fn[0]) == '0' &&
+                tolower((unsigned char)fn[1]) == 'x' &&
+                tolower((unsigned char)fn[2]) == hex_prefix[2] &&
+                tolower((unsigned char)fn[3]) == hex_prefix[3] &&
+                tolower((unsigned char)fn[4]) == hex_prefix[4] &&
+                (fn[5] == '.' || fn[5] == '_' || fn[5] == '-')) {
+                snprintf(out_path, cap, "%s/%s", scenes_dir, fn);
+                closedir(d);
+                return true;
+            }
+        }
+        closedir(d);
+    }
+#endif
+    return false;
+}
+
+/* ---- Public API ---- */
+
+void lighting_config_set_dir_override(const char *path)
+{
+    if (path != NULL && path[0] != '\0') {
+        lc_copy_str(custom_dir, sizeof custom_dir, path);
+        config_initialized = false;
+    }
+}
+
+void lighting_config_set_editor_mode(bool on)
+{
+    editor_mode_flag = on;
+}
+
+bool lighting_config_editor_mode(void)
+{
+    if (editor_mode_flag) {
+        return true;
+    }
+    const char *env = getenv("CT_LIGHT_EDITOR");
+    return env != NULL && env[0] != '\0' && strcmp(env, "0") != 0;
+}
+
+const char *lighting_config_dir(void)
+{
+    lighting_config_init();
+    return lc_store.resolved_dir;
+}
+
+static void reload_catalogs(void)
+{
+    lc_load_global_toml();
+    lc_load_presets_toml();
+    lc_load_light_presets_toml();
+    if (lighting_config_find_preset(lc_store.live_global.default_preset) < 0) {
+        lc_copy_str(lc_store.live_global.default_preset,
+                    sizeof lc_store.live_global.default_preset, "daylight");
+    }
+}
+
+void lighting_config_init(void)
+{
+    if (config_initialized) {
+        return;
+    }
+    config_initialized = true;
+    resolve_lighting_dir();
+    reload_catalogs();
+    watch_sig = compute_watch_signature();
+    watch_countdown = 12;
+}
+
+void lighting_config_reload_all(void)
+{
+    config_initialized = true;
+    resolve_lighting_dir();
+    reload_catalogs();
+    watch_sig = compute_watch_signature();
+    watch_countdown = 12;
+}
+
+bool lighting_config_poll_changes(void)
+{
+    lighting_config_init();
+    if (watch_countdown > 0) {
+        watch_countdown--;
+        return false;
+    }
+    watch_countdown = 12; /* ~5 Hz poll (every 200ms at 60 FPS): instant feedback, negligible I/O */
+    u64 sig = compute_watch_signature();
+    if (sig == watch_sig) {
+        return false;
+    }
+    watch_sig = sig;
+    reload_catalogs();
+    fprintf(stderr, "lighting: hot-reloaded changes from %s\n", lc_store.resolved_dir);
+    return true;
+}
+
+LightingGlobal *lighting_config_global(void)
+{
+    lighting_config_init();
+    return &lc_store.live_global;
+}
+
+void lighting_config_reset_global(void)
+{
+    lighting_config_init();
+    lc_store.live_global = *lc_factory_global();
+}
+
+int lighting_config_preset_count(void)
+{
+    lighting_config_init();
+    return lc_store.preset_count;
+}
+
+const LightingPreset *lighting_config_preset_at(int index)
+{
+    lighting_config_init();
+    if (index < 0 || index >= lc_store.preset_count) {
+        return &lc_store.presets[0];
+    }
+    return &lc_store.presets[index];
+}
+
+int lighting_config_find_preset(const char *id)
+{
+    lighting_config_init();
+    if (id == NULL || id[0] == '\0') {
+        return -1;
+    }
+    for (int i = 0; i < lc_store.preset_count; i++) {
+        if (lc_str_ieq(lc_store.presets[i].id, id)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int lighting_config_light_template_count(void)
+{
+    lighting_config_init();
+    return lc_store.light_template_count;
+}
+
+const LightTemplate *lighting_config_light_template_at(int index)
+{
+    lighting_config_init();
+    if (index < 0 || index >= lc_store.light_template_count) {
+        return &lc_store.light_templates[0];
+    }
+    return &lc_store.light_templates[index];
+}
+
+int lighting_config_find_light_template(const char *id)
+{
+    lighting_config_init();
+    if (id == NULL || id[0] == '\0') {
+        return -1;
+    }
+    for (int i = 0; i < lc_store.light_template_count; i++) {
+        if (lc_str_ieq(lc_store.light_templates[i].id, id)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+const char *lighting_config_era_label(int era_index)
+{
+    static const char *const labels[LIGHT_ERA_COUNT] = {
+        "COMMON", "1000AD", "600AD", "2300AD", "65MBC", "12K BC", "EOT"
+    };
+    if (era_index < 0 || era_index >= LIGHT_ERA_COUNT) {
+        return labels[0];
+    }
+    return labels[era_index];
+}
+
+int lighting_config_guess_era_for_place(u16 place)
+{
+    if (place == PLACE_WORLD_1000AD) return LIGHT_ERA_1000AD;
+    if (place == PLACE_WORLD_600AD)  return LIGHT_ERA_600AD;
+    if (place == PLACE_WORLD_2300AD || place == PLACE_WORLD_1999AD) return LIGHT_ERA_2300AD;
+    if (place == PLACE_WORLD_65MBC)  return LIGHT_ERA_65MBC;
+    if (place == PLACE_WORLD_12000BC || place == PLACE_WORLD_ZEAL || place == PLACE_WORLD_FALL) {
+        return LIGHT_ERA_12KBC;
+    }
+    if (place <= 0x06F) return LIGHT_ERA_1000AD;
+    if (place <= 0x0CF) return LIGHT_ERA_600AD;
+    if (place <= 0x10F) return LIGHT_ERA_2300AD;
+    if (place <= 0x13F) return LIGHT_ERA_65MBC;
+    if (place <= 0x1AF) return LIGHT_ERA_12KBC;
+    if (place == PLACE_FIONA_CAMPFIRE) return LIGHT_ERA_600AD;
+    if (place >= 0x1D0 && place <= 0x1DF) return LIGHT_ERA_EOT;
+    return LIGHT_ERA_COMMON;
+}
+
+int lighting_scene_find_source(const LightingScene *scene, const char *name)
+{
+    if (scene == NULL || name == NULL) {
+        return -1;
+    }
+    for (int i = 0; i < scene->source_count; i++) {
+        if (lc_str_ieq(scene->sources[i].name, name)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int lighting_scene_find_state(const LightingScene *scene, const char *id)
+{
+    if (scene == NULL || id == NULL || id[0] == '\0') {
+        return -1;
+    }
+    for (int i = 0; i < scene->state_count; i++) {
+        if (lc_str_ieq(scene->states[i].id, id)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* ---- Public lighting.h facade entry points ---- */
+
+void lighting_parse_args(int *argc, char **argv)
+{
+    if (argc == NULL || argv == NULL) {
+        return;
+    }
+    int n = *argc, out = 0;
+    for (int i = 0; i < n; i++) {
+#ifdef CT_LIGHTING_EDITOR
+        if (i > 0 && strcmp(argv[i], "--light-editor") == 0) {
+            lighting_config_set_editor_mode(true);
+            continue;
+        }
+#endif
+        if (i > 0 && strcmp(argv[i], "--lighting-dir") == 0 && i + 1 < n) {
+            lighting_config_set_dir_override(argv[++i]);
+            continue;
+        }
+        if (i > 0 && strncmp(argv[i], "--lighting-dir=", 15) == 0) {
+            lighting_config_set_dir_override(argv[i] + 15);
+            continue;
+        }
+        argv[out++] = argv[i];
+    }
+    argv[out] = NULL;
+    *argc = out;
+}
+
+void lighting_init(void)
+{
+    lighting_config_init();
+}
+
+bool lighting_editor_mode_requested(void)
+{
+    return lighting_config_editor_mode();
+}

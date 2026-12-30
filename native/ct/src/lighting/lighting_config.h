@@ -1,0 +1,284 @@
+/*
+ * lighting_config.h: TOML-backed global, preset, and per-scene lighting configuration.
+ *
+ * Designed for self-contained per-scene TOML configs and live in-game tuning:
+ *   lighting/global.toml              - Master multipliers & fallback default preset
+ *   lighting/presets.toml             - Reusable curated mood presets
+ *   lighting/scenes/0xNNN_*.toml      - Per-scene overrides, light sources, placed lights & prop shadows
+ *
+ * Every loaded value is strictly clamped by guardrails, malformed files never crash, and built-in
+ * immutable factory defaults guarantee [RESET] can always recover cleanly.
+ * Kept out of gameplay state (NOT_STATE in CMakeLists.txt).
+ */
+#ifndef CT_LIGHTING_CONFIG_H
+#define CT_LIGHTING_CONFIG_H
+
+#include "nshvc/nshvc.h"
+#include "system/types.h"
+
+enum {
+    LIGHT_PRESETS_MAX      = 16,
+    LIGHT_GROUPS_MAX       = 16,
+    LIGHT_PLACED_MAX       = 32,
+    LIGHT_TILE_RULES_MAX   = 12,
+    LIGHT_PROP_SHADOWS_MAX = 24,
+    LIGHT_STATES_MAX       = 8,
+    LIGHT_TEMPLATES_MAX    = 64
+};
+
+/* Era categories for reusable light source presets (lighting/light_presets.toml). */
+enum {
+    LIGHT_ERA_COMMON = 0,
+    LIGHT_ERA_1000AD = 1,
+    LIGHT_ERA_600AD  = 2,
+    LIGHT_ERA_2300AD = 3,
+    LIGHT_ERA_65MBC  = 4,
+    LIGHT_ERA_12KBC  = 5,
+    LIGHT_ERA_EOT    = 6,
+    LIGHT_ERA_COUNT  = 7
+};
+
+/* Bitmask of scene/sprite mood properties overridden by a [[states]] block. */
+enum {
+    LIGHT_MOOD_AMBIENT         = 1u << 0,
+    LIGHT_MOOD_DIR_COLOR       = 1u << 1,
+    LIGHT_MOOD_DIR_INTENSITY   = 1u << 2,
+    LIGHT_MOOD_DIR_ANGLE       = 1u << 3,
+    LIGHT_MOOD_DIR_SHADOW_SCL  = 1u << 4,
+    LIGHT_MOOD_WARMTH_LIFT     = 1u << 5,
+    LIGHT_MOOD_SHADOW_STYLE    = 1u << 6,
+    LIGHT_MOOD_SHADOW_OPACITY  = 1u << 7,
+    LIGHT_MOOD_SHADOW_LENGTH   = 1u << 8,
+    LIGHT_MOOD_SHADOW_SOFTNESS = 1u << 9,
+    LIGHT_MOOD_RIM_STRENGTH    = 1u << 10,
+    LIGHT_MOOD_BODY_SHADE      = 1u << 11,
+    LIGHT_MOOD_CONTACT_AO      = 1u << 12,
+    LIGHT_MOOD_CLOUD_SHADOW    = 1u << 13,
+    LIGHT_MOOD_WATER_SHIMMER   = 1u << 14
+};
+
+/* Global master settings & fallback defaults (lighting/global.toml). */
+typedef struct LightingGlobal {
+    int shadow_style;       /* NSHVC_SHADOW_OVAL (0) or NSHVC_SHADOW_SPRITE (1) */
+    float shadow_strength;  /* 0.0 .. 2.0 master shadow opacity multiplier */
+    float rim_scale;        /* 0.0 .. 2.0 master rim highlight multiplier */
+    float light_scale;      /* 0.0 .. 2.0 master point light intensity multiplier */
+    float ambient_lift;     /* -0.25 .. 0.50 global shadow floor lift */
+    char default_preset[32];
+} LightingGlobal;
+
+/* Named light source tuning group (e.g. CAMPFIRE, BLUE FLAMES, STATUE FIRE, KITCHEN WINDOW). */
+typedef struct LightSourceTuning {
+    char name[20];
+    int shape;              /* NSHVC_LIGHT_POINT (0), NSHVC_LIGHT_SPOT (1), NSHVC_LIGHT_AREA (2) */
+    float r, g, b;
+    float core_r, core_g, core_b;
+    float radius;
+    float inner_radius;
+    float intensity;
+    float falloff;
+    float flicker_amt;
+    float core_intensity;
+    float dir_angle;        /* SPOT/AREA emit direction in degrees (0=+X, 90=+Y down, 180=-X, 270=-Y) */
+    float cone_deg;         /* SPOT/AREA half-angle spread in degrees (10..85) */
+    float width;            /* AREA aperture width in picture dots (4..120) */
+    bool floor_up;          /* NSHVC_PLIGHT_FLOOR_UP: floor-level up-lighting on sprites */
+    bool sigil_glow;        /* NSHVC_PLIGHT_SIGIL_GLOW: LED-style emissive floor rune glow */
+} LightSourceTuning;
+
+/* World-space placed point light belonging to a scene. */
+typedef struct PlacedLight {
+    char source_name[20];
+    float wx, wy;
+    float radius_scale;
+    float intensity_scale;
+    float phase;
+    float fade_scroll_y0;   /* if > fade_scroll_y1: fades 0 at y0 -> 1 at y1; equal means always 1 */
+    float fade_scroll_y1;
+    bool casts_shadows;
+    bool jitter;
+    char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+} PlacedLight;
+
+/* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */
+typedef struct TileLightRule {
+    char source_name[20];
+    u8 layer;               /* 0=LAYER_1, 1=LAYER_2, 2=LAYER_3 */
+    u16 tile_id;
+    float offset_x, offset_y;
+    float scale;
+    u8 min_row;
+    bool casts_shadows;
+    char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+} TileLightRule;
+
+/* Conditional scene state ([[states]]): triggers on map tiles, story flags, or camera scroll,
+   smoothly blending mood overrides and gating lights via only_when. */
+typedef struct LightingState {
+    char id[32];
+    char label[24];
+    char preset_id[32];
+    float transition;       /* crossfade duration in seconds (0.0 = instant, up to 10.0) */
+
+    /* Composable triggers (all enabled triggers must match) */
+    bool has_when_tile;
+    u8 tile_layer;          /* 0=LAYER_1, 1=LAYER_2, 2=LAYER_3 */
+    u16 tile_id;
+    u8 tile_min_row;
+    int8_t tile_col;        /* -1 = any visible column on screen, else exact map column 0..63 */
+    int8_t tile_row;        /* -1 = any visible row on screen, else exact map row 0..63 */
+    bool tile_absent;       /* true = triggers when matching tile is NOT visible */
+
+    bool has_when_flag;
+    u16 flag_addr;          /* index into game.story[0..511] */
+    u8 flag_mask;           /* bitmask (default 0xFF) */
+    bool has_flag_equals;
+    u8 flag_equals;         /* exact masked value when has_flag_equals is true */
+    bool flag_clear;        /* true = triggers when (story[addr] & mask) == 0 */
+    bool has_flag_min;
+    u8 flag_min;            /* minimum threshold: (story[addr] & mask) >= flag_min */
+    bool has_flag_max;
+    u8 flag_max;            /* maximum threshold: (story[addr] & mask) <= flag_max */
+
+    bool has_when_scroll_x;
+    float scroll_x_min, scroll_x_max;
+    bool has_when_scroll_y;
+    float scroll_y_min, scroll_y_max;
+
+    /* Partial mood overrides (applied according to mood_mask) */
+    u32 mood_mask;
+    float ambient_r, ambient_g, ambient_b;
+    float dir_r, dir_g, dir_b;
+    float dir_intensity;
+    float dir_angle;
+    float dir_shadow_scale;
+    float warmth_lift;
+    int shadow_style;
+    float shadow_opacity;
+    float shadow_length;
+    float shadow_softness;
+    float rim_strength;
+    float body_shade;
+    float contact_ao;
+    float cloud_shadow;
+    float water_shimmer;
+} LightingState;
+
+/* World-space prop/tree/pillar/landmark shadow caster belonging to a scene. */
+typedef struct PropShadow {
+    float wx, wy;
+    float rx, ry;
+    float height;
+    float opacity_scale;
+    char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+} PropShadow;
+
+/* Reusable light source preset grouped by era (lighting/light_presets.toml). */
+typedef struct LightTemplate {
+    char id[32];
+    char era[16];           /* "common", "1000ad", "600ad", "2300ad", "65mbc", "12000bc", "eot" */
+    int era_index;          /* LIGHT_ERA_* */
+    LightSourceTuning tuning;
+    bool casts_shadows;
+    bool jitter;
+} LightTemplate;
+
+/* Reusable mood preset (lighting/presets.toml). */
+typedef struct LightingPreset {
+    char id[32];
+    char label[24];
+    float ambient_r, ambient_g, ambient_b;
+    float dir_r, dir_g, dir_b;
+    float dir_intensity;
+    float dir_angle;
+    float dir_shadow_scale;
+    float warmth_lift;
+    int shadow_style;
+    float shadow_opacity;
+    float shadow_length;
+    float shadow_softness;
+    float rim_strength;
+    float body_shade;
+    float contact_ao;
+} LightingPreset;
+
+/* Complete live lighting configuration for a scene (place 0x000..0x1FF). */
+typedef struct LightingScene {
+    u16 place;
+    char name[40];
+    char preset_id[32];
+    bool shadow_bg2_only;   /* true: receive shadows on BG2+Backdrop only (tuck behind BG1 canopy) */
+    bool indoor;            /* true: exclude exterior BACKDROP void from lighting & cast shadows */
+
+    /* Scene mood & sprite shadow sliders */
+    float ambient_r, ambient_g, ambient_b;
+    float dir_r, dir_g, dir_b;
+    float dir_intensity;
+    float dir_angle;
+    float dir_shadow_scale;
+    float warmth_lift;
+    int shadow_style;
+    float shadow_opacity;
+    float shadow_length;
+    float shadow_softness;
+    float rim_strength;
+    float body_shade;
+    float contact_ao;
+    float cloud_shadow;     /* 0.0 .. 1.0 drifting soft cloud shadow density (overworld) */
+    float water_shimmer;    /* 0.0 .. 1.0 subtle sunlit specular shimmer on ocean tiles (overworld) */
+
+    /* Light sources, placed world lights, tile rules, prop shadows, and conditional scene states */
+    int source_count;
+    LightSourceTuning sources[LIGHT_GROUPS_MAX];
+    int light_count;
+    PlacedLight lights[LIGHT_PLACED_MAX];
+    int tile_rule_count;
+    TileLightRule tile_rules[LIGHT_TILE_RULES_MAX];
+    int prop_shadow_count;
+    PropShadow prop_shadows[LIGHT_PROP_SHADOWS_MAX];
+    int state_count;
+    LightingState states[LIGHT_STATES_MAX];
+} LightingScene;
+
+/* Startup & CLI helpers */
+void lighting_config_set_dir_override(const char *path);
+void lighting_config_set_editor_mode(bool on);
+bool lighting_config_editor_mode(void);
+const char *lighting_config_dir(void);
+
+/* Load / hot-reload global.toml, presets.toml, and current scene TOML */
+void lighting_config_init(void);
+void lighting_config_reload_all(void);
+/* Polls lighting/ (global.toml, presets.toml, and .toml files in scenes/) for external edits.
+   Returns true when a change was detected and global/presets were hot-reloaded. */
+bool lighting_config_poll_changes(void);
+
+/* Global settings access & persistence */
+LightingGlobal *lighting_config_global(void);
+void lighting_config_reset_global(void);
+bool lighting_config_save_global(void);
+
+/* Curated mood presets */
+int lighting_config_preset_count(void);
+const LightingPreset *lighting_config_preset_at(int index);
+int lighting_config_find_preset(const char *id);
+void lighting_scene_apply_preset(LightingScene *scene, int preset_index);
+
+/* Reusable era light source presets (lighting/light_presets.toml) */
+int lighting_config_light_template_count(void);
+const LightTemplate *lighting_config_light_template_at(int index);
+int lighting_config_find_light_template(const char *id);
+const char *lighting_config_era_label(int era_index);
+int lighting_config_guess_era_for_place(u16 place);
+
+/* Per-scene loading, factory reset, and TOML saving */
+void lighting_config_load_scene(u16 place, LightingScene *out);
+void lighting_config_factory_scene(u16 place, LightingScene *out);
+bool lighting_config_save_scene(const LightingScene *scene);
+
+/* Helpers: lookup source group or state index by name/id (or -1), apply preset to state */
+int lighting_scene_find_source(const LightingScene *scene, const char *name);
+int lighting_scene_find_state(const LightingScene *scene, const char *id);
+void lighting_state_apply_preset(LightingState *state, int preset_index);
+
+#endif

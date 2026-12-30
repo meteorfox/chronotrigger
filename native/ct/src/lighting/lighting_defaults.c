@@ -1,0 +1,1106 @@
+/*
+ * lighting_defaults.c: immutable built-in factory defaults for global settings, curated mood presets,
+ * era light source templates, and vertical-slice scene baselines.
+ */
+#include <stdio.h>
+#include <string.h>
+
+#include "lighting/lighting_config_internal.h"
+
+static const LightingGlobal factory_global = {
+    .shadow_style = NSHVC_SHADOW_SPRITE,
+    .shadow_strength = 1.00f,
+    .rim_scale = 1.00f,
+    .light_scale = 1.00f,
+    .ambient_lift = 0.00f,
+    .default_preset = "daylight"
+};
+
+static const LightingPreset factory_presets[] = {
+    {
+        .id = "daylight", .label = "DAYLIGHT",
+        .ambient_r = 0.76f, .ambient_g = 0.78f, .ambient_b = 0.84f,
+        .dir_r = 1.00f, .dir_g = 0.95f, .dir_b = 0.84f,
+        .dir_intensity = 0.28f, .dir_angle = 245.0f, .dir_shadow_scale = 0.95f, .warmth_lift = 0.00f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.55f, .shadow_length = 1.00f,
+        .shadow_softness = 0.45f, .rim_strength = 0.30f, .body_shade = 0.40f, .contact_ao = 0.45f
+    },
+    {
+        .id = "night_forest", .label = "NIGHT FOREST",
+        .ambient_r = 0.20f, .ambient_g = 0.24f, .ambient_b = 0.44f,
+        .dir_r = 0.58f, .dir_g = 0.72f, .dir_b = 1.00f,
+        .dir_intensity = 0.22f, .dir_angle = 250.0f, .dir_shadow_scale = 0.85f, .warmth_lift = 0.14f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.82f, .shadow_length = 1.00f,
+        .shadow_softness = 0.42f, .rim_strength = 0.52f, .body_shade = 0.65f, .contact_ao = 0.50f
+    },
+    {
+        .id = "candle_interior", .label = "CANDLE INTERIOR",
+        .ambient_r = 0.36f, .ambient_g = 0.30f, .ambient_b = 0.28f,
+        .dir_r = 1.00f, .dir_g = 0.82f, .dir_b = 0.58f,
+        .dir_intensity = 0.14f, .dir_angle = 255.0f, .dir_shadow_scale = 0.80f, .warmth_lift = 0.16f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.68f, .shadow_length = 0.95f,
+        .shadow_softness = 0.48f, .rim_strength = 0.45f, .body_shade = 0.55f, .contact_ao = 0.50f
+    },
+    {
+        .id = "dungeon_torch", .label = "DUNGEON TORCH",
+        .ambient_r = 0.22f, .ambient_g = 0.22f, .ambient_b = 0.30f,
+        .dir_r = 0.60f, .dir_g = 0.68f, .dir_b = 0.90f,
+        .dir_intensity = 0.06f, .dir_angle = 270.0f, .dir_shadow_scale = 0.90f, .warmth_lift = 0.16f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.78f, .shadow_length = 1.05f,
+        .shadow_softness = 0.42f, .rim_strength = 0.65f, .body_shade = 0.62f, .contact_ao = 0.52f
+    },
+    {
+        .id = "magus_castle", .label = "MAGUS CASTLE",
+        .ambient_r = 0.16f, .ambient_g = 0.18f, .ambient_b = 0.32f,
+        .dir_r = 0.55f, .dir_g = 0.65f, .dir_b = 1.00f,
+        .dir_intensity = 0.00f, .dir_angle = 270.0f, .dir_shadow_scale = 1.00f, .warmth_lift = 0.18f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.75f, .shadow_length = 1.00f,
+        .shadow_softness = 0.40f, .rim_strength = 0.85f, .body_shade = 0.65f, .contact_ao = 0.50f
+    },
+    {
+        .id = "cave_dark", .label = "DARK CAVE",
+        .ambient_r = 0.18f, .ambient_g = 0.20f, .ambient_b = 0.28f,
+        .dir_r = 0.52f, .dir_g = 0.65f, .dir_b = 0.85f,
+        .dir_intensity = 0.04f, .dir_angle = 270.0f, .dir_shadow_scale = 0.95f, .warmth_lift = 0.12f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.80f, .shadow_length = 1.05f,
+        .shadow_softness = 0.45f, .rim_strength = 0.55f, .body_shade = 0.60f, .contact_ao = 0.55f
+    },
+    {
+        .id = "ruined_2300", .label = "RUINED 2300 AD",
+        .ambient_r = 0.54f, .ambient_g = 0.58f, .ambient_b = 0.56f,
+        .dir_r = 0.82f, .dir_g = 0.86f, .dir_b = 0.78f,
+        .dir_intensity = 0.22f, .dir_angle = 260.0f, .dir_shadow_scale = 1.10f, .warmth_lift = 0.04f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.60f, .shadow_length = 1.05f,
+        .shadow_softness = 0.58f, .rim_strength = 0.32f, .body_shade = 0.48f, .contact_ao = 0.48f
+    },
+    {
+        .id = "zeal_sky", .label = "ZEAL SKY",
+        .ambient_r = 0.68f, .ambient_g = 0.76f, .ambient_b = 0.92f,
+        .dir_r = 1.00f, .dir_g = 0.96f, .dir_b = 0.88f,
+        .dir_intensity = 0.36f, .dir_angle = 235.0f, .dir_shadow_scale = 0.85f, .warmth_lift = 0.14f,
+        .shadow_style = NSHVC_SHADOW_SPRITE, .shadow_opacity = 0.48f, .shadow_length = 0.90f,
+        .shadow_softness = 0.46f, .rim_strength = 0.55f, .body_shade = 0.45f, .contact_ao = 0.40f
+    }
+};
+
+static const LightTemplate factory_light_templates[] = {
+    /* ---- COMMON (reusable across any era) ---- */
+    {
+        .id = "warm_torch", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "WARM TORCH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.56f, .b = 0.16f, .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.48f,
+            .radius = 72.0f, .inner_radius = 6.0f, .intensity = 1.45f, .falloff = 1.85f,
+            .flicker_amt = 0.85f, .core_intensity = 0.35f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "day_window", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "DAY WINDOW", .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.93f, .b = 0.76f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.88f,
+            .radius = 155.0f, .inner_radius = 10.0f, .intensity = 0.96f, .falloff = 1.80f,
+            .flicker_amt = 0.00f, .core_intensity = 0.06f, .dir_angle = 90.0f, .cone_deg = 52.0f, .width = 32.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "curtain_slit", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "CURTAIN SLIT", .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.88f, .b = 0.66f, .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.82f,
+            .radius = 115.0f, .inner_radius = 6.0f, .intensity = 0.58f, .falloff = 1.60f,
+            .flicker_amt = 0.00f, .core_intensity = 0.08f, .dir_angle = 90.0f, .cone_deg = 16.0f, .width = 6.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "moon_window", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "MOON WINDOW", .shape = NSHVC_LIGHT_AREA,
+            .r = 0.58f, .g = 0.74f, .b = 1.00f, .core_r = 0.84f, .core_g = 0.92f, .core_b = 1.00f,
+            .radius = 140.0f, .inner_radius = 8.0f, .intensity = 0.82f, .falloff = 1.75f,
+            .flicker_amt = 0.00f, .core_intensity = 0.05f, .dir_angle = 90.0f, .cone_deg = 46.0f, .width = 30.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "wall_sconce", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "WALL SCONCE", .shape = NSHVC_LIGHT_SPOT,
+            .r = 1.00f, .g = 0.76f, .b = 0.42f, .core_r = 1.00f, .core_g = 0.94f, .core_b = 0.72f,
+            .radius = 88.0f, .inner_radius = 6.0f, .intensity = 1.25f, .falloff = 1.75f,
+            .flicker_amt = 0.25f, .core_intensity = 0.18f, .dir_angle = 90.0f, .cone_deg = 52.0f, .width = 20.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "cozy_hearth", .era = "common", .era_index = LIGHT_ERA_COMMON,
+        .tuning = {
+            .name = "COZY HEARTH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.48f, .b = 0.14f, .core_r = 1.00f, .core_g = 0.86f, .core_b = 0.44f,
+            .radius = 96.0f, .inner_radius = 10.0f, .intensity = 1.55f, .falloff = 1.70f,
+            .flicker_amt = 0.75f, .core_intensity = 0.42f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+
+    /* ---- 1000 A.D. (Present / Guardia) ---- */
+    {
+        .id = "cottage_window", .era = "1000ad", .era_index = LIGHT_ERA_1000AD,
+        .tuning = {
+            .name = "COTTAGE WIN", .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.94f, .b = 0.78f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.90f,
+            .radius = 148.0f, .inner_radius = 8.0f, .intensity = 1.05f, .falloff = 1.85f,
+            .flicker_amt = 0.00f, .core_intensity = 0.06f, .dir_angle = 90.0f, .cone_deg = 62.0f, .width = 22.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "fair_lantern", .era = "1000ad", .era_index = LIGHT_ERA_1000AD,
+        .tuning = {
+            .name = "FAIR LANTERN", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.80f, .b = 0.38f, .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.74f,
+            .radius = 68.0f, .inner_radius = 8.0f, .intensity = 1.15f, .falloff = 1.75f,
+            .flicker_amt = 0.18f, .core_intensity = 0.24f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "truce_lamp", .era = "1000ad", .era_index = LIGHT_ERA_1000AD,
+        .tuning = {
+            .name = "TRUCE LAMP", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.82f, .b = 0.50f, .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.82f,
+            .radius = 84.0f, .inner_radius = 6.0f, .intensity = 1.10f, .falloff = 1.80f,
+            .flicker_amt = 0.08f, .core_intensity = 0.16f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "castle_torch", .era = "1000ad", .era_index = LIGHT_ERA_1000AD,
+        .tuning = {
+            .name = "CASTLE TORCH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.62f, .b = 0.22f, .core_r = 1.00f, .core_g = 0.90f, .core_b = 0.54f,
+            .radius = 78.0f, .inner_radius = 6.0f, .intensity = 1.35f, .falloff = 1.85f,
+            .flicker_amt = 0.68f, .core_intensity = 0.28f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "hall_skylight", .era = "1000ad", .era_index = LIGHT_ERA_1000AD,
+        .tuning = {
+            .name = "HALL SKYLIGHT", .shape = NSHVC_LIGHT_SPOT,
+            .r = 1.00f, .g = 0.95f, .b = 0.82f, .core_r = 1.00f, .core_g = 0.99f, .core_b = 0.92f,
+            .radius = 150.0f, .inner_radius = 14.0f, .intensity = 1.00f, .falloff = 1.65f,
+            .flicker_amt = 0.00f, .core_intensity = 0.08f, .dir_angle = 90.0f, .cone_deg = 42.0f, .width = 28.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+
+    /* ---- 600 A.D. (Middle Ages / Magus's Castle) ---- */
+    {
+        .id = "forest_campfire", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "CAMPFIRE", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.27f, .b = 0.04f, .core_r = 1.00f, .core_g = 0.50f, .core_b = 0.12f,
+            .radius = 136.0f, .inner_radius = 14.0f, .intensity = 1.88f, .falloff = 2.15f,
+            .flicker_amt = 0.96f, .core_intensity = 0.68f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "medieval_torch", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "MEDIEVAL TORCH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.50f, .b = 0.14f, .core_r = 1.00f, .core_g = 0.82f, .core_b = 0.40f,
+            .radius = 68.0f, .inner_radius = 5.0f, .intensity = 1.48f, .falloff = 1.95f,
+            .flicker_amt = 0.95f, .core_intensity = 0.34f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "magus_blue_flame", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "BLUE FLAME", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.09f, .g = 0.46f, .b = 1.00f, .core_r = 0.62f, .core_g = 0.92f, .core_b = 1.00f,
+            .radius = 56.0f, .inner_radius = 6.0f, .intensity = 1.15f, .falloff = 1.70f,
+            .flicker_amt = 0.82f, .core_intensity = 0.28f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "candelabra", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "CANDELABRA", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.44f, .b = 0.10f, .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.55f,
+            .radius = 60.0f, .inner_radius = 4.0f, .intensity = 1.18f, .falloff = 1.90f,
+            .flicker_amt = 0.85f, .core_intensity = 0.14f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "spire_window", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "SPIRE WINDOW", .shape = NSHVC_LIGHT_AREA,
+            .r = 0.56f, .g = 0.64f, .b = 1.00f, .core_r = 0.84f, .core_g = 0.88f, .core_b = 1.00f,
+            .radius = 128.0f, .inner_radius = 8.0f, .intensity = 0.92f, .falloff = 1.75f,
+            .flicker_amt = 0.15f, .core_intensity = 0.08f, .dir_angle = 90.0f, .cone_deg = 44.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "dark_sigil", .era = "600ad", .era_index = LIGHT_ERA_600AD,
+        .tuning = {
+            .name = "DARK SIGIL", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.14f, .b = 0.48f, .core_r = 1.00f, .core_g = 0.72f, .core_b = 0.86f,
+            .radius = 56.0f, .inner_radius = 12.0f, .intensity = 1.55f, .falloff = 1.48f,
+            .flicker_amt = 0.42f, .core_intensity = 0.00f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true, .sigil_glow = true
+        },
+        .casts_shadows = false, .jitter = false
+    },
+
+    /* ---- 2300 A.D. (Ruined Future / Domes & Factory) ---- */
+    {
+        .id = "dome_reactor", .era = "2300ad", .era_index = LIGHT_ERA_2300AD,
+        .tuning = {
+            .name = "DOME REACTOR", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.24f, .g = 0.84f, .b = 0.94f, .core_r = 0.76f, .core_g = 0.98f, .core_b = 1.00f,
+            .radius = 84.0f, .inner_radius = 10.0f, .intensity = 1.18f, .falloff = 1.65f,
+            .flicker_amt = 0.16f, .core_intensity = 0.28f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "fluorescent", .era = "2300ad", .era_index = LIGHT_ERA_2300AD,
+        .tuning = {
+            .name = "FLUORESCENT", .shape = NSHVC_LIGHT_AREA,
+            .r = 0.76f, .g = 0.96f, .b = 0.86f, .core_r = 0.92f, .core_g = 1.00f, .core_b = 0.96f,
+            .radius = 124.0f, .inner_radius = 8.0f, .intensity = 0.88f, .falloff = 1.80f,
+            .flicker_amt = 0.28f, .core_intensity = 0.10f, .dir_angle = 90.0f, .cone_deg = 58.0f, .width = 36.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "furnace_vent", .era = "2300ad", .era_index = LIGHT_ERA_2300AD,
+        .tuning = {
+            .name = "FURNACE VENT", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.42f, .b = 0.10f, .core_r = 1.00f, .core_g = 0.80f, .core_b = 0.40f,
+            .radius = 82.0f, .inner_radius = 10.0f, .intensity = 1.38f, .falloff = 1.60f,
+            .flicker_amt = 0.48f, .core_intensity = 0.32f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "alarm_beacon", .era = "2300ad", .era_index = LIGHT_ERA_2300AD,
+        .tuning = {
+            .name = "ALARM BEACON", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.16f, .b = 0.12f, .core_r = 1.00f, .core_g = 0.64f, .core_b = 0.56f,
+            .radius = 74.0f, .inner_radius = 6.0f, .intensity = 1.30f, .falloff = 1.65f,
+            .flicker_amt = 1.15f, .core_intensity = 0.35f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "broken_skylight", .era = "2300ad", .era_index = LIGHT_ERA_2300AD,
+        .tuning = {
+            .name = "SKYLIGHT", .shape = NSHVC_LIGHT_AREA,
+            .r = 0.80f, .g = 0.84f, .b = 0.76f, .core_r = 0.94f, .core_g = 0.96f, .core_b = 0.90f,
+            .radius = 145.0f, .inner_radius = 10.0f, .intensity = 0.76f, .falloff = 1.75f,
+            .flicker_amt = 0.00f, .core_intensity = 0.04f, .dir_angle = 90.0f, .cone_deg = 48.0f, .width = 34.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+
+    /* ---- 65,000,000 B.C. (Prehistory) ---- */
+    {
+        .id = "cave_bonfire", .era = "65mbc", .era_index = LIGHT_ERA_65MBC,
+        .tuning = {
+            .name = "CAVE BONFIRE", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.52f, .b = 0.14f, .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.44f,
+            .radius = 112.0f, .inner_radius = 12.0f, .intensity = 1.65f, .falloff = 1.65f,
+            .flicker_amt = 1.05f, .core_intensity = 0.52f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "lava_pool", .era = "65mbc", .era_index = LIGHT_ERA_65MBC,
+        .tuning = {
+            .name = "LAVA POOL", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.30f, .b = 0.06f, .core_r = 1.00f, .core_g = 0.74f, .core_b = 0.28f,
+            .radius = 96.0f, .inner_radius = 16.0f, .intensity = 1.35f, .falloff = 1.50f,
+            .flicker_amt = 0.58f, .core_intensity = 0.38f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "canopy_shaft", .era = "65mbc", .era_index = LIGHT_ERA_65MBC,
+        .tuning = {
+            .name = "CANOPY SHAFT", .shape = NSHVC_LIGHT_AREA,
+            .r = 0.96f, .g = 0.94f, .b = 0.62f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.80f,
+            .radius = 148.0f, .inner_radius = 10.0f, .intensity = 0.90f, .falloff = 1.70f,
+            .flicker_amt = 0.08f, .core_intensity = 0.06f, .dir_angle = 105.0f, .cone_deg = 40.0f, .width = 28.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "reptite_torch", .era = "65mbc", .era_index = LIGHT_ERA_65MBC,
+        .tuning = {
+            .name = "REPTITE TORCH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.42f, .b = 0.12f, .core_r = 1.00f, .core_g = 0.82f, .core_b = 0.38f,
+            .radius = 74.0f, .inner_radius = 6.0f, .intensity = 1.42f, .falloff = 1.85f,
+            .flicker_amt = 0.90f, .core_intensity = 0.36f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+
+    /* ---- 12,000 B.C. (Kingdom of Zeal / Dark Ages / Black Omen) ---- */
+    {
+        .id = "zeal_crystal", .era = "12000bc", .era_index = LIGHT_ERA_12KBC,
+        .tuning = {
+            .name = "ZEAL CRYSTAL", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.42f, .g = 0.86f, .b = 1.00f, .core_r = 0.88f, .core_g = 0.98f, .core_b = 1.00f,
+            .radius = 86.0f, .inner_radius = 10.0f, .intensity = 1.22f, .falloff = 1.60f,
+            .flicker_amt = 0.22f, .core_intensity = 0.34f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "palace_sunbeam", .era = "12000bc", .era_index = LIGHT_ERA_12KBC,
+        .tuning = {
+            .name = "PALACE BEAM", .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.96f, .b = 0.84f, .core_r = 1.00f, .core_g = 0.99f, .core_b = 0.94f,
+            .radius = 165.0f, .inner_radius = 12.0f, .intensity = 0.98f, .falloff = 1.70f,
+            .flicker_amt = 0.00f, .core_intensity = 0.08f, .dir_angle = 90.0f, .cone_deg = 48.0f, .width = 36.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "skyway_portal", .era = "12000bc", .era_index = LIGHT_ERA_12KBC,
+        .tuning = {
+            .name = "SKYWAY PORTAL", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.30f, .g = 0.78f, .b = 1.00f, .core_r = 0.84f, .core_g = 0.96f, .core_b = 1.00f,
+            .radius = 74.0f, .inner_radius = 12.0f, .intensity = 1.32f, .falloff = 1.55f,
+            .flicker_amt = 0.34f, .core_intensity = 0.40f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "ice_hearth", .era = "12000bc", .era_index = LIGHT_ERA_12KBC,
+        .tuning = {
+            .name = "ICE HEARTH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.62f, .b = 0.24f, .core_r = 1.00f, .core_g = 0.90f, .core_b = 0.56f,
+            .radius = 86.0f, .inner_radius = 8.0f, .intensity = 1.48f, .falloff = 1.70f,
+            .flicker_amt = 0.65f, .core_intensity = 0.38f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = true
+    },
+    {
+        .id = "omen_core", .era = "12000bc", .era_index = LIGHT_ERA_12KBC,
+        .tuning = {
+            .name = "OMEN CORE", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.64f, .g = 0.20f, .b = 0.98f, .core_r = 0.88f, .core_g = 0.58f, .core_b = 1.00f,
+            .radius = 96.0f, .inner_radius = 14.0f, .intensity = 1.36f, .falloff = 1.55f,
+            .flicker_amt = 0.38f, .core_intensity = 0.36f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+
+    /* ---- END OF TIME ---- */
+    {
+        .id = "eot_lamp", .era = "eot", .era_index = LIGHT_ERA_EOT,
+        .tuning = {
+            .name = "EOT LAMP", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.82f, .b = 0.44f, .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.78f,
+            .radius = 104.0f, .inner_radius = 8.0f, .intensity = 1.42f, .falloff = 1.75f,
+            .flicker_amt = 0.14f, .core_intensity = 0.30f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = true, .jitter = false
+    },
+    {
+        .id = "time_gate", .era = "eot", .era_index = LIGHT_ERA_EOT,
+        .tuning = {
+            .name = "TIME GATE", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.28f, .g = 0.76f, .b = 1.00f, .core_r = 0.80f, .core_g = 0.96f, .core_b = 1.00f,
+            .radius = 80.0f, .inner_radius = 12.0f, .intensity = 1.35f, .falloff = 1.55f,
+            .flicker_amt = 0.42f, .core_intensity = 0.36f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f,
+            .floor_up = true
+        },
+        .casts_shadows = false, .jitter = false
+    },
+    {
+        .id = "spekkio_glow", .era = "eot", .era_index = LIGHT_ERA_EOT,
+        .tuning = {
+            .name = "SPEKKIO GLOW", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.52f, .g = 0.42f, .b = 1.00f, .core_r = 0.84f, .core_g = 0.80f, .core_b = 1.00f,
+            .radius = 110.0f, .inner_radius = 14.0f, .intensity = 1.15f, .falloff = 1.65f,
+            .flicker_amt = 0.20f, .core_intensity = 0.22f, .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        },
+        .casts_shadows = false, .jitter = false
+    }
+};
+
+const LightingGlobal *lc_factory_global(void)
+{
+    return &factory_global;
+}
+
+const LightingPreset *lc_factory_presets(int *out_count)
+{
+    if (out_count != NULL) {
+        *out_count = (int)(sizeof factory_presets / sizeof factory_presets[0]);
+    }
+    return factory_presets;
+}
+
+const LightTemplate *lc_factory_light_templates(int *out_count)
+{
+    if (out_count != NULL) {
+        *out_count = (int)(sizeof factory_light_templates / sizeof factory_light_templates[0]);
+    }
+    return factory_light_templates;
+}
+
+/* ---- Preset Application & Built-in Factory Scene Builders ---- */
+
+void lighting_state_apply_preset(LightingState *st, int preset_index)
+{
+    if (st == NULL || lc_store.preset_count <= 0) {
+        return;
+    }
+    if (preset_index < 0 || preset_index >= lc_store.preset_count) {
+        preset_index = 0;
+    }
+    const LightingPreset *p = &lc_store.presets[preset_index];
+    lc_copy_str(st->preset_id, sizeof st->preset_id, p->id);
+    st->ambient_r = p->ambient_r;
+    st->ambient_g = p->ambient_g;
+    st->ambient_b = p->ambient_b;
+    st->dir_r = p->dir_r;
+    st->dir_g = p->dir_g;
+    st->dir_b = p->dir_b;
+    st->dir_intensity = p->dir_intensity;
+    st->dir_angle = p->dir_angle;
+    st->dir_shadow_scale = p->dir_shadow_scale;
+    st->warmth_lift = p->warmth_lift;
+    st->shadow_style = p->shadow_style;
+    st->shadow_opacity = p->shadow_opacity;
+    st->shadow_length = p->shadow_length;
+    st->shadow_softness = p->shadow_softness;
+    st->rim_strength = p->rim_strength;
+    st->body_shade = p->body_shade;
+    st->contact_ao = p->contact_ao;
+    st->mood_mask |= LIGHT_MOOD_AMBIENT | LIGHT_MOOD_DIR_COLOR | LIGHT_MOOD_DIR_INTENSITY
+                  | LIGHT_MOOD_DIR_ANGLE | LIGHT_MOOD_DIR_SHADOW_SCL | LIGHT_MOOD_WARMTH_LIFT
+                  | LIGHT_MOOD_SHADOW_OPACITY | LIGHT_MOOD_SHADOW_LENGTH | LIGHT_MOOD_SHADOW_SOFTNESS
+                  | LIGHT_MOOD_RIM_STRENGTH | LIGHT_MOOD_BODY_SHADE | LIGHT_MOOD_CONTACT_AO;
+}
+
+void lighting_scene_apply_preset(LightingScene *sc, int preset_index)
+{
+    if (lc_store.preset_count <= 0) {
+        return;
+    }
+    if (preset_index < 0 || preset_index >= lc_store.preset_count) {
+        preset_index = 0;
+    }
+    const LightingPreset *p = &lc_store.presets[preset_index];
+    lc_copy_str(sc->preset_id, sizeof sc->preset_id, p->id);
+    sc->ambient_r = p->ambient_r;
+    sc->ambient_g = p->ambient_g;
+    sc->ambient_b = p->ambient_b;
+    sc->dir_r = p->dir_r;
+    sc->dir_g = p->dir_g;
+    sc->dir_b = p->dir_b;
+    sc->dir_intensity = p->dir_intensity;
+    sc->dir_angle = p->dir_angle;
+    sc->dir_shadow_scale = p->dir_shadow_scale;
+    sc->warmth_lift = p->warmth_lift;
+    sc->shadow_style = lc_store.live_global.shadow_style;
+    sc->shadow_opacity = p->shadow_opacity;
+    sc->shadow_length = p->shadow_length;
+    sc->shadow_softness = p->shadow_softness;
+    sc->rim_strength = p->rim_strength;
+    sc->body_shade = p->body_shade;
+    sc->contact_ao = p->contact_ao;
+}
+
+void lighting_config_factory_scene(u16 place, LightingScene *out)
+{
+    lighting_config_init();
+    memset(out, 0, sizeof *out);
+    out->place = place;
+
+    int def_idx = lighting_config_find_preset(lc_store.live_global.default_preset);
+    if (def_idx < 0) def_idx = 0;
+    lighting_scene_apply_preset(out, def_idx);
+    snprintf(out->name, sizeof out->name, "Place 0x%03X", (unsigned)place);
+
+    if (place == PLACE_CRONO_KITCHEN) {
+        lc_copy_str(out->name, sizeof out->name, "Crono's Kitchen");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "candle_interior");
+        out->indoor = true;
+        out->ambient_r = 0.36f; out->ambient_g = 0.35f; out->ambient_b = 0.40f;
+        out->dir_r = 1.00f; out->dir_g = 0.92f; out->dir_b = 0.72f;
+        out->dir_intensity = 0.00f; out->dir_angle = 265.0f; out->dir_shadow_scale = 0.90f;
+        out->warmth_lift = 0.07f;
+        out->shadow_opacity = 0.65f; out->shadow_length = 0.90f; out->shadow_softness = 0.50f;
+        out->rim_strength = 0.45f; out->body_shade = 0.55f; out->contact_ao = 0.45f;
+
+        out->source_count = 2;
+        out->sources[0] = (LightSourceTuning){
+            .name = "KITCHEN WINDOW",
+            .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.93f, .b = 0.75f,
+            .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.88f,
+            .radius = 196.0f, .inner_radius = 14.0f,
+            .intensity = 1.12f, .falloff = 1.38f, .flicker_amt = 0.00f, .core_intensity = 0.10f,
+            .dir_angle = 90.0f, .cone_deg = 66.0f, .width = 20.0f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "STAIR LAMP",
+            .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.68f, .b = 0.28f,
+            .core_r = 1.00f, .core_g = 0.92f, .core_b = 0.62f,
+            .radius = 96.0f, .inner_radius = 5.0f,
+            .intensity = 0.88f, .falloff = 1.85f, .flicker_amt = 0.22f, .core_intensity = 0.26f,
+            .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
+        };
+        out->light_count = 2;
+        out->lights[0] = (PlacedLight){ "KITCHEN WINDOW", 104.0f, 40.0f, 1.0f, 1.0f, 0.0f, 0, 0, true, false, "" };
+        out->lights[1] = (PlacedLight){ "STAIR LAMP", 200.0f, 56.0f, 1.0f, 1.0f, 1.4f, 0, 0, true, false, "" };
+    } else if (place == PLACE_CRONO_BEDROOM) {
+        lc_copy_str(out->name, sizeof out->name, "Crono's Bedroom");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "candle_interior");
+        out->indoor = true;
+        out->ambient_r = 0.25f; out->ambient_g = 0.25f; out->ambient_b = 0.34f;
+        out->dir_r = 1.00f; out->dir_g = 0.93f; out->dir_b = 0.74f;
+        out->dir_intensity = 0.00f; out->dir_angle = 265.0f; out->dir_shadow_scale = 0.90f;
+        out->warmth_lift = 0.05f;
+        out->shadow_opacity = 0.65f; out->shadow_length = 0.90f; out->shadow_softness = 0.50f;
+        out->rim_strength = 0.46f; out->body_shade = 0.56f; out->contact_ao = 0.45f;
+
+        out->state_count = 1;
+        out->states[0] = (LightingState){
+            .id = "curtains_open",
+            .label = "Curtains Open",
+            .transition = 0.35f,
+            .has_when_tile = true,
+            .tile_layer = 1,
+            .tile_id = 0x04B,
+            .tile_min_row = 2,
+            .tile_col = -1,
+            .tile_row = -1,
+            .flag_mask = 0xFFu,
+            .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_WARMTH_LIFT,
+            .ambient_r = 0.40f, .ambient_g = 0.38f, .ambient_b = 0.44f,
+            .warmth_lift = 0.12f,
+            .shadow_style = NSHVC_SHADOW_SPRITE
+        };
+
+        out->source_count = 2;
+        out->sources[0] = (LightSourceTuning){
+            .name = "BEDROOM WINDOW",
+            .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.93f, .b = 0.76f,
+            .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.88f,
+            .radius = 165.0f, .inner_radius = 10.0f,
+            .intensity = 0.96f, .falloff = 1.85f, .flicker_amt = 0.00f, .core_intensity = 0.06f,
+            .dir_angle = 90.0f, .cone_deg = 48.0f, .width = 36.0f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "CURTAIN SLIT",
+            .shape = NSHVC_LIGHT_AREA,
+            .r = 1.00f, .g = 0.88f, .b = 0.66f,
+            .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.82f,
+            .radius = 115.0f, .inner_radius = 6.0f,
+            .intensity = 0.56f, .falloff = 1.60f, .flicker_amt = 0.00f, .core_intensity = 0.08f,
+            .dir_angle = 90.0f, .cone_deg = 16.0f, .width = 6.0f
+        };
+        out->light_count = 2;
+        out->lights[0] = (PlacedLight){
+            "BEDROOM WINDOW", 392.0f, 44.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "curtains_open"
+        };
+        out->lights[1] = (PlacedLight){
+            "CURTAIN SLIT", 392.0f, 62.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "!curtains_open"
+        };
+    } else if (place == PLACE_FIONA_CAMPFIRE) {
+        lc_copy_str(out->name, sizeof out->name, "Fiona's Forest");
+        lighting_scene_apply_preset(out, lighting_config_find_preset("night_forest"));
+        out->shadow_bg2_only = true;
+        out->ambient_r = 0.06f; out->ambient_g = 0.17f; out->ambient_b = 0.33f;
+        out->dir_r = 0.28f; out->dir_g = 0.56f; out->dir_b = 0.88f;
+        out->dir_intensity = 0.05f;
+        out->warmth_lift = 0.15f;
+        out->shadow_opacity = 0.92f;
+        out->shadow_softness = 0.44f;
+        out->rim_strength = 0.68f;
+        out->body_shade = 0.70f;
+        out->contact_ao = 0.54f;
+
+        out->source_count = 1;
+        out->sources[0] = (LightSourceTuning){
+            .name = "CAMPFIRE",
+            .r = 1.00f, .g = 0.27f, .b = 0.04f,
+            .core_r = 1.00f, .core_g = 0.50f, .core_b = 0.12f,
+            .radius = 136.0f, .inner_radius = 14.0f,
+            .intensity = 1.88f, .falloff = 2.15f, .flicker_amt = 0.96f, .core_intensity = 0.68f
+        };
+        out->light_count = 1;
+        out->lights[0] = (PlacedLight){
+            .source_name = "CAMPFIRE", .wx = 128.0f, .wy = 163.0f,
+            .radius_scale = 1.0f, .intensity_scale = 1.0f, .phase = 0.0f,
+            .casts_shadows = true, .jitter = true
+        };
+        out->prop_shadow_count = 4;
+        out->prop_shadows[0] = (PropShadow){ 38.0f, 182.0f, 12.0f, 6.0f, 34.0f, 0.85f, "" };
+        out->prop_shadows[1] = (PropShadow){ 230.0f, 178.0f, 12.0f, 6.0f, 34.0f, 0.85f, "" };
+        out->prop_shadows[2] = (PropShadow){ 82.0f, 98.0f, 9.0f, 5.0f, 26.0f, 0.85f, "" };
+        out->prop_shadows[3] = (PropShadow){ 182.0f, 98.0f, 9.0f, 5.0f, 26.0f, 0.85f, "" };
+    } else if (place == PLACE_MAGUS_SANCTUM) {
+        lc_copy_str(out->name, sizeof out->name, "Magus's Inner Sanctum");
+        lighting_scene_apply_preset(out, lighting_config_find_preset("magus_castle"));
+
+        out->source_count = 4;
+        out->sources[0] = (LightSourceTuning){
+            .name = "BLUE FLAMES",
+            .r = 0.09f, .g = 0.36f, .b = 1.00f,
+            .core_r = 0.48f, .core_g = 0.74f, .core_b = 1.00f,
+            .radius = 44.7f, .inner_radius = 2.4f,
+            .intensity = 0.95f, .falloff = 2.68f, .flicker_amt = 0.71f, .core_intensity = 1.22f,
+            .floor_up = true
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "STATUE FIRE",
+            .r = 1.00f, .g = 0.35f, .b = 0.06f,
+            .core_r = 1.00f, .core_g = 0.80f, .core_b = 0.34f,
+            .radius = 96.0f, .inner_radius = 12.0f,
+            .intensity = 1.85f, .falloff = 1.48f, .flicker_amt = 0.96f, .core_intensity = 0.82f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "CANDELABRAS",
+            .r = 1.00f, .g = 0.44f, .b = 0.10f,
+            .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.55f,
+            .radius = 56.0f, .inner_radius = 4.0f,
+            .intensity = 1.12f, .falloff = 1.95f, .flicker_amt = 0.85f, .core_intensity = 0.08f
+        };
+        out->sources[3] = (LightSourceTuning){
+            .name = "SIGIL GLOW",
+            .r = 1.00f, .g = 0.12f, .b = 0.44f,
+            .core_r = 1.00f, .core_g = 0.70f, .core_b = 0.84f,
+            .radius = 54.0f, .inner_radius = 12.0f,
+            .intensity = 1.65f, .falloff = 1.45f, .flicker_amt = 0.45f, .core_intensity = 0.00f,
+            .floor_up = true, .sigil_glow = true
+        };
+
+        out->light_count = 6;
+        out->lights[0] = (PlacedLight){ "STATUE FIRE", 87.5f, 87.2f, 1.00f, 1.00f, 0.0f, 124.0f, 100.0f, true, false, "" };
+        out->lights[1] = (PlacedLight){ "STATUE FIRE", 151.5f, 87.2f, 1.00f, 1.00f, 1.9f, 124.0f, 100.0f, true, false, "" };
+        out->lights[2] = (PlacedLight){ "CANDELABRAS", 87.5f, 121.8f, 0.95f, 0.92f, 3.1f, 124.0f, 100.0f, false, false, "" };
+        out->lights[3] = (PlacedLight){ "CANDELABRAS", 119.5f, 109.1f, 1.12f, 1.08f, 4.4f, 124.0f, 100.0f, false, false, "" };
+        out->lights[4] = (PlacedLight){ "CANDELABRAS", 151.5f, 121.8f, 0.95f, 0.92f, 5.6f, 124.0f, 100.0f, false, false, "" };
+        out->lights[5] = (PlacedLight){ "SIGIL GLOW", 120.0f, 200.5f, 1.00f, 1.00f, 0.7f, 215.0f, 175.0f, false, false, "" };
+
+        out->tile_rule_count = 3;
+        out->tile_rules[0] = (TileLightRule){ "BLUE FLAMES", 1, 0x165, 8.0f, 8.0f, 1.00f, 2, true, "" };
+        out->tile_rules[1] = (TileLightRule){ "BLUE FLAMES", 1, 0x175, 8.0f, 14.0f, 0.92f, 2, true, "" };
+        out->tile_rules[2] = (TileLightRule){ "BLUE FLAMES", 1, 0x166, 16.0f, 16.0f, 0.92f, 2, true, "" };
+    } else if (place == PLACE_MAGUS_GATE) {
+        lc_copy_str(out->name, sizeof out->name, "Magus's Castle Gate");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "magus_castle");
+        out->ambient_r = 0.22f; out->ambient_g = 0.24f; out->ambient_b = 0.38f;
+        out->dir_r = 1.00f; out->dir_g = 0.92f; out->dir_b = 0.72f;
+        out->dir_intensity = 0.52f; out->dir_angle = 270.0f; out->dir_shadow_scale = 1.35f;
+        out->warmth_lift = 0.22f;
+        out->shadow_opacity = 0.70f; out->shadow_length = 1.00f; out->shadow_softness = 0.45f;
+        out->rim_strength = 0.65f; out->body_shade = 0.55f; out->contact_ao = 0.50f;
+
+        out->source_count = 2;
+        out->sources[0] = (LightSourceTuning){
+            .name = "SPIRE WINDOW",
+            .r = 1.00f, .g = 0.62f, .b = 0.20f,
+            .core_r = 1.00f, .core_g = 0.85f, .core_b = 0.50f,
+            .radius = 64.0f, .inner_radius = 6.0f,
+            .intensity = 1.45f, .falloff = 2.00f, .flicker_amt = 0.60f, .core_intensity = 0.00f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "WALL TORCHES",
+            .r = 1.00f, .g = 0.52f, .b = 0.16f,
+            .core_r = 1.00f, .core_g = 0.80f, .core_b = 0.40f,
+            .radius = 48.0f, .inner_radius = 4.0f,
+            .intensity = 1.35f, .falloff = 2.10f, .flicker_amt = 1.00f, .core_intensity = 0.00f
+        };
+
+        out->light_count = 7;
+        out->lights[0] = (PlacedLight){ "SPIRE WINDOW", 128.0f, 246.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "WALL TORCHES", 39.0f, 369.0f, 1.10f, 1.00f, 1.1f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "WALL TORCHES", 217.0f, 369.0f, 1.10f, 1.00f, 2.3f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "WALL TORCHES", 101.0f, 349.0f, 0.85f, 1.00f, 3.2f, 0, 0, false, false, "" };
+        out->lights[4] = (PlacedLight){ "WALL TORCHES", 155.0f, 349.0f, 0.85f, 1.00f, 4.1f, 0, 0, false, false, "" };
+        out->lights[5] = (PlacedLight){ "WALL TORCHES", 76.0f, 434.0f, 0.95f, 1.00f, 5.0f, 0, 0, false, false, "" };
+        out->lights[6] = (PlacedLight){ "WALL TORCHES", 180.0f, 434.0f, 0.95f, 1.00f, 5.8f, 0, 0, false, false, "" };
+    } else if (place == PLACE_WORLD_1000AD) {
+        lc_copy_str(out->name, sizeof out->name, "1000 A.D. Overworld");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");
+        out->ambient_r = 0.76f; out->ambient_g = 0.80f; out->ambient_b = 0.88f;
+        out->dir_r = 1.00f; out->dir_g = 0.94f; out->dir_b = 0.80f;
+        out->dir_intensity = 0.34f; out->dir_angle = 235.0f; out->dir_shadow_scale = 0.65f;
+        out->warmth_lift = 0.08f;
+        out->shadow_opacity = 0.42f; out->shadow_length = 0.72f; out->shadow_softness = 0.52f;
+        out->rim_strength = 0.32f; out->body_shade = 0.35f; out->contact_ao = 0.32f;
+        out->cloud_shadow = 0.36f; out->water_shimmer = 0.55f;
+
+        out->state_count = 1;
+        out->states[0] = (LightingState){
+            .id = "black_omen", .label = "Black Omen", .transition = 1.20f,
+            .tile_layer = 1, .tile_col = -1, .tile_row = -1,
+            .has_when_flag = true, .flag_addr = 0x1F7, .flag_mask = 0x08u,
+            .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_DIR_INTENSITY | LIGHT_MOOD_CLOUD_SHADOW | LIGHT_MOOD_WATER_SHIMMER,
+            .ambient_r = 0.64f, .ambient_g = 0.66f, .ambient_b = 0.78f,
+            .dir_intensity = 0.28f, .cloud_shadow = 0.46f, .water_shimmer = 0.35f,
+            .shadow_style = NSHVC_SHADOW_SPRITE
+        };
+
+        out->source_count = 4;
+        out->sources[0] = (LightSourceTuning){
+            .name = "FAIR GLOW", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.78f, .b = 0.36f, .core_r = 1.00f, .core_g = 0.94f, .core_b = 0.70f,
+            .radius = 52.0f, .inner_radius = 10.0f, .intensity = 0.52f, .falloff = 1.65f,
+            .flicker_amt = 0.18f, .core_intensity = 0.16f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "TOWN HEARTH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.74f, .b = 0.38f, .core_r = 1.00f, .core_g = 0.92f, .core_b = 0.68f,
+            .radius = 44.0f, .inner_radius = 8.0f, .intensity = 0.34f, .falloff = 1.75f,
+            .flicker_amt = 0.10f, .core_intensity = 0.08f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "SUN KEEP", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.90f, .b = 0.48f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.80f,
+            .radius = 42.0f, .inner_radius = 6.0f, .intensity = 0.48f, .falloff = 1.70f,
+            .flicker_amt = 0.25f, .core_intensity = 0.18f
+        };
+        out->sources[3] = (LightSourceTuning){
+            .name = "OMEN AURA", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.62f, .g = 0.22f, .b = 0.96f, .core_r = 0.86f, .core_g = 0.56f, .core_b = 1.00f,
+            .radius = 86.0f, .inner_radius = 16.0f, .intensity = 0.92f, .falloff = 1.55f,
+            .flicker_amt = 0.35f, .core_intensity = 0.28f
+        };
+
+        out->light_count = 7;
+        out->lights[0] = (PlacedLight){ "FAIR GLOW", 344.0f, 428.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "TOWN HEARTH", 400.0f, 290.0f, 1.00f, 0.90f, 0.8f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "TOWN HEARTH", 952.0f, 376.0f, 1.05f, 0.95f, 1.6f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "TOWN HEARTH", 400.0f, 856.0f, 1.00f, 0.90f, 2.4f, 0, 0, false, false, "" };
+        out->lights[4] = (PlacedLight){ "TOWN HEARTH", 1170.0f, 824.0f, 0.95f, 0.85f, 3.2f, 0, 0, false, false, "" };
+        out->lights[5] = (PlacedLight){ "SUN KEEP", 1256.0f, 152.0f, 1.00f, 1.00f, 4.0f, 0, 0, false, false, "" };
+        out->lights[6] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen" };
+
+        out->prop_shadow_count = 3;
+        out->prop_shadows[0] = (PropShadow){ 280.0f, 206.0f, 16.0f, 7.0f, 26.0f, 0.72f, "" };
+        out->prop_shadows[1] = (PropShadow){ 952.0f, 384.0f, 14.0f, 6.0f, 18.0f, 0.58f, "" };
+        out->prop_shadows[2] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+    } else if (place == PLACE_WORLD_600AD) {
+        lc_copy_str(out->name, sizeof out->name, "600 A.D. Overworld");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");
+        out->ambient_r = 0.68f; out->ambient_g = 0.73f; out->ambient_b = 0.82f;
+        out->dir_r = 1.00f; out->dir_g = 0.90f; out->dir_b = 0.74f;
+        out->dir_intensity = 0.28f; out->dir_angle = 240.0f; out->dir_shadow_scale = 0.70f;
+        out->warmth_lift = 0.10f;
+        out->shadow_opacity = 0.48f; out->shadow_length = 0.75f; out->shadow_softness = 0.55f;
+        out->rim_strength = 0.38f; out->body_shade = 0.40f; out->contact_ao = 0.35f;
+        out->cloud_shadow = 0.44f; out->water_shimmer = 0.38f;
+
+        out->state_count = 1;
+        out->states[0] = (LightingState){
+            .id = "black_omen", .label = "Black Omen", .transition = 1.20f,
+            .tile_layer = 1, .tile_col = -1, .tile_row = -1,
+            .has_when_flag = true, .flag_addr = 0x1F7, .flag_mask = 0x04u,
+            .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_DIR_INTENSITY | LIGHT_MOOD_CLOUD_SHADOW,
+            .ambient_r = 0.56f, .ambient_g = 0.60f, .ambient_b = 0.74f,
+            .dir_intensity = 0.24f, .cloud_shadow = 0.52f,
+            .shadow_style = NSHVC_SHADOW_SPRITE
+        };
+
+        out->source_count = 3;
+        out->sources[0] = (LightSourceTuning){
+            .name = "MAGUS AURA", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.54f, .g = 0.22f, .b = 0.94f, .core_r = 0.84f, .core_g = 0.58f, .core_b = 1.00f,
+            .radius = 66.0f, .inner_radius = 10.0f, .intensity = 0.68f, .falloff = 1.65f,
+            .flicker_amt = 0.40f, .core_intensity = 0.22f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "TOWN TORCH", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.68f, .b = 0.28f, .core_r = 1.00f, .core_g = 0.90f, .core_b = 0.60f,
+            .radius = 42.0f, .inner_radius = 6.0f, .intensity = 0.42f, .falloff = 1.75f,
+            .flicker_amt = 0.22f, .core_intensity = 0.10f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "OMEN AURA", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.62f, .g = 0.22f, .b = 0.96f, .core_r = 0.86f, .core_g = 0.56f, .core_b = 1.00f,
+            .radius = 86.0f, .inner_radius = 16.0f, .intensity = 0.92f, .falloff = 1.55f,
+            .flicker_amt = 0.35f, .core_intensity = 0.28f
+        };
+
+        out->light_count = 6;
+        out->lights[0] = (PlacedLight){ "MAGUS AURA", 680.0f, 422.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "TOWN TORCH", 384.0f, 300.0f, 1.00f, 0.90f, 0.9f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "TOWN TORCH", 304.0f, 560.0f, 1.00f, 0.90f, 1.8f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "TOWN TORCH", 408.0f, 860.0f, 1.00f, 0.90f, 2.7f, 0, 0, false, false, "" };
+        out->lights[4] = (PlacedLight){ "TOWN TORCH", 1160.0f, 808.0f, 1.00f, 0.85f, 3.6f, 0, 0, false, false, "" };
+        out->lights[5] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen" };
+
+        out->prop_shadow_count = 4;
+        out->prop_shadows[0] = (PropShadow){ 280.0f, 206.0f, 16.0f, 7.0f, 26.0f, 0.72f, "" };
+        out->prop_shadows[1] = (PropShadow){ 200.0f, 286.0f, 11.0f, 5.0f, 20.0f, 0.65f, "" };
+        out->prop_shadows[2] = (PropShadow){ 680.0f, 444.0f, 18.0f, 8.0f, 34.0f, 0.85f, "" };
+        out->prop_shadows[3] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+    } else if (place == PLACE_WORLD_2300AD) {
+        lc_copy_str(out->name, sizeof out->name, "2300 A.D. Overworld");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "ruined_2300");
+        out->ambient_r = 0.54f; out->ambient_g = 0.58f; out->ambient_b = 0.56f;
+        out->dir_r = 0.84f; out->dir_g = 0.86f; out->dir_b = 0.78f;
+        out->dir_intensity = 0.22f; out->dir_angle = 260.0f; out->dir_shadow_scale = 0.75f;
+        out->warmth_lift = 0.06f;
+        out->shadow_opacity = 0.46f; out->shadow_length = 0.72f; out->shadow_softness = 0.65f;
+        out->rim_strength = 0.34f; out->body_shade = 0.42f; out->contact_ao = 0.36f;
+        out->cloud_shadow = 0.22f; out->water_shimmer = 0.00f;
+
+        out->state_count = 1;
+        out->states[0] = (LightingState){
+            .id = "black_omen", .label = "Black Omen", .transition = 1.20f,
+            .tile_layer = 1, .tile_col = -1, .tile_row = -1,
+            .has_when_flag = true, .flag_addr = 0x1F7, .flag_mask = 0x10u,
+            .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_CLOUD_SHADOW,
+            .ambient_r = 0.46f, .ambient_g = 0.48f, .ambient_b = 0.52f,
+            .cloud_shadow = 0.34f,
+            .shadow_style = NSHVC_SHADOW_SPRITE
+        };
+
+        out->source_count = 3;
+        out->sources[0] = (LightSourceTuning){
+            .name = "DOME REACTOR", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.26f, .g = 0.82f, .b = 0.92f, .core_r = 0.72f, .core_g = 0.98f, .core_b = 1.00f,
+            .radius = 48.0f, .inner_radius = 8.0f, .intensity = 0.62f, .falloff = 1.65f,
+            .flicker_amt = 0.14f, .core_intensity = 0.18f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "FACTORY FURNACE", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.46f, .b = 0.14f, .core_r = 1.00f, .core_g = 0.82f, .core_b = 0.44f,
+            .radius = 56.0f, .inner_radius = 10.0f, .intensity = 0.74f, .falloff = 1.60f,
+            .flicker_amt = 0.35f, .core_intensity = 0.22f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "OMEN AURA", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.62f, .g = 0.22f, .b = 0.96f, .core_r = 0.86f, .core_g = 0.56f, .core_b = 1.00f,
+            .radius = 86.0f, .inner_radius = 16.0f, .intensity = 0.92f, .falloff = 1.55f,
+            .flicker_amt = 0.35f, .core_intensity = 0.28f
+        };
+
+        out->light_count = 8;
+        out->lights[0] = (PlacedLight){ "DOME REACTOR", 216.0f, 440.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "DOME REACTOR", 192.0f, 552.0f, 0.95f, 0.90f, 0.7f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "DOME REACTOR", 448.0f, 360.0f, 1.05f, 1.00f, 1.4f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "DOME REACTOR", 912.0f, 408.0f, 1.00f, 0.95f, 2.1f, 0, 0, false, false, "" };
+        out->lights[4] = (PlacedLight){ "DOME REACTOR", 624.0f, 616.0f, 0.95f, 0.90f, 2.8f, 0, 0, false, false, "" };
+        out->lights[5] = (PlacedLight){ "DOME REACTOR", 1160.0f, 744.0f, 1.05f, 1.00f, 3.5f, 0, 0, false, false, "" };
+        out->lights[6] = (PlacedLight){ "FACTORY FURNACE", 920.0f, 296.0f, 1.00f, 1.00f, 4.2f, 0, 0, false, false, "" };
+        out->lights[7] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen" };
+
+        out->prop_shadow_count = 6;
+        out->prop_shadows[0] = (PropShadow){ 216.0f, 446.0f, 14.0f, 6.0f, 20.0f, 0.70f, "" };
+        out->prop_shadows[1] = (PropShadow){ 448.0f, 366.0f, 15.0f, 7.0f, 22.0f, 0.70f, "" };
+        out->prop_shadows[2] = (PropShadow){ 912.0f, 414.0f, 14.0f, 6.0f, 20.0f, 0.70f, "" };
+        out->prop_shadows[3] = (PropShadow){ 920.0f, 304.0f, 16.0f, 7.0f, 24.0f, 0.74f, "" };
+        out->prop_shadows[4] = (PropShadow){ 1160.0f, 750.0f, 16.0f, 7.0f, 24.0f, 0.72f, "" };
+        out->prop_shadows[5] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+    } else if (place == PLACE_WORLD_65MBC) {
+        lc_copy_str(out->name, sizeof out->name, "65,000,000 B.C. Overworld");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");
+        out->ambient_r = 0.78f; out->ambient_g = 0.78f; out->ambient_b = 0.74f;
+        out->dir_r = 1.00f; out->dir_g = 0.92f; out->dir_b = 0.72f;
+        out->dir_intensity = 0.38f; out->dir_angle = 225.0f; out->dir_shadow_scale = 0.65f;
+        out->warmth_lift = 0.10f;
+        out->shadow_opacity = 0.46f; out->shadow_length = 0.74f; out->shadow_softness = 0.48f;
+        out->rim_strength = 0.36f; out->body_shade = 0.38f; out->contact_ao = 0.34f;
+        out->cloud_shadow = 0.38f; out->water_shimmer = 0.58f;
+
+        out->source_count = 3;
+        out->sources[0] = (LightSourceTuning){
+            .name = "IOKA BONFIRE", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.62f, .b = 0.22f, .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.52f,
+            .radius = 52.0f, .inner_radius = 8.0f, .intensity = 0.56f, .falloff = 1.65f,
+            .flicker_amt = 0.42f, .core_intensity = 0.18f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "TYRANO LAVA", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.32f, .b = 0.08f, .core_r = 1.00f, .core_g = 0.76f, .core_b = 0.32f,
+            .radius = 72.0f, .inner_radius = 12.0f, .intensity = 0.92f, .falloff = 1.55f,
+            .flicker_amt = 0.52f, .core_intensity = 0.30f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "SUN KEEP", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.90f, .b = 0.48f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.80f,
+            .radius = 44.0f, .inner_radius = 6.0f, .intensity = 0.52f, .falloff = 1.70f,
+            .flicker_amt = 0.25f, .core_intensity = 0.18f
+        };
+
+        out->light_count = 3;
+        out->lights[0] = (PlacedLight){ "IOKA BONFIRE", 520.0f, 504.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "TYRANO LAVA", 856.0f, 568.0f, 1.00f, 1.00f, 1.2f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "SUN KEEP", 1304.0f, 152.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "" };
+
+        out->prop_shadow_count = 2;
+        out->prop_shadows[0] = (PropShadow){ 856.0f, 578.0f, 22.0f, 9.0f, 32.0f, 0.80f, "" };
+        out->prop_shadows[1] = (PropShadow){ 520.0f, 272.0f, 16.0f, 7.0f, 24.0f, 0.68f, "" };
+    } else if (place == PLACE_WORLD_12000BC) {
+        lc_copy_str(out->name, sizeof out->name, "12,000 B.C. Dark Ages");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "zeal_sky");
+        out->ambient_r = 0.52f; out->ambient_g = 0.62f; out->ambient_b = 0.80f;
+        out->dir_r = 0.80f; out->dir_g = 0.90f; out->dir_b = 1.00f;
+        out->dir_intensity = 0.24f; out->dir_angle = 255.0f; out->dir_shadow_scale = 0.72f;
+        out->warmth_lift = 0.10f;
+        out->shadow_opacity = 0.44f; out->shadow_length = 0.70f; out->shadow_softness = 0.60f;
+        out->rim_strength = 0.48f; out->body_shade = 0.42f; out->contact_ao = 0.34f;
+        out->cloud_shadow = 0.18f; out->water_shimmer = 0.20f;
+
+        out->source_count = 2;
+        out->sources[0] = (LightSourceTuning){
+            .name = "SKYWAY BEACON", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.36f, .g = 0.78f, .b = 1.00f, .core_r = 0.82f, .core_g = 0.96f, .core_b = 1.00f,
+            .radius = 56.0f, .inner_radius = 10.0f, .intensity = 0.92f, .falloff = 1.55f,
+            .flicker_amt = 0.28f, .core_intensity = 0.32f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "HEARTH GLOW", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.66f, .b = 0.28f, .core_r = 1.00f, .core_g = 0.90f, .core_b = 0.58f,
+            .radius = 48.0f, .inner_radius = 8.0f, .intensity = 0.68f, .falloff = 1.65f,
+            .flicker_amt = 0.30f, .core_intensity = 0.18f
+        };
+
+        out->light_count = 4;
+        out->lights[0] = (PlacedLight){ "SKYWAY BEACON", 872.0f, 696.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "SKYWAY BEACON", 1144.0f, 456.0f, 1.00f, 1.00f, 1.3f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "SKYWAY BEACON", 1000.0f, 200.0f, 1.00f, 1.00f, 2.6f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "HEARTH GLOW", 420.0f, 424.0f, 1.00f, 1.00f, 0.7f, 0, 0, false, false, "" };
+    } else if (place == PLACE_WORLD_ZEAL) {
+        lc_copy_str(out->name, sizeof out->name, "12,000 B.C. Kingdom of Zeal");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "zeal_sky");
+        out->shadow_bg2_only = true;
+        out->ambient_r = 0.74f; out->ambient_g = 0.82f; out->ambient_b = 0.96f;
+        out->dir_r = 1.00f; out->dir_g = 0.97f; out->dir_b = 0.88f;
+        out->dir_intensity = 0.36f; out->dir_angle = 230.0f; out->dir_shadow_scale = 0.62f;
+        out->warmth_lift = 0.14f;
+        out->shadow_opacity = 0.36f; out->shadow_length = 0.68f; out->shadow_softness = 0.50f;
+        out->rim_strength = 0.52f; out->body_shade = 0.38f; out->contact_ao = 0.28f;
+        out->cloud_shadow = 0.00f; out->water_shimmer = 0.00f;
+
+        out->source_count = 3;
+        out->sources[0] = (LightSourceTuning){
+            .name = "ZEAL RADIANCE", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.48f, .g = 0.86f, .b = 1.00f, .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.82f,
+            .radius = 74.0f, .inner_radius = 14.0f, .intensity = 0.72f, .falloff = 1.55f,
+            .flicker_amt = 0.20f, .core_intensity = 0.26f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "MAGIC CITY", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.44f, .g = 0.82f, .b = 1.00f, .core_r = 0.86f, .core_g = 0.96f, .core_b = 1.00f,
+            .radius = 52.0f, .inner_radius = 10.0f, .intensity = 0.48f, .falloff = 1.65f,
+            .flicker_amt = 0.14f, .core_intensity = 0.16f
+        };
+        out->sources[2] = (LightSourceTuning){
+            .name = "SKYWAY PAD", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.36f, .g = 0.84f, .b = 1.00f, .core_r = 0.86f, .core_g = 0.98f, .core_b = 1.00f,
+            .radius = 36.0f, .inner_radius = 6.0f, .intensity = 0.64f, .falloff = 1.70f,
+            .flicker_amt = 0.26f, .core_intensity = 0.22f
+        };
+
+        out->light_count = 6;
+        out->lights[0] = (PlacedLight){ "ZEAL RADIANCE", 808.0f, 408.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "MAGIC CITY", 928.0f, 664.0f, 1.00f, 1.00f, 1.0f, 0, 0, false, false, "" };
+        out->lights[2] = (PlacedLight){ "MAGIC CITY", 648.0f, 512.0f, 1.00f, 1.00f, 2.0f, 0, 0, false, false, "" };
+        out->lights[3] = (PlacedLight){ "SKYWAY PAD", 936.0f, 600.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "" };
+        out->lights[4] = (PlacedLight){ "SKYWAY PAD", 840.0f, 536.0f, 1.00f, 1.00f, 1.5f, 0, 0, false, false, "" };
+        out->lights[5] = (PlacedLight){ "SKYWAY PAD", 888.0f, 648.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "" };
+
+        out->prop_shadow_count = 1;
+        out->prop_shadows[0] = (PropShadow){ 808.0f, 418.0f, 20.0f, 8.0f, 28.0f, 0.65f, "" };
+    } else if (place == PLACE_WORLD_FALL) {
+        lc_copy_str(out->name, sizeof out->name, "12,000 B.C. After the Fall");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "night_forest");
+        out->ambient_r = 0.42f; out->ambient_g = 0.48f; out->ambient_b = 0.64f;
+        out->dir_r = 0.76f; out->dir_g = 0.82f; out->dir_b = 0.96f;
+        out->dir_intensity = 0.20f; out->dir_angle = 260.0f; out->dir_shadow_scale = 0.72f;
+        out->warmth_lift = 0.12f;
+        out->shadow_opacity = 0.48f; out->shadow_length = 0.72f; out->shadow_softness = 0.62f;
+        out->rim_strength = 0.48f; out->body_shade = 0.45f; out->contact_ao = 0.36f;
+        out->cloud_shadow = 0.28f; out->water_shimmer = 0.12f;
+
+        out->state_count = 1;
+        out->states[0] = (LightingState){
+            .id = "black_omen", .label = "Black Omen", .transition = 1.20f,
+            .tile_layer = 1, .tile_col = -1, .tile_row = -1,
+            .has_when_flag = true, .flag_addr = 0x1F7, .flag_mask = 0x02u,
+            .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_CLOUD_SHADOW,
+            .ambient_r = 0.36f, .ambient_g = 0.40f, .ambient_b = 0.58f,
+            .cloud_shadow = 0.38f,
+            .shadow_style = NSHVC_SHADOW_SPRITE
+        };
+
+        out->source_count = 2;
+        out->sources[0] = (LightSourceTuning){
+            .name = "VILLAGE FIRE", .shape = NSHVC_LIGHT_POINT,
+            .r = 1.00f, .g = 0.62f, .b = 0.22f, .core_r = 1.00f, .core_g = 0.88f, .core_b = 0.54f,
+            .radius = 52.0f, .inner_radius = 8.0f, .intensity = 0.76f, .falloff = 1.65f,
+            .flicker_amt = 0.38f, .core_intensity = 0.22f
+        };
+        out->sources[1] = (LightSourceTuning){
+            .name = "OMEN AURA", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.62f, .g = 0.22f, .b = 0.96f, .core_r = 0.86f, .core_g = 0.56f, .core_b = 1.00f,
+            .radius = 86.0f, .inner_radius = 16.0f, .intensity = 0.96f, .falloff = 1.55f,
+            .flicker_amt = 0.35f, .core_intensity = 0.30f
+        };
+
+        out->light_count = 2;
+        out->lights[0] = (PlacedLight){ "VILLAGE FIRE", 1144.0f, 396.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->lights[1] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen" };
+
+        out->prop_shadow_count = 1;
+        out->prop_shadows[0] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.84f, "black_omen" };
+    } else if (place == PLACE_WORLD_1999AD) {
+        lc_copy_str(out->name, sizeof out->name, "1999 A.D. Day of Lavos");
+        lc_copy_str(out->preset_id, sizeof out->preset_id, "magus_castle");
+        out->ambient_r = 0.54f; out->ambient_g = 0.42f; out->ambient_b = 0.44f;
+        out->dir_r = 1.00f; out->dir_g = 0.62f; out->dir_b = 0.34f;
+        out->dir_intensity = 0.36f; out->dir_angle = 260.0f; out->dir_shadow_scale = 0.72f;
+        out->warmth_lift = 0.20f;
+        out->shadow_opacity = 0.52f; out->shadow_length = 0.75f; out->shadow_softness = 0.55f;
+        out->rim_strength = 0.60f; out->body_shade = 0.48f; out->contact_ao = 0.38f;
+        out->cloud_shadow = 0.32f; out->water_shimmer = 0.22f;
+
+        out->source_count = 1;
+        out->sources[0] = (LightSourceTuning){
+            .name = "CITY DOME", .shape = NSHVC_LIGHT_POINT,
+            .r = 0.78f, .g = 0.88f, .b = 1.00f, .core_r = 1.00f, .core_g = 0.98f, .core_b = 0.92f,
+            .radius = 68.0f, .inner_radius = 16.0f, .intensity = 0.44f, .falloff = 1.65f,
+            .flicker_amt = 0.08f, .core_intensity = 0.14f
+        };
+        out->light_count = 1;
+        out->lights[0] = (PlacedLight){ "CITY DOME", 392.0f, 280.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "" };
+        out->prop_shadow_count = 1;
+        out->prop_shadows[0] = (PropShadow){ 392.0f, 300.0f, 26.0f, 10.0f, 30.0f, 0.72f, "" };
+    }
+    for (int i = 0; i < out->source_count; i++) {
+        if (out->sources[i].cone_deg <= 0.0f && out->sources[i].width <= 0.0f) {
+            out->sources[i].dir_angle = 90.0f;
+            out->sources[i].cone_deg = 55.0f;
+            out->sources[i].width = 24.0f;
+        }
+    }
+    lc_sanitize_scene(out);
+}
