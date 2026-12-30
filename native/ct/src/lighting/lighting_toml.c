@@ -218,6 +218,58 @@ static const char *light_shape_name(int shape)
     return "point";
 }
 
+static int parse_particle_kind(const char *val, int fallback)
+{
+    char buf[32];
+    if (!parse_string(val, buf, sizeof buf)) {
+        return fallback;
+    }
+    if (lc_str_ieq(buf, "embers") || lc_str_ieq(buf, "ember")) return PARTICLE_EMBERS;
+    if (lc_str_ieq(buf, "fireflies") || lc_str_ieq(buf, "firefly")) return PARTICLE_FIREFLIES;
+    if (lc_str_ieq(buf, "spores") || lc_str_ieq(buf, "spore")) return PARTICLE_SPORES;
+    if (lc_str_ieq(buf, "sparks") || lc_str_ieq(buf, "spark")) return PARTICLE_SPARKS;
+    if (lc_str_ieq(buf, "dust") || lc_str_ieq(buf, "motes")) return PARTICLE_DUST;
+    return fallback;
+}
+
+static const char *particle_kind_name(int kind)
+{
+    switch (kind) {
+    case PARTICLE_FIREFLIES: return "fireflies";
+    case PARTICLE_SPORES:    return "spores";
+    case PARTICLE_SPARKS:    return "sparks";
+    case PARTICLE_DUST:      return "dust";
+    default:                 return "embers";
+    }
+}
+
+static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
+{
+    em->kind = kind;
+    switch (kind) {
+    case PARTICLE_FIREFLIES:
+        em->r = 0.80f; em->g = 1.00f; em->b = 0.30f;
+        em->rate = 4.5f; em->size = 2.2f; em->speed = 1.0f; em->life = 4.2f; em->alpha = 0.80f;
+        break;
+    case PARTICLE_SPORES:
+        em->r = 0.52f; em->g = 0.78f; em->b = 1.00f;
+        em->rate = 6.0f; em->size = 1.9f; em->speed = 1.0f; em->life = 4.6f; em->alpha = 0.52f;
+        break;
+    case PARTICLE_SPARKS:
+        em->r = 0.50f; em->g = 0.82f; em->b = 1.00f;
+        em->rate = 10.0f; em->size = 1.5f; em->speed = 1.0f; em->life = 1.3f; em->alpha = 0.88f;
+        break;
+    case PARTICLE_DUST:
+        em->r = 1.00f; em->g = 0.94f; em->b = 0.76f;
+        em->rate = 5.5f; em->size = 1.4f; em->speed = 1.0f; em->life = 4.8f; em->alpha = 0.36f;
+        break;
+    default: /* PARTICLE_EMBERS */
+        em->r = 1.00f; em->g = 0.58f; em->b = 0.14f;
+        em->rate = 12.0f; em->size = 1.5f; em->speed = 1.0f; em->life = 2.1f; em->alpha = 0.92f;
+        break;
+    }
+}
+
 /* ---- Load global.toml ---- */
 
 void lc_load_global_toml(void)
@@ -498,7 +550,8 @@ enum {
     SEC_LIGHT = 3,
     SEC_TILE_LIGHT = 4,
     SEC_PROP_SHADOW = 5,
-    SEC_STATE = 6
+    SEC_STATE = 6,
+    SEC_PARTICLE = 7
 };
 
 void lighting_config_load_scene(u16 place, LightingScene *out)
@@ -524,6 +577,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     bool cleared_tile_rules = false;
     bool cleared_props = false;
     bool cleared_states = false;
+    bool cleared_emitters = false;
+    u32 em_set_mask[LIGHT_EMITTERS_MAX];
+    memset(em_set_mask, 0, sizeof em_set_mask);
     bool first_line = true;
     char line[512];
 
@@ -616,6 +672,23 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                     dst->flag_mask = 0xFFu;
                     dst->shadow_style = out->shadow_style;
                     sec = SEC_STATE;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[particles]]")) {
+                if (!cleared_emitters) {
+                    out->emitter_count = 0;
+                    cleared_emitters = true;
+                }
+                if (out->emitter_count < LIGHT_EMITTERS_MAX) {
+                    ParticleEmitter *dst = &out->emitters[out->emitter_count++];
+                    memset(dst, 0, sizeof *dst);
+                    dst->wx = 128.0f;
+                    dst->wy = 128.0f;
+                    dst->spread_x = 24.0f;
+                    dst->spread_y = 12.0f;
+                    apply_particle_kind_defaults(dst, PARTICLE_EMBERS);
+                    sec = SEC_PARTICLE;
                 } else {
                     sec = SEC_ROOT;
                 }
@@ -909,6 +982,49 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
                 st->water_shimmer = fv;
                 st->mood_mask |= LIGHT_MOOD_WATER_SHIMMER;
+            }
+        } else if (sec == SEC_PARTICLE && out->emitter_count > 0) {
+            int ei = out->emitter_count - 1;
+            ParticleEmitter *em = &out->emitters[ei];
+            if (lc_str_ieq(k, "kind") || lc_str_ieq(k, "type")) {
+                int nk = parse_particle_kind(v, em->kind);
+                ParticleEmitter saved = *em;
+                apply_particle_kind_defaults(em, nk);
+                if (em_set_mask[ei] & (1u << 0)) { em->r = saved.r; em->g = saved.g; em->b = saved.b; }
+                if (em_set_mask[ei] & (1u << 1)) em->rate = saved.rate;
+                if (em_set_mask[ei] & (1u << 2)) em->size = saved.size;
+                if (em_set_mask[ei] & (1u << 3)) em->speed = saved.speed;
+                if (em_set_mask[ei] & (1u << 4)) em->life = saved.life;
+                if (em_set_mask[ei] & (1u << 5)) em->alpha = saved.alpha;
+            } else if (lc_str_ieq(k, "x") && parse_float(v, &fv)) {
+                em->wx = fv;
+            } else if (lc_str_ieq(k, "y") && parse_float(v, &fv)) {
+                em->wy = fv;
+            } else if (lc_str_ieq(k, "spread") && parse_float_array(v, arr, 2) == 2) {
+                em->spread_x = arr[0]; em->spread_y = arr[1];
+            } else if (lc_str_ieq(k, "color") && parse_float_array(v, arr, 3) == 3) {
+                em->r = arr[0]; em->g = arr[1]; em->b = arr[2];
+                em_set_mask[ei] |= (1u << 0);
+            } else if (lc_str_ieq(k, "rate") && parse_float(v, &fv)) {
+                em->rate = fv;
+                em_set_mask[ei] |= (1u << 1);
+            } else if (lc_str_ieq(k, "size") && parse_float(v, &fv)) {
+                em->size = fv;
+                em_set_mask[ei] |= (1u << 2);
+            } else if (lc_str_ieq(k, "speed") && parse_float(v, &fv)) {
+                em->speed = fv;
+                em_set_mask[ei] |= (1u << 3);
+            } else if (lc_str_ieq(k, "life") && parse_float(v, &fv)) {
+                em->life = fv;
+                em_set_mask[ei] |= (1u << 4);
+            } else if (lc_str_ieq(k, "alpha") && parse_float(v, &fv)) {
+                em->alpha = fv;
+                em_set_mask[ei] |= (1u << 5);
+            } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
+                em->fade_scroll_y0 = arr[0];
+                em->fade_scroll_y1 = arr[1];
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, em->only_when, sizeof em->only_when);
             }
         }
     }
@@ -1260,6 +1376,30 @@ bool lighting_config_save_scene(const LightingScene *in)
                 ps->wx, ps->wy, ps->rx, ps->ry, ps->height, ps->opacity_scale);
         if (ps->only_when[0] != '\0') {
             fprintf(f, "only_when = \"%s\"\n", ps->only_when);
+        }
+    }
+
+    for (int i = 0; i < sc.emitter_count; i++) {
+        const ParticleEmitter *em = &sc.emitters[i];
+        fprintf(f,
+                "\n[[particles]]\n"
+                "kind = \"%s\"\n"
+                "x = %.1f\n"
+                "y = %.1f\n"
+                "spread = [%.1f, %.1f]\n"
+                "color = [%.2f, %.2f, %.2f]\n"
+                "rate = %.1f\n"
+                "size = %.2f\n"
+                "speed = %.2f\n"
+                "life = %.2f\n"
+                "alpha = %.2f\n",
+                particle_kind_name(em->kind), em->wx, em->wy, em->spread_x, em->spread_y,
+                em->r, em->g, em->b, em->rate, em->size, em->speed, em->life, em->alpha);
+        if (em->fade_scroll_y0 > em->fade_scroll_y1) {
+            fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", em->fade_scroll_y0, em->fade_scroll_y1);
+        }
+        if (em->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", em->only_when);
         }
     }
 

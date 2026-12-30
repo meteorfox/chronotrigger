@@ -16,9 +16,13 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 |---|---|
 | ![Overworld Eras 1000 AD, 600 AD, 2300 AD, Zeal](lighting/overworld-eras.png) | ![Magus's Inner Sanctum dynamic lighting](lighting/magus-sanctum.png) |
 
-| Magus's Castle Gate Exterior | In-Game `[F9]` Editor & `[F10]` Debug Guides |
+| Magus's Castle Gate Exterior | Campfire Embers & Forest Fireflies (`[[particles]]`) |
 |---|---|
-| ![Magus's Castle Gate lighting](lighting/magus-gate.png) | ![In-game F9 Dev Lighting Editor](lighting/dev-lighting-editor.png) |
+| ![Magus's Castle Gate lighting](lighting/magus-gate.png) | ![Fiona's Forest embers and fireflies](lighting/particles-campfire.png) |
+
+| In-Game `[F9]` Editor & `[F10]` Debug Guides | |
+|---|---|
+| ![In-game F9 Dev Lighting Editor](lighting/dev-lighting-editor.png) | |
 
 ---
 
@@ -51,7 +55,8 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 | `src/lighting/lighting_toml.c` | `CT_LIGHTING=ON` | Guardrailed TOML parser and serializer for `global.toml`, `presets.toml`, `light_presets.toml`, and per-scene TOML files. |
 | `src/lighting/lighting_scene_internal.h` | `CT_LIGHTING=ON` | Private declarations shared between the runtime lighting director and game-state collector. |
 | `src/lighting/lighting_scene_collect.c` | `CT_LIGHTING=ON` | Reads live field/world/battle state for coordinate transforms, actor shadow casters, unlit UI rects, and `[[states]]` trigger evaluation. |
-| `src/lighting/picture_lighting.c` | `CT_LIGHTING=ON` | Per-frame lighting director: fire flicker/shimmer math, mood blending, light/shadow frame assembly, editor hooks, and `nshvc_lighting_set()`. |
+| `src/lighting/lighting_particles.{h,c}` | `CT_LIGHTING=ON` | Deterministic `NOT_STATE` 2D atmospheric particle simulator (`[[particles]]` scene emitters + screen-space burst API) feeding `nshvc_particles_set()`. |
+| `src/lighting/picture_lighting.c` | `CT_LIGHTING=ON` | Per-frame lighting director: fire flicker/shimmer math, mood blending, light/shadow frame assembly, editor hooks, particle submission, and `nshvc_lighting_set()`. |
 | `src/lighting/dev_lighting_ui.{h,c}` | `CT_LIGHTING_EDITOR=ON` | Interactive 4-tab `[F9]` editor HUD lifecycle, hit-testing, input controller, and `lighting.h` editor facade. |
 | `src/lighting/dev_ui_internal.h` | `CT_LIGHTING_EDITOR=ON` | Private shared state (`DevUiState`), `DevCanvas`, and layout constants across the editor modules. |
 | `src/lighting/dev_ui_canvas.c` | `CT_LIGHTING_EDITOR=ON` | Software RGBA canvas primitives, 5x7 bitmap font, and floating FPS/render-time badge. |

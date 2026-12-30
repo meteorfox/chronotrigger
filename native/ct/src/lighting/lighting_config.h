@@ -23,7 +23,17 @@ enum {
     LIGHT_TILE_RULES_MAX   = 12,
     LIGHT_PROP_SHADOWS_MAX = 24,
     LIGHT_STATES_MAX       = 8,
+    LIGHT_EMITTERS_MAX     = 12,
     LIGHT_TEMPLATES_MAX    = 64
+};
+
+/* Atmospheric 2D particle emitter kinds ([[particles]] in scene TOMLs). */
+enum {
+    PARTICLE_EMBERS    = 0, /* rising warm glowing campfire/torch embers with swirl & cooling */
+    PARTICLE_FIREFLIES = 1, /* lazy drifting pulsing bioluminescent forest fireflies */
+    PARTICLE_SPORES    = 2, /* slow floating cave/forest spores & mystical motes */
+    PARTICLE_SPARKS    = 3, /* bright velocity-streaked rising/drifting sparks */
+    PARTICLE_DUST      = 4  /* soft sunlit dust motes drifting in window shafts */
 };
 
 /* Era categories for reusable light source presets (lighting/light_presets.toml). */
@@ -173,6 +183,22 @@ typedef struct PropShadow {
     char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
 } PropShadow;
 
+/* World-space atmospheric 2D particle emitter belonging to a scene ([[particles]]). */
+typedef struct ParticleEmitter {
+    int kind;               /* PARTICLE_EMBERS..PARTICLE_DUST */
+    float wx, wy;           /* world-space spawn center (dots) */
+    float spread_x, spread_y; /* half-width & half-height of spawn box (dots) */
+    float r, g, b;          /* base colour tint */
+    float rate;             /* particles spawned per second */
+    float size;             /* base radius in picture dots */
+    float speed;            /* velocity multiplier */
+    float life;             /* mean lifetime in seconds */
+    float alpha;            /* peak opacity / brightness */
+    float fade_scroll_y0;   /* if > fade_scroll_y1: fades 0 at y0 -> 1 at y1 */
+    float fade_scroll_y1;
+    char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+} ParticleEmitter;
+
 /* Reusable light source preset grouped by era (lighting/light_presets.toml). */
 typedef struct LightTemplate {
     char id[32];
@@ -238,6 +264,8 @@ typedef struct LightingScene {
     PropShadow prop_shadows[LIGHT_PROP_SHADOWS_MAX];
     int state_count;
     LightingState states[LIGHT_STATES_MAX];
+    int emitter_count;
+    ParticleEmitter emitters[LIGHT_EMITTERS_MAX];
 } LightingScene;
 
 /* Startup & CLI helpers */

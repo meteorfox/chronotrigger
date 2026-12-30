@@ -574,6 +574,11 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->light_count = 2;
         out->lights[0] = (PlacedLight){ "KITCHEN WINDOW", 104.0f, 40.0f, 1.0f, 1.0f, 0.0f, 0, 0, true, false, "" };
         out->lights[1] = (PlacedLight){ "STAIR LAMP", 200.0f, 56.0f, 1.0f, 1.0f, 1.4f, 0, 0, true, false, "" };
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            PARTICLE_DUST, 104.0f, 92.0f, 36.0f, 44.0f, 1.00f, 0.94f, 0.76f,
+            5.0f, 1.5f, 1.0f, 4.8f, 0.36f, 0.0f, 0.0f, ""
+        };
     } else if (place == PLACE_CRONO_BEDROOM) {
         lc_copy_str(out->name, sizeof out->name, "Crono's Bedroom");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "candle_interior");
@@ -629,6 +634,11 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->lights[1] = (PlacedLight){
             "CURTAIN SLIT", 392.0f, 62.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "!curtains_open"
         };
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            PARTICLE_DUST, 392.0f, 98.0f, 38.0f, 46.0f, 1.00f, 0.94f, 0.74f,
+            5.5f, 1.5f, 1.0f, 4.8f, 0.42f, 0.0f, 0.0f, "curtains_open"
+        };
     } else if (place == PLACE_FIONA_CAMPFIRE) {
         lc_copy_str(out->name, sizeof out->name, "Fiona's Forest");
         lighting_scene_apply_preset(out, lighting_config_find_preset("night_forest"));
@@ -662,6 +672,15 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->prop_shadows[1] = (PropShadow){ 230.0f, 178.0f, 12.0f, 6.0f, 34.0f, 0.85f, "" };
         out->prop_shadows[2] = (PropShadow){ 82.0f, 98.0f, 9.0f, 5.0f, 26.0f, 0.85f, "" };
         out->prop_shadows[3] = (PropShadow){ 182.0f, 98.0f, 9.0f, 5.0f, 26.0f, 0.85f, "" };
+        out->emitter_count = 2;
+        out->emitters[0] = (ParticleEmitter){
+            PARTICLE_EMBERS, 128.0f, 158.0f, 14.0f, 6.0f, 1.00f, 0.56f, 0.14f,
+            15.0f, 1.8f, 1.0f, 2.5f, 0.94f, 0.0f, 0.0f, ""
+        };
+        out->emitters[1] = (ParticleEmitter){
+            PARTICLE_FIREFLIES, 128.0f, 128.0f, 110.0f, 82.0f, 0.82f, 1.00f, 0.34f,
+            4.0f, 2.3f, 1.0f, 4.6f, 0.78f, 0.0f, 0.0f, ""
+        };
     } else if (place == PLACE_MAGUS_SANCTUM) {
         lc_copy_str(out->name, sizeof out->name, "Magus's Inner Sanctum");
         lighting_scene_apply_preset(out, lighting_config_find_preset("magus_castle"));
@@ -710,6 +729,23 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->tile_rules[0] = (TileLightRule){ "BLUE FLAMES", 1, 0x165, 8.0f, 8.0f, 1.00f, 2, true, "" };
         out->tile_rules[1] = (TileLightRule){ "BLUE FLAMES", 1, 0x175, 8.0f, 14.0f, 0.92f, 2, true, "" };
         out->tile_rules[2] = (TileLightRule){ "BLUE FLAMES", 1, 0x166, 16.0f, 16.0f, 0.92f, 2, true, "" };
+        out->emitter_count = 4;
+        out->emitters[0] = (ParticleEmitter){
+            PARTICLE_SPARKS, 120.0f, 190.0f, 76.0f, 110.0f, 0.38f, 0.74f, 1.00f,
+            9.0f, 1.6f, 1.0f, 2.0f, 0.82f, 250.0f, 180.0f, ""
+        };
+        out->emitters[1] = (ParticleEmitter){
+            PARTICLE_EMBERS, 87.5f, 86.0f, 8.0f, 5.0f, 1.00f, 0.50f, 0.12f,
+            8.0f, 1.5f, 1.0f, 2.0f, 0.88f, 124.0f, 100.0f, ""
+        };
+        out->emitters[2] = (ParticleEmitter){
+            PARTICLE_EMBERS, 151.5f, 86.0f, 8.0f, 5.0f, 1.00f, 0.50f, 0.12f,
+            8.0f, 1.5f, 1.0f, 2.0f, 0.88f, 124.0f, 100.0f, ""
+        };
+        out->emitters[3] = (ParticleEmitter){
+            PARTICLE_SPORES, 120.0f, 200.5f, 28.0f, 16.0f, 1.00f, 0.24f, 0.56f,
+            5.5f, 1.8f, 1.0f, 3.2f, 0.55f, 215.0f, 175.0f, ""
+        };
     } else if (place == PLACE_MAGUS_GATE) {
         lc_copy_str(out->name, sizeof out->name, "Magus's Castle Gate");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "magus_castle");
@@ -744,6 +780,15 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->lights[4] = (PlacedLight){ "WALL TORCHES", 155.0f, 349.0f, 0.85f, 1.00f, 4.1f, 0, 0, false, false, "" };
         out->lights[5] = (PlacedLight){ "WALL TORCHES", 76.0f, 434.0f, 0.95f, 1.00f, 5.0f, 0, 0, false, false, "" };
         out->lights[6] = (PlacedLight){ "WALL TORCHES", 180.0f, 434.0f, 0.95f, 1.00f, 5.8f, 0, 0, false, false, "" };
+        out->emitter_count = 2;
+        out->emitters[0] = (ParticleEmitter){
+            PARTICLE_SPORES, 128.0f, 360.0f, 116.0f, 96.0f, 0.58f, 0.68f, 1.00f,
+            5.0f, 1.8f, 1.0f, 4.0f, 0.42f, 0.0f, 0.0f, ""
+        };
+        out->emitters[1] = (ParticleEmitter){
+            PARTICLE_EMBERS, 128.0f, 360.0f, 88.0f, 36.0f, 1.00f, 0.56f, 0.18f,
+            6.0f, 1.4f, 1.0f, 1.8f, 0.82f, 0.0f, 0.0f, ""
+        };
     } else if (place == PLACE_WORLD_1000AD) {
         lc_copy_str(out->name, sizeof out->name, "1000 A.D. Overworld");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");

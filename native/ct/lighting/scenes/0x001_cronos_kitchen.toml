@@ -61,3 +61,15 @@ x = 200.0
 y = 56.0
 casts_shadows = true
 phase = 1.40
+
+# Gentle sunlit dust motes drifting through the north kitchen window shaft
+[[particles]]
+kind = "dust"
+x = 104.0
+y = 92.0
+spread = [36.0, 44.0]
+color = [1.00, 0.94, 0.76]
+rate = 5.0
+size = 1.5
+life = 4.8
+alpha = 0.36

@@ -69,3 +69,26 @@ rx = 9.0
 ry = 5.0
 height = 26.0
 opacity_scale = 0.85
+
+# Rising glowing embers above the campfire and drifting fireflies across the clearing
+[[particles]]
+kind = "embers"
+x = 128.0
+y = 158.0
+spread = [14.0, 6.0]
+color = [1.00, 0.56, 0.14]
+rate = 15.0
+size = 1.8
+life = 2.5
+alpha = 0.94
+
+[[particles]]
+kind = "fireflies"
+x = 128.0
+y = 128.0
+spread = [110.0, 82.0]
+color = [0.82, 1.00, 0.34]
+rate = 4.0
+size = 2.3
+life = 4.6
+alpha = 0.78

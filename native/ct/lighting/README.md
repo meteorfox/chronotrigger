@@ -12,9 +12,11 @@ Watch the full 1080p walkthrough clip toggling Lighting OFF and ON across Crono'
 
 - **[Watch / Download 1080p Showcase Clip (`lighting-showcase.mp4`)](../../../docs/ct/native/lighting/lighting-showcase.mp4)**
 
-### Dynamic Point Lighting & Sprite-Silhouette Cast Shadows (OFF vs ON)
+### Dynamic Point Lighting, Sprite Shadows & Atmospheric Particles
 
 ![Fiona's Forest Campfire: Lighting OFF vs 2D Smooth Lighting ON with sprite-silhouette shadows](../../../docs/ct/native/lighting/fionas-campfire-compare.png)
+
+![Fiona's Forest Campfire with rising glowing embers and forest fireflies](../../../docs/ct/native/lighting/particles-campfire.png)
 
 ### Live Conditional Scene States (`[[states]]`)
 
@@ -267,6 +269,26 @@ ry = 6.0                       # Base half-depth in dots
 height = 34.0                  # Cast shadow height in dots
 opacity_scale = 0.85           # Per-prop opacity multiplier
 only_when = "black_omen"       # Optional state gate
+```
+
+### `[[particles]]` (Atmospheric 2D Particle Emitters)
+
+Add up to 12 world-space atmospheric emitters per scene (`embers`, `fireflies`, `spores`, `sparks`, or `dust`). Particles run in `NOT_STATE` memory, pre-warm on scene entry, respect `2D Smooth` vs `2D Pixel`, and stay clipped behind dialogue windows and HUD bands:
+
+```toml
+[[particles]]
+kind = "embers"                # "embers" | "fireflies" | "spores" | "sparks" | "dust"
+x = 128.0                      # World X center in dots
+y = 158.0                      # World Y center in dots
+spread = [14.0, 6.0]           # Spawn half-extents [rx, ry] in dots
+color = [1.00, 0.56, 0.14]     # Linear RGB particle color
+rate = 15.0                    # Particles spawned per second (0.2 .. 40.0)
+size = 1.8                     # Base radius in dots (0.5 .. 8.0)
+speed = 1.0                    # Motion speed multiplier (0.1 .. 4.0)
+life = 2.5                     # Particle lifetime in seconds (0.3 .. 12.0)
+alpha = 0.94                   # Peak opacity/glow intensity (0.05 .. 1.0)
+fade_scroll_y = [124.0, 100.0] # Optional: fades 0 at scroll_y=124 -> 1 at scroll_y=100
+only_when = "curtains_open"    # Optional state gate: "state_id" or "!state_id"
 ```
 
 ### `[[states]]` (Conditional Scene Transitions)

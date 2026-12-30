@@ -15,6 +15,7 @@
 #endif
 #include "lighting/lighting.h"
 #include "lighting/lighting_config.h"
+#include "lighting/lighting_particles.h"
 #include "lighting/lighting_scene_internal.h"
 #include "nshvc/nshvc.h"
 #include "system/game.h"
@@ -104,14 +105,14 @@ static bool editor_is_open(void) { return false; }
 static void build_scene_lighting(nshvc_lighting *L,
                                  nshvc_point_light *lights, uint32_t *light_count,
                                  nshvc_shadow_caster *shadows, uint32_t *shadow_count,
+                                 float smooth_w[LIGHT_STATES_MAX],
                                  const LightingScene *S, const LightingGlobal *G, double t, bool world)
 {
     float pic_w = (float)(SCREEN_WIDTH + view.margin * 2);
     float pic_h = (float)(SCREEN_LINES + picture_rows_above() * 2);
     bool tilted = world && ls_world_tilted();
 
-    float smooth_w[LIGHT_STATES_MAX];
-    memset(smooth_w, 0, sizeof smooth_w);
+    memset(smooth_w, 0, sizeof(float) * LIGHT_STATES_MAX);
     u32 live_mask = 0;
     ls_update_scene_states(S, pic_w, pic_h, t, preview_state_mode(), smooth_w, &live_mask);
     report_live_state_mask(live_mask);
@@ -431,6 +432,7 @@ void lighting_draw_scene(void)
     bool world = ls_in_world();
     if (!field && !battle && !world) {
         nshvc_lighting_set(NULL);
+        nshvc_particles_set(NULL);
         return;
     }
 
@@ -440,6 +442,7 @@ void lighting_draw_scene(void)
                            ? sync_scene_for_place(scene_place) : NULL;
     if (mode == LIGHTING_OFF || S == NULL || picture.off || picture.brightness == 0) {
         nshvc_lighting_set(NULL);
+        nshvc_particles_set(NULL);
         return;
     }
 
@@ -468,10 +471,14 @@ void lighting_draw_scene(void)
     };
 
     double t = (double)nshvc_updates() / 60.0;
+    float smooth_w[LIGHT_STATES_MAX];
     build_scene_lighting(&L, lights, &light_count, shadows, &shadow_count,
-                         S, lighting_config_global(), t, world);
+                         smooth_w, S, lighting_config_global(), t, world);
 
     L.light_count = light_count;
     L.shadow_count = shadow_count;
     nshvc_lighting_set(&L);
+
+    lighting_particles_update_and_submit(S, smooth_w, unlit_rects, unlit_rect_count,
+                                         L.style, t, world, battle);
 }

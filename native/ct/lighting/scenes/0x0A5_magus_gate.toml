@@ -94,3 +94,26 @@ y = 434.0
 casts_shadows = false
 radius_scale = 0.95
 phase = 5.80
+
+# Stormy night motes and drifting brazier embers
+[[particles]]
+kind = "spores"
+x = 128.0
+y = 360.0
+spread = [116.0, 96.0]
+color = [0.58, 0.68, 1.00]
+rate = 5.0
+size = 1.8
+life = 4.0
+alpha = 0.42
+
+[[particles]]
+kind = "embers"
+x = 128.0
+y = 360.0
+spread = [88.0, 36.0]
+color = [1.00, 0.56, 0.18]
+rate = 6.0
+size = 1.4
+life = 1.8
+alpha = 0.82

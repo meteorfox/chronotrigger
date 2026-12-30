@@ -284,6 +284,28 @@ void lc_sanitize_scene(LightingScene *sc)
     for (int i = 0; i < sc->state_count; i++) {
         lc_sanitize_state(&sc->states[i], i);
     }
+    if (sc->emitter_count < 0) sc->emitter_count = 0;
+    if (sc->emitter_count > LIGHT_EMITTERS_MAX) sc->emitter_count = LIGHT_EMITTERS_MAX;
+    for (int i = 0; i < sc->emitter_count; i++) {
+        ParticleEmitter *em = &sc->emitters[i];
+        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_DUST) {
+            em->kind = PARTICLE_EMBERS;
+        }
+        em->wx = lc_clampf_safe(em->wx, -512.0f, 4096.0f, 128.0f);
+        em->wy = lc_clampf_safe(em->wy, -512.0f, 4096.0f, 128.0f);
+        em->spread_x = lc_clampf_safe(em->spread_x, 0.0f, 512.0f, 16.0f);
+        em->spread_y = lc_clampf_safe(em->spread_y, 0.0f, 512.0f, 8.0f);
+        em->r = lc_clampf_safe(em->r, 0.0f, 1.0f, 1.0f);
+        em->g = lc_clampf_safe(em->g, 0.0f, 1.0f, 0.6f);
+        em->b = lc_clampf_safe(em->b, 0.0f, 1.0f, 0.2f);
+        em->rate = lc_clampf_safe(em->rate, 0.2f, 60.0f, 10.0f);
+        em->size = lc_clampf_safe(em->size, 0.4f, 8.0f, 1.6f);
+        em->speed = lc_clampf_safe(em->speed, 0.1f, 4.0f, 1.0f);
+        em->life = lc_clampf_safe(em->life, 0.2f, 12.0f, 2.2f);
+        em->alpha = lc_clampf_safe(em->alpha, 0.02f, 1.0f, 0.80f);
+        em->fade_scroll_y0 = lc_clampf_safe(em->fade_scroll_y0, -512.0f, 4096.0f, 0.0f);
+        em->fade_scroll_y1 = lc_clampf_safe(em->fade_scroll_y1, -512.0f, 4096.0f, 0.0f);
+    }
 }
 
 /* ---- Cross-Platform Live Directory Watcher (FNV-1a mtime + size fingerprint) ---- */
