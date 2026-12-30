@@ -6,6 +6,32 @@ It is strictly opt-in, works identically with or without **Cathode Ray (CRT)**, 
 
 ---
 
+## Showcase
+
+Watch the full 1080p walkthrough clip toggling Lighting OFF and ON across Crono's Bedroom, Overworld eras, Fiona's Forest Campfire, Magus's Castle Gate, Magus's Inner Sanctum, and the `[F9]` in-game editor:
+
+- **[Watch / Download 1080p Showcase Clip (`lighting-showcase.mp4`)](../../../docs/ct/native/lighting/lighting-showcase.mp4)**
+
+### Dynamic Point Lighting & Sprite-Silhouette Cast Shadows (OFF vs ON)
+
+![Fiona's Forest Campfire: Lighting OFF vs 2D Smooth Lighting ON with sprite-silhouette shadows](../../../docs/ct/native/lighting/fionas-campfire-compare.png)
+
+### Live Conditional Scene States (`[[states]]`)
+
+![Crono's Bedroom: base Curtain Slit state vs triggered Curtains Open warm window sunlight](../../../docs/ct/native/lighting/cronos-bedroom-curtains.png)
+
+### Era-Specific Overworld Atmosphere, Cloud Shadows & Water Shimmer
+
+![Overworld era moods across 1000 A.D., 600 A.D., 2300 A.D., and 12,000 B.C. Zeal](../../../docs/ct/native/lighting/overworld-eras.png)
+
+### Exterior & Tile-Driven Dynamic Corridor Lighting
+
+| Magus's Castle Gate (`0x0A5`) | Magus's Inner Sanctum (`0x0AC`) |
+|---|---|
+| ![Magus's Castle Gate moonlit torches and spire window](../../../docs/ct/native/lighting/magus-gate.png) | ![Magus's Inner Sanctum dynamic blue flames, statue fire, candelabras, and sigil glow](../../../docs/ct/native/lighting/magus-sanctum.png) |
+
+---
+
 ## 1. For Players: Building & Using 2D Lighting
 
 ### Build Flags
@@ -85,7 +111,9 @@ Build with `-DCT_LIGHTING_EDITOR=ON` and press **`F9`** at any time during gamep
   - Actor (cyan) and prop (lime) shadow-caster foot anchors and height boxes
   - Directional sun/moon compass arrow
   - Unlit UI mask rectangles (dashed magenta)
-- **`F8`**: Toggle live FPS badge.
+- **`F8`**: Quick-toggle 2D lighting between `Off` and the last active lighting mode (`2D Smooth` / `2D Pixel`).
+
+![In-game F9 Dev Lighting Editor HUD and F10 debug guides over Fiona's Forest](../../../docs/ct/native/lighting/dev-lighting-editor.png)
 
 ### Editor Tabs & Controls
 

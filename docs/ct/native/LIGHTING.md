@@ -4,6 +4,22 @@ Chrono Trigger's native build includes an optional, data-driven 2D dynamic light
 
 For player usage, the `[F9]` editor guide, and the complete TOML authoring schema, see [native/ct/lighting/README.md](../../../native/ct/lighting/README.md). This document covers the C architecture, build gating, run-ahead safety, and how to extend or replace the lighting layer.
 
+### Visual Overview
+
+- **1080p Showcase Clip (OFF vs ON walkthrough + `[F9]` editor):** [lighting/lighting-showcase.mp4](lighting/lighting-showcase.mp4)
+
+| Campfire & Sprite Shadows (OFF vs ON) | Live `[[states]]` Curtain Transition |
+|---|---|
+| ![Fiona's Forest Campfire OFF vs ON](lighting/fionas-campfire-compare.png) | ![Crono's Bedroom Curtains Closed vs Open](lighting/cronos-bedroom-curtains.png) |
+
+| Overworld Era Moods & Atmosphere | Dynamic Tile-Driven Corridor & Altar Lighting |
+|---|---|
+| ![Overworld Eras 1000 AD, 600 AD, 2300 AD, Zeal](lighting/overworld-eras.png) | ![Magus's Inner Sanctum dynamic lighting](lighting/magus-sanctum.png) |
+
+| Magus's Castle Gate Exterior | In-Game `[F9]` Editor & `[F10]` Debug Guides |
+|---|---|
+| ![Magus's Castle Gate lighting](lighting/magus-gate.png) | ![In-game F9 Dev Lighting Editor](lighting/dev-lighting-editor.png) |
+
 ---
 
 ## Design Principles
