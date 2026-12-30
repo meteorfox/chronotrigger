@@ -1,0 +1,48 @@
+# Chrono Trigger Lighting Scene - Place 0x1F7 (1999 A.D. Day of Lavos)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "1999 A.D. Day of Lavos"
+preset = "magus_castle"
+
+[scene]
+ambient = [0.54, 0.42, 0.44]
+dir_color = [1.00, 0.62, 0.34]
+dir_intensity = 0.36
+dir_angle = 260.0
+dir_shadow_scale = 0.72
+warmth_lift = 0.20
+shadow_style = "sprite"
+shadow_opacity = 0.52
+shadow_length = 0.75
+shadow_softness = 0.55
+rim_strength = 0.60
+body_shade = 0.48
+contact_ao = 0.38
+cloud_shadow = 0.32
+water_shimmer = 0.22
+
+[[sources]]
+name = "CITY DOME"
+type = "point"
+color = [0.78, 0.88, 1.00]
+core_color = [1.00, 0.98, 0.92]
+radius = 68.0
+inner_radius = 16.0
+intensity = 0.44
+falloff = 1.65
+flicker_amt = 0.08
+core_intensity = 0.14
+
+[[lights]]
+source = "CITY DOME"
+x = 392.0
+y = 280.0
+casts_shadows = false
+
+[[prop_shadows]]
+x = 392.0
+y = 300.0
+rx = 26.0
+ry = 10.0
+height = 30.0
+opacity_scale = 0.72

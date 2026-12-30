@@ -1,0 +1,71 @@
+# Scene lighting configuration for Fiona's Forest Campfire (Place 0x1B4).
+# Drag-and-drop into lighting/scenes/ to share; click [RELOAD] in-game to preview live.
+
+[scene]
+name = "Fiona's Forest"
+preset = "night_forest"
+shadow_layers = "bg2"          # tuck cast shadows behind BG1 foreground foliage/canopy
+ambient = [0.06, 0.17, 0.33]   # linear slate-blue fill -> cool desaturated #142341 night ambient
+dir_color = [0.28, 0.56, 0.88]
+dir_intensity = 0.05
+dir_angle = 250.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.15
+shadow_style = "sprite"
+shadow_opacity = 0.92
+shadow_length = 1.00
+shadow_softness = 0.44
+rim_strength = 0.68
+body_shade = 0.70
+contact_ao = 0.54
+
+[[sources]]
+name = "CAMPFIRE"
+color = [1.00, 0.27, 0.04]       # linear ~1850K -> rich #FF8228 Main Campfire Glow
+core_color = [1.00, 0.50, 0.12]  # linear ~2200K -> crisp #FFA541 Bright Flicker / Flame Peak
+radius = 136.0
+inner_radius = 14.0
+intensity = 1.88
+falloff = 2.15
+flicker_amt = 0.96
+core_intensity = 0.68
+
+[[lights]]
+source = "CAMPFIRE"
+x = 128.0
+y = 163.0
+casts_shadows = true
+jitter = true
+
+# Surrounding clearing tree trunks cast tall radial shadows outward from the campfire
+[[prop_shadows]]
+x = 38.0
+y = 182.0
+rx = 12.0
+ry = 6.0
+height = 34.0
+opacity_scale = 0.85
+
+[[prop_shadows]]
+x = 230.0
+y = 178.0
+rx = 12.0
+ry = 6.0
+height = 34.0
+opacity_scale = 0.85
+
+[[prop_shadows]]
+x = 82.0
+y = 98.0
+rx = 9.0
+ry = 5.0
+height = 26.0
+opacity_scale = 0.85
+
+[[prop_shadows]]
+x = 182.0
+y = 98.0
+rx = 9.0
+ry = 5.0
+height = 26.0
+opacity_scale = 0.85

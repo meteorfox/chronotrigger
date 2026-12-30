@@ -1,0 +1,124 @@
+# Curated mood presets for Chrono Trigger scenes.
+# Pick any preset from the SCENE tab (< MOOD >) in-game, or reference it with
+# `preset = "<id>"` in any lighting/scenes/0xNNN_*.toml file.
+# Add your own `[preset.my_mood]` block below to share new moods!
+
+[preset.daylight]
+label = "DAYLIGHT"
+ambient = [0.76, 0.78, 0.84]
+dir_color = [1.00, 0.95, 0.84]
+dir_intensity = 0.28
+dir_angle = 245.0
+dir_shadow_scale = 0.95
+warmth_lift = 0.00
+shadow_opacity = 0.55
+shadow_length = 1.00
+shadow_softness = 0.45
+rim_strength = 0.30
+body_shade = 0.40
+contact_ao = 0.45
+
+[preset.night_forest]
+label = "NIGHT FOREST"
+ambient = [0.20, 0.24, 0.44]
+dir_color = [0.58, 0.72, 1.00]
+dir_intensity = 0.22
+dir_angle = 250.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.14
+shadow_opacity = 0.82
+shadow_length = 1.00
+shadow_softness = 0.42
+rim_strength = 0.52
+body_shade = 0.65
+contact_ao = 0.50
+
+[preset.candle_interior]
+label = "CANDLE INTERIOR"
+ambient = [0.36, 0.30, 0.28]
+dir_color = [1.00, 0.82, 0.58]
+dir_intensity = 0.14
+dir_angle = 255.0
+dir_shadow_scale = 0.80
+warmth_lift = 0.16
+shadow_opacity = 0.68
+shadow_length = 0.95
+shadow_softness = 0.48
+rim_strength = 0.45
+body_shade = 0.55
+contact_ao = 0.50
+
+[preset.dungeon_torch]
+label = "DUNGEON TORCH"
+ambient = [0.22, 0.22, 0.30]
+dir_color = [0.60, 0.68, 0.90]
+dir_intensity = 0.06
+dir_angle = 270.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.16
+shadow_opacity = 0.78
+shadow_length = 1.05
+shadow_softness = 0.42
+rim_strength = 0.65
+body_shade = 0.62
+contact_ao = 0.52
+
+[preset.magus_castle]
+label = "MAGUS CASTLE"
+ambient = [0.16, 0.18, 0.32]
+dir_color = [0.55, 0.65, 1.00]
+dir_intensity = 0.00
+dir_angle = 270.0
+dir_shadow_scale = 1.00
+warmth_lift = 0.18
+shadow_opacity = 0.75
+shadow_length = 1.00
+shadow_softness = 0.40
+rim_strength = 0.85
+body_shade = 0.65
+contact_ao = 0.50
+
+[preset.cave_dark]
+label = "DARK CAVE"
+ambient = [0.18, 0.20, 0.28]
+dir_color = [0.52, 0.65, 0.85]
+dir_intensity = 0.04
+dir_angle = 270.0
+dir_shadow_scale = 0.95
+warmth_lift = 0.12
+shadow_opacity = 0.80
+shadow_length = 1.05
+shadow_softness = 0.45
+rim_strength = 0.55
+body_shade = 0.60
+contact_ao = 0.55
+
+[preset.ruined_2300]
+label = "RUINED 2300 AD"
+ambient = [0.54, 0.58, 0.56]
+dir_color = [0.82, 0.86, 0.78]
+dir_intensity = 0.22
+dir_angle = 260.0
+dir_shadow_scale = 1.10
+warmth_lift = 0.04
+shadow_opacity = 0.60
+shadow_length = 1.05
+shadow_softness = 0.58
+rim_strength = 0.32
+body_shade = 0.48
+contact_ao = 0.48
+
+[preset.zeal_sky]
+label = "ZEAL SKY"
+ambient = [0.68, 0.76, 0.92]
+dir_color = [1.00, 0.96, 0.88]
+dir_intensity = 0.36
+dir_angle = 235.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.14
+shadow_opacity = 0.48
+shadow_length = 0.90
+shadow_softness = 0.46
+rim_strength = 0.55
+body_shade = 0.45
+contact_ao = 0.40

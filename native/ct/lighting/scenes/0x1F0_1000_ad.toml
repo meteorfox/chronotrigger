@@ -1,0 +1,160 @@
+# Chrono Trigger Lighting Scene - Place 0x1F0 (1000 A.D. Overworld)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "1000 A.D. Overworld"
+preset = "daylight"
+
+[scene]
+ambient = [0.76, 0.80, 0.88]
+dir_color = [1.00, 0.94, 0.80]
+dir_intensity = 0.34
+dir_angle = 235.0
+dir_shadow_scale = 0.65
+warmth_lift = 0.08
+shadow_style = "sprite"
+shadow_opacity = 0.42
+shadow_length = 0.72
+shadow_softness = 0.52
+rim_strength = 0.32
+body_shade = 0.35
+contact_ao = 0.32
+cloud_shadow = 0.36
+water_shimmer = 0.55
+
+[[states]]
+id = "black_omen"
+label = "Black Omen"
+transition = 1.20
+when_flag = { addr = 0x1F7, mask = 0x08 }
+ambient = [0.64, 0.66, 0.78]
+dir_intensity = 0.28
+cloud_shadow = 0.46
+water_shimmer = 0.35
+
+[[sources]]
+name = "FAIR GLOW"
+type = "point"
+color = [1.00, 0.78, 0.36]
+core_color = [1.00, 0.94, 0.70]
+radius = 52.0
+inner_radius = 10.0
+intensity = 0.52
+falloff = 1.65
+flicker_amt = 0.18
+core_intensity = 0.16
+
+[[sources]]
+name = "TOWN HEARTH"
+type = "point"
+color = [1.00, 0.74, 0.38]
+core_color = [1.00, 0.92, 0.68]
+radius = 44.0
+inner_radius = 8.0
+intensity = 0.34
+falloff = 1.75
+flicker_amt = 0.10
+core_intensity = 0.08
+
+[[sources]]
+name = "SUN KEEP"
+type = "point"
+color = [1.00, 0.90, 0.48]
+core_color = [1.00, 0.98, 0.80]
+radius = 42.0
+inner_radius = 6.0
+intensity = 0.48
+falloff = 1.70
+flicker_amt = 0.25
+core_intensity = 0.18
+
+[[sources]]
+name = "OMEN AURA"
+type = "point"
+color = [0.62, 0.22, 0.96]
+core_color = [0.86, 0.56, 1.00]
+radius = 86.0
+inner_radius = 16.0
+intensity = 0.92
+falloff = 1.55
+flicker_amt = 0.35
+core_intensity = 0.28
+
+[[lights]]
+source = "FAIR GLOW"
+x = 344.0
+y = 428.0
+casts_shadows = false
+
+[[lights]]
+source = "TOWN HEARTH"
+x = 400.0
+y = 290.0
+casts_shadows = false
+intensity_scale = 0.90
+phase = 0.80
+
+[[lights]]
+source = "TOWN HEARTH"
+x = 952.0
+y = 376.0
+casts_shadows = false
+radius_scale = 1.05
+intensity_scale = 0.95
+phase = 1.60
+
+[[lights]]
+source = "TOWN HEARTH"
+x = 400.0
+y = 856.0
+casts_shadows = false
+intensity_scale = 0.90
+phase = 2.40
+
+[[lights]]
+source = "TOWN HEARTH"
+x = 1170.0
+y = 824.0
+casts_shadows = false
+radius_scale = 0.95
+intensity_scale = 0.85
+phase = 3.20
+
+[[lights]]
+source = "SUN KEEP"
+x = 1256.0
+y = 152.0
+casts_shadows = false
+phase = 4.00
+
+[[lights]]
+source = "OMEN AURA"
+x = 656.0
+y = 444.0
+casts_shadows = false
+phase = 0.50
+only_when = "black_omen"
+
+[[prop_shadows]]
+x = 280.0
+y = 206.0
+rx = 16.0
+ry = 7.0
+height = 26.0
+opacity_scale = 0.72
+
+[[prop_shadows]]
+x = 952.0
+y = 384.0
+rx = 14.0
+ry = 6.0
+height = 18.0
+opacity_scale = 0.58
+
+[[prop_shadows]]
+x = 656.0
+y = 480.0
+rx = 22.0
+ry = 10.0
+height = 34.0
+opacity_scale = 0.82
+only_when = "black_omen"

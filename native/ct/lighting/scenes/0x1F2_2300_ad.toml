@@ -1,0 +1,177 @@
+# Chrono Trigger Lighting Scene - Place 0x1F2 (2300 A.D. Overworld)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "2300 A.D. Overworld"
+preset = "ruined_2300"
+
+[scene]
+ambient = [0.54, 0.58, 0.56]
+dir_color = [0.84, 0.86, 0.78]
+dir_intensity = 0.22
+dir_angle = 260.0
+dir_shadow_scale = 0.75
+warmth_lift = 0.06
+shadow_style = "sprite"
+shadow_opacity = 0.46
+shadow_length = 0.72
+shadow_softness = 0.65
+rim_strength = 0.34
+body_shade = 0.42
+contact_ao = 0.36
+cloud_shadow = 0.22
+
+[[states]]
+id = "black_omen"
+label = "Black Omen"
+transition = 1.20
+when_flag = { addr = 0x1F7, mask = 0x10 }
+ambient = [0.46, 0.48, 0.52]
+cloud_shadow = 0.34
+
+[[sources]]
+name = "DOME REACTOR"
+type = "point"
+color = [0.26, 0.82, 0.92]
+core_color = [0.72, 0.98, 1.00]
+radius = 48.0
+inner_radius = 8.0
+intensity = 0.62
+falloff = 1.65
+flicker_amt = 0.14
+core_intensity = 0.18
+
+[[sources]]
+name = "FACTORY FURNACE"
+type = "point"
+color = [1.00, 0.46, 0.14]
+core_color = [1.00, 0.82, 0.44]
+radius = 56.0
+inner_radius = 10.0
+intensity = 0.74
+falloff = 1.60
+flicker_amt = 0.35
+core_intensity = 0.22
+
+[[sources]]
+name = "OMEN AURA"
+type = "point"
+color = [0.62, 0.22, 0.96]
+core_color = [0.86, 0.56, 1.00]
+radius = 86.0
+inner_radius = 16.0
+intensity = 0.92
+falloff = 1.55
+flicker_amt = 0.35
+core_intensity = 0.28
+
+[[lights]]
+source = "DOME REACTOR"
+x = 216.0
+y = 440.0
+casts_shadows = false
+
+[[lights]]
+source = "DOME REACTOR"
+x = 192.0
+y = 552.0
+casts_shadows = false
+radius_scale = 0.95
+intensity_scale = 0.90
+phase = 0.70
+
+[[lights]]
+source = "DOME REACTOR"
+x = 448.0
+y = 360.0
+casts_shadows = false
+radius_scale = 1.05
+phase = 1.40
+
+[[lights]]
+source = "DOME REACTOR"
+x = 912.0
+y = 408.0
+casts_shadows = false
+intensity_scale = 0.95
+phase = 2.10
+
+[[lights]]
+source = "DOME REACTOR"
+x = 624.0
+y = 616.0
+casts_shadows = false
+radius_scale = 0.95
+intensity_scale = 0.90
+phase = 2.80
+
+[[lights]]
+source = "DOME REACTOR"
+x = 1160.0
+y = 744.0
+casts_shadows = false
+radius_scale = 1.05
+phase = 3.50
+
+[[lights]]
+source = "FACTORY FURNACE"
+x = 920.0
+y = 296.0
+casts_shadows = false
+phase = 4.20
+
+[[lights]]
+source = "OMEN AURA"
+x = 656.0
+y = 444.0
+casts_shadows = false
+phase = 0.50
+only_when = "black_omen"
+
+[[prop_shadows]]
+x = 216.0
+y = 446.0
+rx = 14.0
+ry = 6.0
+height = 20.0
+opacity_scale = 0.70
+
+[[prop_shadows]]
+x = 448.0
+y = 366.0
+rx = 15.0
+ry = 7.0
+height = 22.0
+opacity_scale = 0.70
+
+[[prop_shadows]]
+x = 912.0
+y = 414.0
+rx = 14.0
+ry = 6.0
+height = 20.0
+opacity_scale = 0.70
+
+[[prop_shadows]]
+x = 920.0
+y = 304.0
+rx = 16.0
+ry = 7.0
+height = 24.0
+opacity_scale = 0.74
+
+[[prop_shadows]]
+x = 1160.0
+y = 750.0
+rx = 16.0
+ry = 7.0
+height = 24.0
+opacity_scale = 0.72
+
+[[prop_shadows]]
+x = 656.0
+y = 480.0
+rx = 22.0
+ry = 10.0
+height = 34.0
+opacity_scale = 0.82
+only_when = "black_omen"

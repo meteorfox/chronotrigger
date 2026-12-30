@@ -1,0 +1,63 @@
+# Scene lighting configuration for Crono's House 1F - Kitchen (Place 0x001).
+# Indoors: no outdoor global sky wash; light streams from the north kitchen window and stairway wall lamp.
+
+[scene]
+name = "Crono's Kitchen"
+preset = "candle_interior"
+indoor = true
+shadow_layers = "all"
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.92, 0.72]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.07
+shadow_style = "sprite"
+shadow_opacity = 0.65
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.55
+contact_ao = 0.45
+
+[[sources]]
+name = "KITCHEN WINDOW"
+type = "area"
+color = [1.00, 0.93, 0.75]
+core_color = [1.00, 0.98, 0.88]
+radius = 196.0
+inner_radius = 14.0
+intensity = 1.12
+falloff = 1.38
+flicker_amt = 0.00
+core_intensity = 0.10
+angle = 90.0
+cone = 66.0
+width = 20.0
+
+[[sources]]
+name = "STAIR LAMP"
+type = "point"
+color = [1.00, 0.68, 0.28]
+core_color = [1.00, 0.92, 0.62]
+radius = 96.0
+inner_radius = 5.0
+intensity = 0.88
+falloff = 1.85
+flicker_amt = 0.22
+core_intensity = 0.26
+
+# North kitchen window above the stove (area emitter pouring daylight south into the room)
+[[lights]]
+source = "KITCHEN WINDOW"
+x = 104.0
+y = 40.0
+casts_shadows = true
+
+# Glowing lamp on the upper stairway wall landing
+[[lights]]
+source = "STAIR LAMP"
+x = 200.0
+y = 56.0
+casts_shadows = true
+phase = 1.40

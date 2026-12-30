@@ -1,0 +1,146 @@
+# Chrono Trigger Lighting Scene - Place 0x1F1 (600 A.D. Overworld)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "600 A.D. Overworld"
+preset = "daylight"
+
+[scene]
+ambient = [0.68, 0.73, 0.82]
+dir_color = [1.00, 0.90, 0.74]
+dir_intensity = 0.28
+dir_angle = 240.0
+dir_shadow_scale = 0.70
+warmth_lift = 0.10
+shadow_style = "sprite"
+shadow_opacity = 0.48
+shadow_length = 0.75
+shadow_softness = 0.55
+rim_strength = 0.38
+body_shade = 0.40
+contact_ao = 0.35
+cloud_shadow = 0.44
+water_shimmer = 0.38
+
+[[states]]
+id = "black_omen"
+label = "Black Omen"
+transition = 1.20
+when_flag = { addr = 0x1F7, mask = 0x04 }
+ambient = [0.56, 0.60, 0.74]
+dir_intensity = 0.24
+cloud_shadow = 0.52
+
+[[sources]]
+name = "MAGUS AURA"
+type = "point"
+color = [0.54, 0.22, 0.94]
+core_color = [0.84, 0.58, 1.00]
+radius = 66.0
+inner_radius = 10.0
+intensity = 0.68
+falloff = 1.65
+flicker_amt = 0.40
+core_intensity = 0.22
+
+[[sources]]
+name = "TOWN TORCH"
+type = "point"
+color = [1.00, 0.68, 0.28]
+core_color = [1.00, 0.90, 0.60]
+radius = 42.0
+inner_radius = 6.0
+intensity = 0.42
+falloff = 1.75
+flicker_amt = 0.22
+core_intensity = 0.10
+
+[[sources]]
+name = "OMEN AURA"
+type = "point"
+color = [0.62, 0.22, 0.96]
+core_color = [0.86, 0.56, 1.00]
+radius = 86.0
+inner_radius = 16.0
+intensity = 0.92
+falloff = 1.55
+flicker_amt = 0.35
+core_intensity = 0.28
+
+[[lights]]
+source = "MAGUS AURA"
+x = 680.0
+y = 422.0
+casts_shadows = false
+
+[[lights]]
+source = "TOWN TORCH"
+x = 384.0
+y = 300.0
+casts_shadows = false
+intensity_scale = 0.90
+phase = 0.90
+
+[[lights]]
+source = "TOWN TORCH"
+x = 304.0
+y = 560.0
+casts_shadows = false
+intensity_scale = 0.90
+phase = 1.80
+
+[[lights]]
+source = "TOWN TORCH"
+x = 408.0
+y = 860.0
+casts_shadows = false
+intensity_scale = 0.90
+phase = 2.70
+
+[[lights]]
+source = "TOWN TORCH"
+x = 1160.0
+y = 808.0
+casts_shadows = false
+intensity_scale = 0.85
+phase = 3.60
+
+[[lights]]
+source = "OMEN AURA"
+x = 656.0
+y = 444.0
+casts_shadows = false
+phase = 0.50
+only_when = "black_omen"
+
+[[prop_shadows]]
+x = 280.0
+y = 206.0
+rx = 16.0
+ry = 7.0
+height = 26.0
+opacity_scale = 0.72
+
+[[prop_shadows]]
+x = 200.0
+y = 286.0
+rx = 11.0
+ry = 5.0
+height = 20.0
+opacity_scale = 0.65
+
+[[prop_shadows]]
+x = 680.0
+y = 444.0
+rx = 18.0
+ry = 8.0
+height = 34.0
+opacity_scale = 0.85
+
+[[prop_shadows]]
+x = 656.0
+y = 480.0
+rx = 22.0
+ry = 10.0
+height = 34.0
+opacity_scale = 0.82
+only_when = "black_omen"

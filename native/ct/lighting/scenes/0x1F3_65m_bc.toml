@@ -1,0 +1,94 @@
+# Chrono Trigger Lighting Scene - Place 0x1F3 (65,000,000 B.C. Overworld)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "65,000,000 B.C. Overworld"
+preset = "daylight"
+
+[scene]
+ambient = [0.78, 0.78, 0.74]
+dir_color = [1.00, 0.92, 0.72]
+dir_intensity = 0.38
+dir_angle = 225.0
+dir_shadow_scale = 0.65
+warmth_lift = 0.10
+shadow_style = "sprite"
+shadow_opacity = 0.46
+shadow_length = 0.74
+shadow_softness = 0.48
+rim_strength = 0.36
+body_shade = 0.38
+contact_ao = 0.34
+cloud_shadow = 0.38
+water_shimmer = 0.58
+
+[[sources]]
+name = "IOKA BONFIRE"
+type = "point"
+color = [1.00, 0.62, 0.22]
+core_color = [1.00, 0.88, 0.52]
+radius = 52.0
+inner_radius = 8.0
+intensity = 0.56
+falloff = 1.65
+flicker_amt = 0.42
+core_intensity = 0.18
+
+[[sources]]
+name = "TYRANO LAVA"
+type = "point"
+color = [1.00, 0.32, 0.08]
+core_color = [1.00, 0.76, 0.32]
+radius = 72.0
+inner_radius = 12.0
+intensity = 0.92
+falloff = 1.55
+flicker_amt = 0.52
+core_intensity = 0.30
+
+[[sources]]
+name = "SUN KEEP"
+type = "point"
+color = [1.00, 0.90, 0.48]
+core_color = [1.00, 0.98, 0.80]
+radius = 44.0
+inner_radius = 6.0
+intensity = 0.52
+falloff = 1.70
+flicker_amt = 0.25
+core_intensity = 0.18
+
+[[lights]]
+source = "IOKA BONFIRE"
+x = 520.0
+y = 504.0
+casts_shadows = false
+
+[[lights]]
+source = "TYRANO LAVA"
+x = 856.0
+y = 568.0
+casts_shadows = false
+phase = 1.20
+
+[[lights]]
+source = "SUN KEEP"
+x = 1304.0
+y = 152.0
+casts_shadows = false
+phase = 2.50
+
+[[prop_shadows]]
+x = 856.0
+y = 578.0
+rx = 22.0
+ry = 9.0
+height = 32.0
+opacity_scale = 0.80
+
+[[prop_shadows]]
+x = 520.0
+y = 272.0
+rx = 16.0
+ry = 7.0
+height = 24.0
+opacity_scale = 0.68

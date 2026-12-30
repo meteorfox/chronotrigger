@@ -1,0 +1,73 @@
+# Chrono Trigger Lighting Scene - Place 0x1F4 (12,000 B.C. Dark Ages)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "12,000 B.C. Dark Ages"
+preset = "zeal_sky"
+
+[scene]
+ambient = [0.52, 0.62, 0.80]
+dir_color = [0.80, 0.90, 1.00]
+dir_intensity = 0.24
+dir_angle = 255.0
+dir_shadow_scale = 0.72
+warmth_lift = 0.10
+shadow_style = "sprite"
+shadow_opacity = 0.44
+shadow_length = 0.70
+shadow_softness = 0.60
+rim_strength = 0.48
+body_shade = 0.42
+contact_ao = 0.34
+cloud_shadow = 0.18
+water_shimmer = 0.20
+
+[[sources]]
+name = "SKYWAY BEACON"
+type = "point"
+color = [0.36, 0.78, 1.00]
+core_color = [0.82, 0.96, 1.00]
+radius = 56.0
+inner_radius = 10.0
+intensity = 0.92
+falloff = 1.55
+flicker_amt = 0.28
+core_intensity = 0.32
+
+[[sources]]
+name = "HEARTH GLOW"
+type = "point"
+color = [1.00, 0.66, 0.28]
+core_color = [1.00, 0.90, 0.58]
+radius = 48.0
+inner_radius = 8.0
+intensity = 0.68
+falloff = 1.65
+flicker_amt = 0.30
+core_intensity = 0.18
+
+[[lights]]
+source = "SKYWAY BEACON"
+x = 872.0
+y = 696.0
+casts_shadows = false
+
+[[lights]]
+source = "SKYWAY BEACON"
+x = 1144.0
+y = 456.0
+casts_shadows = false
+phase = 1.30
+
+[[lights]]
+source = "SKYWAY BEACON"
+x = 1000.0
+y = 200.0
+casts_shadows = false
+phase = 2.60
+
+[[lights]]
+source = "HEARTH GLOW"
+x = 420.0
+y = 424.0
+casts_shadows = false
+phase = 0.70

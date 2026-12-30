@@ -1,0 +1,77 @@
+# Chrono Trigger Lighting Scene - Place 0x1F6 (12,000 B.C. After the Fall)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "12,000 B.C. After the Fall"
+preset = "night_forest"
+
+[scene]
+ambient = [0.42, 0.48, 0.64]
+dir_color = [0.76, 0.82, 0.96]
+dir_intensity = 0.20
+dir_angle = 260.0
+dir_shadow_scale = 0.72
+warmth_lift = 0.12
+shadow_style = "sprite"
+shadow_opacity = 0.48
+shadow_length = 0.72
+shadow_softness = 0.62
+rim_strength = 0.48
+body_shade = 0.45
+contact_ao = 0.36
+cloud_shadow = 0.28
+water_shimmer = 0.12
+
+[[states]]
+id = "black_omen"
+label = "Black Omen"
+transition = 1.20
+when_flag = { addr = 0x1F7, mask = 0x02 }
+ambient = [0.36, 0.40, 0.58]
+cloud_shadow = 0.38
+
+[[sources]]
+name = "VILLAGE FIRE"
+type = "point"
+color = [1.00, 0.62, 0.22]
+core_color = [1.00, 0.88, 0.54]
+radius = 52.0
+inner_radius = 8.0
+intensity = 0.76
+falloff = 1.65
+flicker_amt = 0.38
+core_intensity = 0.22
+
+[[sources]]
+name = "OMEN AURA"
+type = "point"
+color = [0.62, 0.22, 0.96]
+core_color = [0.86, 0.56, 1.00]
+radius = 86.0
+inner_radius = 16.0
+intensity = 0.96
+falloff = 1.55
+flicker_amt = 0.35
+core_intensity = 0.30
+
+[[lights]]
+source = "VILLAGE FIRE"
+x = 1144.0
+y = 396.0
+casts_shadows = false
+
+[[lights]]
+source = "OMEN AURA"
+x = 656.0
+y = 444.0
+casts_shadows = false
+phase = 0.50
+only_when = "black_omen"
+
+[[prop_shadows]]
+x = 656.0
+y = 480.0
+rx = 22.0
+ry = 10.0
+height = 34.0
+opacity_scale = 0.84
+only_when = "black_omen"

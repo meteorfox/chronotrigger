@@ -1,0 +1,541 @@
+# Reusable era-grouped light presets for the [F9] Lighting Editor (LIGHT tab).
+# Pick an era pack, browse with < >, click [+] (or the name) to drop a new light on the map,
+# or click [=] to apply the preset's settings to the currently selected light.
+# Add your own `[light.<id>]` blocks below; edits hot-reload live in-game!
+# Valid eras: "common", "1000ad", "600ad", "2300ad", "65mbc", "12000bc", "eot"
+
+# ---- COMMON (reusable in any era) ----
+
+[light.warm_torch]
+era = "common"
+name = "WARM TORCH"
+type = "point"
+color = [1.00, 0.56, 0.16]
+core_color = [1.00, 0.88, 0.48]
+radius = 72.0
+inner_radius = 6.0
+intensity = 1.45
+falloff = 1.85
+flicker_amt = 0.85
+core_intensity = 0.35
+casts_shadows = true
+jitter = true
+
+[light.day_window]
+era = "common"
+name = "DAY WINDOW"
+type = "area"
+color = [1.00, 0.93, 0.76]
+core_color = [1.00, 0.98, 0.88]
+radius = 155.0
+inner_radius = 10.0
+intensity = 0.96
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 52.0
+width = 32.0
+casts_shadows = true
+
+[light.curtain_slit]
+era = "common"
+name = "CURTAIN SLIT"
+type = "area"
+color = [1.00, 0.88, 0.66]
+core_color = [1.00, 0.96, 0.82]
+radius = 115.0
+inner_radius = 6.0
+intensity = 0.58
+falloff = 1.60
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 90.0
+cone = 16.0
+width = 6.0
+casts_shadows = true
+
+[light.moon_window]
+era = "common"
+name = "MOON WINDOW"
+type = "area"
+color = [0.58, 0.74, 1.00]
+core_color = [0.84, 0.92, 1.00]
+radius = 140.0
+inner_radius = 8.0
+intensity = 0.82
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.05
+angle = 90.0
+cone = 46.0
+width = 30.0
+casts_shadows = true
+
+[light.wall_sconce]
+era = "common"
+name = "WALL SCONCE"
+type = "spot"
+color = [1.00, 0.76, 0.42]
+core_color = [1.00, 0.94, 0.72]
+radius = 88.0
+inner_radius = 6.0
+intensity = 1.25
+falloff = 1.75
+flicker_amt = 0.25
+core_intensity = 0.18
+angle = 90.0
+cone = 52.0
+casts_shadows = true
+
+[light.cozy_hearth]
+era = "common"
+name = "COZY HEARTH"
+type = "point"
+color = [1.00, 0.48, 0.14]
+core_color = [1.00, 0.86, 0.44]
+radius = 96.0
+inner_radius = 10.0
+intensity = 1.55
+falloff = 1.70
+flicker_amt = 0.75
+core_intensity = 0.42
+casts_shadows = true
+jitter = true
+
+# ---- 1000 A.D. (Present / Guardia) ----
+
+[light.cottage_window]
+era = "1000ad"
+name = "COTTAGE WIN"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 148.0
+inner_radius = 8.0
+intensity = 1.05
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 62.0
+width = 22.0
+casts_shadows = true
+
+[light.fair_lantern]
+era = "1000ad"
+name = "FAIR LANTERN"
+type = "point"
+color = [1.00, 0.80, 0.38]
+core_color = [1.00, 0.96, 0.74]
+radius = 68.0
+inner_radius = 8.0
+intensity = 1.15
+falloff = 1.75
+flicker_amt = 0.18
+core_intensity = 0.24
+casts_shadows = false
+
+[light.truce_lamp]
+era = "1000ad"
+name = "TRUCE LAMP"
+type = "point"
+color = [1.00, 0.82, 0.50]
+core_color = [1.00, 0.96, 0.82]
+radius = 84.0
+inner_radius = 6.0
+intensity = 1.10
+falloff = 1.80
+flicker_amt = 0.08
+core_intensity = 0.16
+casts_shadows = true
+
+[light.castle_torch]
+era = "1000ad"
+name = "CASTLE TORCH"
+type = "point"
+color = [1.00, 0.62, 0.22]
+core_color = [1.00, 0.90, 0.54]
+radius = 78.0
+inner_radius = 6.0
+intensity = 1.35
+falloff = 1.85
+flicker_amt = 0.68
+core_intensity = 0.28
+casts_shadows = true
+jitter = true
+
+[light.hall_skylight]
+era = "1000ad"
+name = "HALL SKYLIGHT"
+type = "spot"
+color = [1.00, 0.95, 0.82]
+core_color = [1.00, 0.99, 0.92]
+radius = 150.0
+inner_radius = 14.0
+intensity = 1.00
+falloff = 1.65
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 90.0
+cone = 42.0
+casts_shadows = true
+
+# ---- 600 A.D. (Middle Ages / Magus's Castle) ----
+
+[light.forest_campfire]
+era = "600ad"
+name = "CAMPFIRE"
+type = "point"
+color = [1.00, 0.27, 0.04]
+core_color = [1.00, 0.50, 0.12]
+radius = 136.0
+inner_radius = 14.0
+intensity = 1.88
+falloff = 2.15
+flicker_amt = 0.96
+core_intensity = 0.68
+casts_shadows = true
+jitter = true
+
+[light.medieval_torch]
+era = "600ad"
+name = "MEDIEVAL TORCH"
+type = "point"
+color = [1.00, 0.50, 0.14]
+core_color = [1.00, 0.82, 0.40]
+radius = 68.0
+inner_radius = 5.0
+intensity = 1.48
+falloff = 1.95
+flicker_amt = 0.95
+core_intensity = 0.34
+casts_shadows = true
+jitter = true
+
+[light.magus_blue_flame]
+era = "600ad"
+name = "BLUE FLAME"
+type = "point"
+color = [0.09, 0.46, 1.00]
+core_color = [0.62, 0.92, 1.00]
+radius = 56.0
+inner_radius = 6.0
+intensity = 1.15
+falloff = 1.70
+flicker_amt = 0.82
+core_intensity = 0.28
+floor_up = true
+casts_shadows = true
+
+[light.candelabra]
+era = "600ad"
+name = "CANDELABRA"
+type = "point"
+color = [1.00, 0.44, 0.10]
+core_color = [1.00, 0.88, 0.55]
+radius = 60.0
+inner_radius = 4.0
+intensity = 1.18
+falloff = 1.90
+flicker_amt = 0.85
+core_intensity = 0.14
+casts_shadows = false
+
+[light.spire_window]
+era = "600ad"
+name = "SPIRE WINDOW"
+type = "area"
+color = [0.56, 0.64, 1.00]
+core_color = [0.84, 0.88, 1.00]
+radius = 128.0
+inner_radius = 8.0
+intensity = 0.92
+falloff = 1.75
+flicker_amt = 0.15
+core_intensity = 0.08
+angle = 90.0
+cone = 44.0
+width = 24.0
+casts_shadows = true
+
+[light.dark_sigil]
+era = "600ad"
+name = "DARK SIGIL"
+type = "point"
+color = [1.00, 0.14, 0.48]
+core_color = [1.00, 0.72, 0.86]
+radius = 56.0
+inner_radius = 12.0
+intensity = 1.55
+falloff = 1.48
+flicker_amt = 0.42
+core_intensity = 0.00
+floor_up = true
+sigil_glow = true
+casts_shadows = false
+
+# ---- 2300 A.D. (Ruined Future / Domes & Factory) ----
+
+[light.dome_reactor]
+era = "2300ad"
+name = "DOME REACTOR"
+type = "point"
+color = [0.24, 0.84, 0.94]
+core_color = [0.76, 0.98, 1.00]
+radius = 84.0
+inner_radius = 10.0
+intensity = 1.18
+falloff = 1.65
+flicker_amt = 0.16
+core_intensity = 0.28
+casts_shadows = true
+
+[light.fluorescent]
+era = "2300ad"
+name = "FLUORESCENT"
+type = "area"
+color = [0.76, 0.96, 0.86]
+core_color = [0.92, 1.00, 0.96]
+radius = 124.0
+inner_radius = 8.0
+intensity = 0.88
+falloff = 1.80
+flicker_amt = 0.28
+core_intensity = 0.10
+angle = 90.0
+cone = 58.0
+width = 36.0
+casts_shadows = true
+
+[light.furnace_vent]
+era = "2300ad"
+name = "FURNACE VENT"
+type = "point"
+color = [1.00, 0.42, 0.10]
+core_color = [1.00, 0.80, 0.40]
+radius = 82.0
+inner_radius = 10.0
+intensity = 1.38
+falloff = 1.60
+flicker_amt = 0.48
+core_intensity = 0.32
+floor_up = true
+casts_shadows = true
+
+[light.alarm_beacon]
+era = "2300ad"
+name = "ALARM BEACON"
+type = "point"
+color = [1.00, 0.16, 0.12]
+core_color = [1.00, 0.64, 0.56]
+radius = 74.0
+inner_radius = 6.0
+intensity = 1.30
+falloff = 1.65
+flicker_amt = 1.15
+core_intensity = 0.35
+casts_shadows = false
+
+[light.broken_skylight]
+era = "2300ad"
+name = "SKYLIGHT"
+type = "area"
+color = [0.80, 0.84, 0.76]
+core_color = [0.94, 0.96, 0.90]
+radius = 145.0
+inner_radius = 10.0
+intensity = 0.76
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.04
+angle = 90.0
+cone = 48.0
+width = 34.0
+casts_shadows = true
+
+# ---- 65,000,000 B.C. (Prehistory) ----
+
+[light.cave_bonfire]
+era = "65mbc"
+name = "CAVE BONFIRE"
+type = "point"
+color = [1.00, 0.52, 0.14]
+core_color = [1.00, 0.88, 0.44]
+radius = 112.0
+inner_radius = 12.0
+intensity = 1.65
+falloff = 1.65
+flicker_amt = 1.05
+core_intensity = 0.52
+casts_shadows = true
+jitter = true
+
+[light.lava_pool]
+era = "65mbc"
+name = "LAVA POOL"
+type = "point"
+color = [1.00, 0.30, 0.06]
+core_color = [1.00, 0.74, 0.28]
+radius = 96.0
+inner_radius = 16.0
+intensity = 1.35
+falloff = 1.50
+flicker_amt = 0.58
+core_intensity = 0.38
+floor_up = true
+casts_shadows = false
+
+[light.canopy_shaft]
+era = "65mbc"
+name = "CANOPY SHAFT"
+type = "area"
+color = [0.96, 0.94, 0.62]
+core_color = [1.00, 0.98, 0.80]
+radius = 148.0
+inner_radius = 10.0
+intensity = 0.90
+falloff = 1.70
+flicker_amt = 0.08
+core_intensity = 0.06
+angle = 105.0
+cone = 40.0
+width = 28.0
+casts_shadows = true
+
+[light.reptite_torch]
+era = "65mbc"
+name = "REPTITE TORCH"
+type = "point"
+color = [1.00, 0.42, 0.12]
+core_color = [1.00, 0.82, 0.38]
+radius = 74.0
+inner_radius = 6.0
+intensity = 1.42
+falloff = 1.85
+flicker_amt = 0.90
+core_intensity = 0.36
+casts_shadows = true
+jitter = true
+
+# ---- 12,000 B.C. (Kingdom of Zeal / Dark Ages / Black Omen) ----
+
+[light.zeal_crystal]
+era = "12000bc"
+name = "ZEAL CRYSTAL"
+type = "point"
+color = [0.42, 0.86, 1.00]
+core_color = [0.88, 0.98, 1.00]
+radius = 86.0
+inner_radius = 10.0
+intensity = 1.22
+falloff = 1.60
+flicker_amt = 0.22
+core_intensity = 0.34
+casts_shadows = true
+
+[light.palace_sunbeam]
+era = "12000bc"
+name = "PALACE BEAM"
+type = "area"
+color = [1.00, 0.96, 0.84]
+core_color = [1.00, 0.99, 0.94]
+radius = 165.0
+inner_radius = 12.0
+intensity = 0.98
+falloff = 1.70
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 90.0
+cone = 48.0
+width = 36.0
+casts_shadows = true
+
+[light.skyway_portal]
+era = "12000bc"
+name = "SKYWAY PORTAL"
+type = "point"
+color = [0.30, 0.78, 1.00]
+core_color = [0.84, 0.96, 1.00]
+radius = 74.0
+inner_radius = 12.0
+intensity = 1.32
+falloff = 1.55
+flicker_amt = 0.34
+core_intensity = 0.40
+floor_up = true
+casts_shadows = false
+
+[light.ice_hearth]
+era = "12000bc"
+name = "ICE HEARTH"
+type = "point"
+color = [1.00, 0.62, 0.24]
+core_color = [1.00, 0.90, 0.56]
+radius = 86.0
+inner_radius = 8.0
+intensity = 1.48
+falloff = 1.70
+flicker_amt = 0.65
+core_intensity = 0.38
+casts_shadows = true
+jitter = true
+
+[light.omen_core]
+era = "12000bc"
+name = "OMEN CORE"
+type = "point"
+color = [0.64, 0.20, 0.98]
+core_color = [0.88, 0.58, 1.00]
+radius = 96.0
+inner_radius = 14.0
+intensity = 1.36
+falloff = 1.55
+flicker_amt = 0.38
+core_intensity = 0.36
+casts_shadows = true
+
+# ---- END OF TIME ----
+
+[light.eot_lamp]
+era = "eot"
+name = "EOT LAMP"
+type = "point"
+color = [1.00, 0.82, 0.44]
+core_color = [1.00, 0.96, 0.78]
+radius = 104.0
+inner_radius = 8.0
+intensity = 1.42
+falloff = 1.75
+flicker_amt = 0.14
+core_intensity = 0.30
+casts_shadows = true
+
+[light.time_gate]
+era = "eot"
+name = "TIME GATE"
+type = "point"
+color = [0.28, 0.76, 1.00]
+core_color = [0.80, 0.96, 1.00]
+radius = 80.0
+inner_radius = 12.0
+intensity = 1.35
+falloff = 1.55
+flicker_amt = 0.42
+core_intensity = 0.36
+floor_up = true
+casts_shadows = false
+
+[light.spekkio_glow]
+era = "eot"
+name = "SPEKKIO GLOW"
+type = "point"
+color = [0.52, 0.42, 1.00]
+core_color = [0.84, 0.80, 1.00]
+radius = 110.0
+inner_radius = 14.0
+intensity = 1.15
+falloff = 1.65
+flicker_amt = 0.20
+core_intensity = 0.22
+casts_shadows = false

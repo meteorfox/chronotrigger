@@ -1,0 +1,151 @@
+# Scene lighting configuration for Magus's Inner Sanctum (Place 0x0AC).
+# Drag-and-drop into lighting/scenes/ to share; click [RELOAD] in-game to preview live.
+
+[scene]
+name = "Magus's Inner Sanctum"
+preset = "magus_castle"
+shadow_layers = "all"
+ambient = [0.16, 0.18, 0.32]
+dir_color = [0.55, 0.65, 1.00]
+dir_intensity = 0.00
+dir_angle = 270.0
+dir_shadow_scale = 1.00
+warmth_lift = 0.18
+shadow_style = "sprite"
+shadow_opacity = 0.75
+shadow_length = 1.00
+shadow_softness = 0.40
+rim_strength = 0.85
+body_shade = 0.65
+contact_ao = 0.50
+
+[[sources]]
+name = "BLUE FLAMES"
+color = [0.09, 0.36, 1.00]
+core_color = [0.48, 0.74, 1.00]
+radius = 44.7
+inner_radius = 2.4
+intensity = 0.95
+falloff = 2.68
+flicker_amt = 0.71
+core_intensity = 1.22
+floor_up = true
+
+[[sources]]
+name = "STATUE FIRE"
+color = [1.00, 0.35, 0.06]
+core_color = [1.00, 0.80, 0.34]
+radius = 96.0
+inner_radius = 12.0
+intensity = 1.85
+falloff = 1.48
+flicker_amt = 0.96
+core_intensity = 0.82
+
+[[sources]]
+name = "CANDELABRAS"
+color = [1.00, 0.44, 0.10]
+core_color = [1.00, 0.88, 0.55]
+radius = 56.0
+inner_radius = 4.0
+intensity = 1.12
+falloff = 1.95
+flicker_amt = 0.85
+core_intensity = 0.08
+
+[[sources]]
+name = "SIGIL GLOW"
+color = [1.00, 0.12, 0.44]
+core_color = [1.00, 0.70, 0.84]
+radius = 54.0
+inner_radius = 12.0
+intensity = 1.65
+falloff = 1.45
+flicker_amt = 0.45
+core_intensity = 0.00
+floor_up = true
+sigil_glow = true
+
+# Back demon statue hand fireballs (fade in smoothly as camera approaches the altar)
+[[lights]]
+source = "STATUE FIRE"
+x = 87.5
+y = 87.2
+casts_shadows = true
+fade_scroll_y = [124.0, 100.0]
+
+[[lights]]
+source = "STATUE FIRE"
+x = 151.5
+y = 87.2
+casts_shadows = true
+phase = 1.90
+fade_scroll_y = [124.0, 100.0]
+
+# Three ornate altar candelabras below the demon statue
+[[lights]]
+source = "CANDELABRAS"
+x = 87.5
+y = 121.8
+casts_shadows = false
+radius_scale = 0.95
+intensity_scale = 0.92
+phase = 3.10
+fade_scroll_y = [124.0, 100.0]
+
+[[lights]]
+source = "CANDELABRAS"
+x = 119.5
+y = 109.1
+casts_shadows = false
+radius_scale = 1.12
+intensity_scale = 1.08
+phase = 4.40
+fade_scroll_y = [124.0, 100.0]
+
+[[lights]]
+source = "CANDELABRAS"
+x = 151.5
+y = 121.8
+casts_shadows = false
+radius_scale = 0.95
+intensity_scale = 0.92
+phase = 5.60
+fade_scroll_y = [124.0, 100.0]
+
+# Pulsing crimson-magenta summoning sigil underneath Magus
+[[lights]]
+source = "SIGIL GLOW"
+x = 120.0
+y = 200.5
+casts_shadows = false
+phase = 0.70
+fade_scroll_y = [215.0, 175.0]
+
+# Dynamically illuminate every ignited blue corridor & summoning-circle flame tile on Layer 2
+[[tile_lights]]
+source = "BLUE FLAMES"
+layer = 2
+tile = 0x165
+offset = [8.0, 8.0]
+scale = 1.00
+min_row = 2
+casts_shadows = true
+
+[[tile_lights]]
+source = "BLUE FLAMES"
+layer = 2
+tile = 0x175
+offset = [8.0, 14.0]
+scale = 0.92
+min_row = 2
+casts_shadows = true
+
+[[tile_lights]]
+source = "BLUE FLAMES"
+layer = 2
+tile = 0x166
+offset = [16.0, 16.0]
+scale = 0.92
+min_row = 2
+casts_shadows = true

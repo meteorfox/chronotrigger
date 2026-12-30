@@ -1,0 +1,106 @@
+# Chrono Trigger Lighting Scene - Place 0x1F5 (12,000 B.C. Kingdom of Zeal)
+# Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+name = "12,000 B.C. Kingdom of Zeal"
+preset = "zeal_sky"
+shadow_layers = "bg2"
+
+[scene]
+ambient = [0.74, 0.82, 0.96]
+dir_color = [1.00, 0.97, 0.88]
+dir_intensity = 0.36
+dir_angle = 230.0
+dir_shadow_scale = 0.62
+warmth_lift = 0.14
+shadow_style = "sprite"
+shadow_opacity = 0.36
+shadow_length = 0.68
+shadow_softness = 0.50
+rim_strength = 0.52
+body_shade = 0.38
+contact_ao = 0.28
+
+[[sources]]
+name = "ZEAL RADIANCE"
+type = "point"
+color = [0.48, 0.86, 1.00]
+core_color = [1.00, 0.96, 0.82]
+radius = 74.0
+inner_radius = 14.0
+intensity = 0.72
+falloff = 1.55
+flicker_amt = 0.20
+core_intensity = 0.26
+
+[[sources]]
+name = "MAGIC CITY"
+type = "point"
+color = [0.44, 0.82, 1.00]
+core_color = [0.86, 0.96, 1.00]
+radius = 52.0
+inner_radius = 10.0
+intensity = 0.48
+falloff = 1.65
+flicker_amt = 0.14
+core_intensity = 0.16
+
+[[sources]]
+name = "SKYWAY PAD"
+type = "point"
+color = [0.36, 0.84, 1.00]
+core_color = [0.86, 0.98, 1.00]
+radius = 36.0
+inner_radius = 6.0
+intensity = 0.64
+falloff = 1.70
+flicker_amt = 0.26
+core_intensity = 0.22
+
+[[lights]]
+source = "ZEAL RADIANCE"
+x = 808.0
+y = 408.0
+casts_shadows = false
+
+[[lights]]
+source = "MAGIC CITY"
+x = 928.0
+y = 664.0
+casts_shadows = false
+phase = 1.00
+
+[[lights]]
+source = "MAGIC CITY"
+x = 648.0
+y = 512.0
+casts_shadows = false
+phase = 2.00
+
+[[lights]]
+source = "SKYWAY PAD"
+x = 936.0
+y = 600.0
+casts_shadows = false
+phase = 0.50
+
+[[lights]]
+source = "SKYWAY PAD"
+x = 840.0
+y = 536.0
+casts_shadows = false
+phase = 1.50
+
+[[lights]]
+source = "SKYWAY PAD"
+x = 888.0
+y = 648.0
+casts_shadows = false
+phase = 2.50
+
+[[prop_shadows]]
+x = 808.0
+y = 418.0
+rx = 20.0
+ry = 8.0
+height = 28.0
+opacity_scale = 0.65

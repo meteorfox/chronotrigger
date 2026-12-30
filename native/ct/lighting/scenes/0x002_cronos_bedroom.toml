@@ -1,0 +1,75 @@
+# Scene lighting configuration for Crono's House 2F - Bedroom (Place 0x002).
+# Demonstrates [[states]]: base state is the dim sleepy room with only CURTAIN SLIT active.
+# When Mom opens the curtains (Layer 2 tile 0x04B appears), the room smoothly crossfades over 0.35s
+# to brighter daylight bounce ambient and swaps CURTAIN SLIT out for BEDROOM WINDOW.
+
+[scene]
+name = "Crono's Bedroom"
+preset = "candle_interior"
+indoor = true
+shadow_layers = "all"
+ambient = [0.25, 0.25, 0.34]
+dir_color = [1.00, 0.93, 0.74]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.05
+shadow_style = "sprite"
+shadow_opacity = 0.65
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.46
+body_shade = 0.56
+contact_ao = 0.45
+
+[[states]]
+id = "curtains_open"
+label = "Curtains Open"
+transition = 0.35
+when_tile = { layer = 2, tile = 0x04B, min_row = 2 }
+ambient = [0.40, 0.38, 0.44]
+warmth_lift = 0.12
+
+[[sources]]
+name = "BEDROOM WINDOW"
+type = "area"
+color = [1.00, 0.93, 0.76]
+core_color = [1.00, 0.98, 0.88]
+radius = 165.0
+inner_radius = 10.0
+intensity = 0.96
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 48.0
+width = 36.0
+
+[[sources]]
+name = "CURTAIN SLIT"
+type = "area"
+color = [1.00, 0.88, 0.66]
+core_color = [1.00, 0.96, 0.82]
+radius = 115.0
+inner_radius = 6.0
+intensity = 0.56
+falloff = 1.60
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 90.0
+cone = 16.0
+width = 6.0
+
+[[lights]]
+source = "BEDROOM WINDOW"
+x = 392.0
+y = 44.0
+casts_shadows = true
+only_when = "curtains_open"
+
+[[lights]]
+source = "CURTAIN SLIT"
+x = 392.0
+y = 62.0
+casts_shadows = true
+only_when = "!curtains_open"

@@ -1,0 +1,11 @@
+# Global lighting settings & master multipliers for Chrono Trigger.
+# Edit live in-game via the GLOBAL tab ([F9] or launch with --light-editor).
+# Delete this file or click [RESET] in-game to restore built-in factory defaults.
+
+[global]
+shadow_style = "sprite"        # "sprite" (silhouette) or "oval" (soft oval)
+shadow_strength = 1.00         # 0.00 .. 2.00 master shadow darkness multiplier
+rim_scale = 1.00               # 0.00 .. 2.00 master rim highlight multiplier
+light_scale = 1.00             # 0.00 .. 2.00 master point-light brightness multiplier
+ambient_lift = 0.00            # -0.25 .. 0.50 global shadow floor lift
+default_preset = "daylight"    # fallback mood preset for unauthored maps

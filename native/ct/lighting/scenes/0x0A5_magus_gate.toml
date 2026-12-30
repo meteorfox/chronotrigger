@@ -1,0 +1,96 @@
+# Scene lighting configuration for Magus's Castle Gate (Place 0x0A5).
+# Drag-and-drop into lighting/scenes/ to share; click [RELOAD] in-game to preview live.
+
+[scene]
+name = "Magus's Castle Gate"
+preset = "magus_castle"
+shadow_layers = "all"
+ambient = [0.22, 0.24, 0.38]
+dir_color = [1.00, 0.92, 0.72]
+dir_intensity = 0.52
+dir_angle = 270.0
+dir_shadow_scale = 1.35
+warmth_lift = 0.22
+shadow_style = "sprite"
+shadow_opacity = 0.70
+shadow_length = 1.00
+shadow_softness = 0.45
+rim_strength = 0.65
+body_shade = 0.55
+contact_ao = 0.50
+
+[[sources]]
+name = "SPIRE WINDOW"
+color = [1.00, 0.62, 0.20]
+core_color = [1.00, 0.85, 0.50]
+radius = 64.0
+inner_radius = 6.0
+intensity = 1.45
+falloff = 2.00
+flicker_amt = 0.60
+core_intensity = 0.00
+
+[[sources]]
+name = "WALL TORCHES"
+color = [1.00, 0.52, 0.16]
+core_color = [1.00, 0.80, 0.40]
+radius = 48.0
+inner_radius = 4.0
+intensity = 1.35
+falloff = 2.10
+flicker_amt = 1.00
+core_intensity = 0.00
+
+[[lights]]
+source = "SPIRE WINDOW"
+x = 128.0
+y = 246.0
+casts_shadows = false
+
+[[lights]]
+source = "WALL TORCHES"
+x = 39.0
+y = 369.0
+casts_shadows = false
+radius_scale = 1.10
+phase = 1.10
+
+[[lights]]
+source = "WALL TORCHES"
+x = 217.0
+y = 369.0
+casts_shadows = false
+radius_scale = 1.10
+phase = 2.30
+
+[[lights]]
+source = "WALL TORCHES"
+x = 101.0
+y = 349.0
+casts_shadows = false
+radius_scale = 0.85
+phase = 3.20
+
+[[lights]]
+source = "WALL TORCHES"
+x = 155.0
+y = 349.0
+casts_shadows = false
+radius_scale = 0.85
+phase = 4.10
+
+[[lights]]
+source = "WALL TORCHES"
+x = 76.0
+y = 434.0
+casts_shadows = false
+radius_scale = 0.95
+phase = 5.00
+
+[[lights]]
+source = "WALL TORCHES"
+x = 180.0
+y = 434.0
+casts_shadows = false
+radius_scale = 0.95
+phase = 5.80
