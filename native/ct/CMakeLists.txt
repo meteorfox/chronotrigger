@@ -229,3 +229,8 @@ elseif(NSHVC_RENDER MATCHES "^(vulkan|d3d11|d3d12)$")
     COMPILE_DEFINITIONS "MODEL_DIR=\"${movie_models}/\";MOVIE_PROGRAM=\"${movie_program}\""
     OBJECT_DEPENDS "${movie_weights};${movie_program};${movie_dxil}")
 endif()
+
+option(CT_BATTLE_SANDBOX "build standalone battle sandbox dev binary (ct_sandbox)" OFF)
+if(CT_BATTLE_SANDBOX)
+  include(sandbox/CMakeLists.txt)
+endif()
