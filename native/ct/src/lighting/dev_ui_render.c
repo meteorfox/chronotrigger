@@ -112,22 +112,30 @@ static void render_header_and_tabs(DevCanvas *c, const UiPalette *p, int esi, in
     dev_canvas_fill(c, PANEL_W - 34, 5, 11, 11, dir_sw); dev_canvas_stroke(c, PANEL_W - 34, 5, 11, 11, p->border);
     dev_canvas_fill(c, PANEL_W - 19, 5, 11, 11, lit_sw); dev_canvas_stroke(c, PANEL_W - 19, 5, 11, 11, p->border);
 
-    /* Top quick toggles: Lighting Mode, Shadow Shape (OVAL vs SPRITE), and Debug Guides [F10] */
+    /* Top quick toggles: Lighting Mode, 2D Particles [F7], Shadow Shape, and Debug Guides [F10] */
     LightingMode m = settings_lighting();
-    const char *mname = m == LIGHTING_SMOOTH ? "MODE:SMOOTH" :
-                        m == LIGHTING_PIXEL  ? "MODE:PIXEL"  : "MODE:OFF";
+    const char *mname = m == LIGHTING_SMOOTH ? "L:SMOOTH" :
+                        m == LIGHTING_PIXEL  ? "L:PIXEL"  : "L:OFF";
     dev_canvas_fill(c, BAR_MODE_X, BAR_Y, BAR_MODE_W, BAR_H,
                     dev_ui.hover_ctrl == HOVER_MODE ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, BAR_MODE_X, BAR_Y, BAR_MODE_W, BAR_H, p->border);
     dev_canvas_text_centered(c, BAR_MODE_X, BAR_Y + 5, BAR_MODE_W, mname, m == LIGHTING_OFF ? p->txt_dim : p->track_hot);
 
-    const char *sname = shown_shadow == NSHVC_SHADOW_SPRITE ? "SHAD:SPRITE" : "SHAD:OVAL";
+    bool part_on = settings_particles();
+    const char *pname = part_on ? "PART:ON" : "PART:OFF";
+    dev_canvas_fill(c, BAR_PART_X, BAR_Y, BAR_PART_W, BAR_H,
+                    part_on ? p->tab_active : (dev_ui.hover_ctrl == HOVER_PARTICLES && m != LIGHTING_OFF ? p->btn_hot : p->btn_bg));
+    dev_canvas_stroke(c, BAR_PART_X, BAR_Y, BAR_PART_W, BAR_H, part_on ? p->tab_border : p->border);
+    dev_canvas_text_centered(c, BAR_PART_X, BAR_Y + 5, BAR_PART_W, pname,
+                             m == LIGHTING_OFF ? p->txt_dim : part_on ? p->track_green : p->txt_dim);
+
+    const char *sname = shown_shadow == NSHVC_SHADOW_SPRITE ? "SH:SPR" : "SH:OVAL";
     dev_canvas_fill(c, BAR_SHAD_X, BAR_Y, BAR_SHAD_W, BAR_H,
                     dev_ui.hover_ctrl == HOVER_SHAD_STYLE ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, BAR_SHAD_X, BAR_Y, BAR_SHAD_W, BAR_H, p->border);
     dev_canvas_text_centered(c, BAR_SHAD_X, BAR_Y + 5, BAR_SHAD_W, sname, p->track_cyan);
 
-    const char *gname = dev_ui.guides_on ? "GUIDES:ON" : "GUIDES:OFF";
+    const char *gname = dev_ui.guides_on ? "GD:ON" : "GD:OFF";
     dev_canvas_fill(c, BAR_GUIDE_X, BAR_Y, BAR_GUIDE_W, BAR_H,
                     dev_ui.guides_on ? p->tab_active : (dev_ui.hover_ctrl == HOVER_GUIDES ? p->btn_hot : p->btn_bg));
     dev_canvas_stroke(c, BAR_GUIDE_X, BAR_Y, BAR_GUIDE_W, BAR_H, dev_ui.guides_on ? p->tab_border : p->border);
@@ -454,6 +462,11 @@ static void render_footer(DevCanvas *c, const UiPalette *p, int esi, int src)
     dev_canvas_fill(c, PAD_X, HINT_Y - 4, PANEL_W - 2 * PAD_X, 1, p->border);
     if (dev_ui.flash_timer > 0 && dev_ui.flash_kind == FLASH_STATUS && dev_ui.flash_msg[0] != '\0') {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, dev_ui.flash_msg, p->track_green);
+    } else if (dev_ui.hover_ctrl == HOVER_PARTICLES) {
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X,
+                                 settings_lighting() == LIGHTING_OFF ? "PARTICLES REQUIRE LIGHTING ON"
+                                                                     : "TOGGLE 2D PARTICLES [F7]",
+                                 settings_lighting() == LIGHTING_OFF ? p->txt_dim : p->track_green);
     } else if (dev_ui.hover_ctrl == HOVER_LIGHT_COPY) {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "COPY LIGHT (WORKS ACROSS SCENES)", p->track_cyan);
     } else if (dev_ui.hover_ctrl == HOVER_LIGHT_PASTE_NEW) {
@@ -513,7 +526,7 @@ static void render_footer(DevCanvas *c, const UiPalette *p, int esi, int src)
         hbuf[41] = '\0';
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, hbuf, esi >= 0 ? p->track_hot : p->track_cyan);
     } else {
-        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "F8:TOGGLE | F9:UI | F10:GUIDES", p->txt_dim);
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "F7:PART | F8:LGT | F9:UI | F10:GD", p->txt_dim);
     }
 
     int foot_w = (PANEL_W - 2 * PAD_X - 8) / 3;

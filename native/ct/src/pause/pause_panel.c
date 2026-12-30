@@ -54,6 +54,7 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
     [ITEM_FILTER] = { { "Filter", "フィルター" }, { "Filter", "フィルター" } },
     [ITEM_LIGHTING] = { { "Lighting", "ライト" }, { "2D Lighting", "2Dライト" } },
+    [ITEM_PARTICLES] = { { "Particles", "パーティクル" }, { "2D Particles", "2Dパーティクル" } },
     [ITEM_DEV_OPTIONS] = { { "Dev Tools", "デバッグ" }, { "Dev Sliders (F9)", "ライトちょうせい (F9)" } },
     [ITEM_CINEMATIC] = { { "Cinematics", "ムービー" }, { "Cinematics", "ムービー" } },
     [ITEM_FILES] = { { "Add Files", "ついか" }, { "Movies, or Restored", "ムービーなどをくわえます" } },
@@ -91,6 +92,8 @@ static const char *setting_stands(PauseItem item)
         return settings_lighting() == LIGHTING_SMOOTH ? VER("2D Smooth", "2Dなめらか") :
                settings_lighting() == LIGHTING_PIXEL  ? VER("2D Pixel",  "2Dドット") :
                                                         VER("Off",       "オフ");
+    case ITEM_PARTICLES:
+        return settings_particles() ? VER("On", "オン") : VER("Off", "オフ");
     case ITEM_DEV_OPTIONS:
         return lighting_editor_is_open() ? VER("On", "オン") : VER("Off", "オフ");
     case ITEM_CINEMATIC:
@@ -139,6 +142,9 @@ bool panel_offers(PausePage page, PauseItem item)
     }
     if (item == ITEM_LIGHTING) {
         return settings_has_lighting();
+    }
+    if (item == ITEM_PARTICLES) {
+        return settings_has_lighting() && settings_lighting() != LIGHTING_OFF;
     }
     if (item == ITEM_DEV_OPTIONS) {
         return lighting_editor_available();
@@ -200,11 +206,11 @@ static Place item_place(PauseItem item)
     int extra = line_of(ITEM_QUIT + 1) - LIST_LINES;
     if (extra < 0) {
         extra = 0;
-    } else if (extra > 3) {
-        extra = 3;
+    } else if (extra > 4) {
+        extra = 4;
     }
     int step = LIST_DOWN - extra;
-    int gap = extra == 3 ? 9 : GROUP_APART - 2 * extra;
+    int gap = extra >= 4 ? 7 : extra == 3 ? 9 : GROUP_APART - 2 * extra;
     return (Place){
         LIST_X, FIRST_Y + line_of(item) * step + groups * gap, LIST_WIDE, 2, step
     };

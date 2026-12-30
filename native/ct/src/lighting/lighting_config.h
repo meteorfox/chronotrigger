@@ -29,11 +29,17 @@ enum {
 
 /* Atmospheric 2D particle emitter kinds ([[particles]] in scene TOMLs). */
 enum {
-    PARTICLE_EMBERS    = 0, /* rising warm glowing campfire/torch embers with swirl & cooling */
-    PARTICLE_FIREFLIES = 1, /* lazy drifting pulsing bioluminescent forest fireflies */
-    PARTICLE_SPORES    = 2, /* slow floating cave/forest spores & mystical motes */
-    PARTICLE_SPARKS    = 3, /* bright velocity-streaked rising/drifting sparks */
-    PARTICLE_DUST      = 4  /* soft sunlit dust motes drifting in window shafts */
+    PARTICLE_EMBERS       = 0, /* integer-snapped rising campfire embers with 4-step color/size ramp */
+    PARTICLE_FIREFLIES    = 1, /* rare perimeter 1x1 chartreuse fireflies with long dark pauses */
+    PARTICLE_SPORES       = 2, /* slow floating cave/forest spores & mystical motes */
+    PARTICLE_SPARKS       = 3, /* bright velocity-streaked rising/drifting sparks */
+    PARTICLE_DUST         = 4, /* soft sunlit dust motes drifting in window shafts */
+    PARTICLE_CANOPY       = 5, /* subtle 1x1 slate-blue canopy moon-motes tucked behind foliage */
+    PARTICLE_BRAZIER      = 6, /* sequential blue brazier ignition pops + straight cold idle embers */
+    PARTICLE_BLACK_WIND   = 7, /* intermittent 4x1/6x1 ground-plane violet-slate corridor wind gusts */
+    PARTICLE_MANA_SIPHON  = 8, /* accelerating 1x1 ritual motes pulled inward toward summoning altar */
+    PARTICLE_ALTAR_STATIC = 9, /* brief 2x2 dark-magenta/white static ticks snapping on altar floor tiles */
+    PARTICLE_TIME_GATE    = 10 /* 6-8 1x1 cyan/white pixels pulled inward along a spiral to a Time Gate rim */
 };
 
 /* Era categories for reusable light source presets (lighting/light_presets.toml). */
@@ -94,6 +100,7 @@ typedef struct LightSourceTuning {
     float width;            /* AREA aperture width in picture dots (4..120) */
     bool floor_up;          /* NSHVC_PLIGHT_FLOOR_UP: floor-level up-lighting on sprites */
     bool sigil_glow;        /* NSHVC_PLIGHT_SIGIL_GLOW: LED-style emissive floor rune glow */
+    bool bg_only;           /* NSHVC_PLIGHT_BG_ONLY: illuminates floor/BG only, keeping silhouettes sharp */
 } LightSourceTuning;
 
 /* World-space placed point light belonging to a scene. */

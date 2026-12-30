@@ -247,6 +247,8 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
         if (ly >= BAR_Y && ly < BAR_Y + BAR_H) {
             if (lx >= BAR_MODE_X && lx < BAR_MODE_X + BAR_MODE_W) {
                 new_hover_ctrl = HOVER_MODE;
+            } else if (lx >= BAR_PART_X && lx < BAR_PART_X + BAR_PART_W) {
+                new_hover_ctrl = HOVER_PARTICLES;
             } else if (lx >= BAR_SHAD_X && lx < BAR_SHAD_X + BAR_SHAD_W) {
                 new_hover_ctrl = HOVER_SHAD_STYLE;
             } else if (lx >= BAR_GUIDE_X && lx < BAR_GUIDE_X + BAR_GUIDE_W) {
@@ -369,7 +371,17 @@ static void handle_panel_click(float lx)
     case HOVER_MODE:
         settings_cycle_lighting();
         dev_ui.last_mode = (int)settings_lighting();
+        dev_ui.last_particles = settings_particles();
         dev_ui.dirty = true;
+        break;
+    case HOVER_PARTICLES:
+        if (settings_lighting() == LIGHTING_OFF) {
+            dev_ui_set_status_flash("ENABLE LIGHTING FIRST");
+        } else {
+            settings_switch_particles();
+            dev_ui.last_particles = settings_particles();
+            dev_ui.dirty = true;
+        }
         break;
     case HOVER_SHAD_STYLE:
         toggle_shadow_style();
@@ -736,6 +748,13 @@ static bool handle_active_drags(const nshvc_input *input, float lx, bool inside,
 bool dev_lighting_update(const nshvc_input *input)
 {
     ensure_init();
+    if (NSHVC_KEY_PRESSED(input, KEY_F7)) {
+        if (settings_lighting() != LIGHTING_OFF) {
+            settings_switch_particles();
+            dev_ui.last_particles = settings_particles();
+            dev_ui.dirty = true;
+        }
+    }
     if (NSHVC_KEY_PRESSED(input, KEY_F8)) {
         LightingMode cur = settings_lighting();
         if (cur == LIGHTING_OFF) {
@@ -745,6 +764,7 @@ bool dev_lighting_update(const nshvc_input *input)
             settings_set_lighting(LIGHTING_OFF);
         }
         dev_ui.last_mode = (int)settings_lighting();
+        dev_ui.last_particles = settings_particles();
         dev_ui.dirty = true;
     }
     if (NSHVC_KEY_PRESSED(input, KEY_F9)) {
@@ -761,8 +781,10 @@ bool dev_lighting_update(const nshvc_input *input)
         }
     }
     LightingMode m = settings_lighting();
-    if ((int)m != dev_ui.last_mode) {
+    bool p_on = settings_particles();
+    if ((int)m != dev_ui.last_mode || p_on != dev_ui.last_particles) {
         dev_ui.last_mode = (int)m;
+        dev_ui.last_particles = p_on;
         dev_ui.dirty = true;
     }
     if (dev_ui.active_slider < 0 && dev_ui.drag_light < 0 && dev_ui.drag_tile_rule < 0 &&

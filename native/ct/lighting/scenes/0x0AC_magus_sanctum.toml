@@ -21,14 +21,14 @@ contact_ao = 0.50
 
 [[sources]]
 name = "BLUE FLAMES"
-color = [0.09, 0.36, 1.00]
-core_color = [0.48, 0.74, 1.00]
-radius = 44.7
+color = [0.05, 0.22, 0.82]
+core_color = [0.38, 0.72, 1.00]
+radius = 30.0
 inner_radius = 2.4
-intensity = 0.95
-falloff = 2.68
-flicker_amt = 0.71
-core_intensity = 1.22
+intensity = 0.86
+falloff = 2.40
+flicker_amt = 0.22
+core_intensity = 0.72
 floor_up = true
 
 [[sources]]
@@ -65,6 +65,18 @@ flicker_amt = 0.45
 core_intensity = 0.00
 floor_up = true
 sigil_glow = true
+
+[[sources]]
+name = "ALTAR BACKLIGHT"
+color = [0.22, 0.08, 0.72]
+core_color = [0.46, 0.22, 0.92]
+radius = 52.0
+inner_radius = 16.0
+intensity = 0.82
+falloff = 1.85
+flicker_amt = 0.14
+core_intensity = 0.48
+bg_only = true
 
 # Back demon statue hand fireballs (fade in smoothly as camera approaches the altar)
 [[lights]]
@@ -122,6 +134,15 @@ casts_shadows = false
 phase = 0.70
 fade_scroll_y = [215.0, 175.0]
 
+# Backlit purple-indigo ritual glow strictly behind Magus (keeps his silhouette razor-sharp)
+[[lights]]
+source = "ALTAR BACKLIGHT"
+x = 120.0
+y = 196.0
+casts_shadows = false
+phase = 1.20
+fade_scroll_y = [215.0, 175.0]
+
 # Dynamically illuminate every ignited blue corridor & summoning-circle flame tile on Layer 2
 [[tile_lights]]
 source = "BLUE FLAMES"
@@ -150,51 +171,53 @@ scale = 0.92
 min_row = 2
 casts_shadows = true
 
-# Ethereal blue corridor sparks, altar statue embers, and crimson sigil motes
+# Cold 16-bit atmosphere: sequential blue brazier sparks, black wind floor gusts, and altar mana siphon
 [[particles]]
-kind = "sparks"
+kind = "blue_brazier"
 x = 120.0
-y = 190.0
-spread = [76.0, 110.0]
-color = [0.38, 0.74, 1.00]
-rate = 9.0
-size = 1.6
-life = 2.0
-alpha = 0.82
-fade_scroll_y = [250.0, 180.0]
-
-[[particles]]
-kind = "embers"
-x = 87.5
-y = 86.0
-spread = [8.0, 5.0]
-color = [1.00, 0.50, 0.12]
+y = 260.0
+spread = [80.0, 180.0]
+color = [0.55, 0.91, 1.00]
 rate = 8.0
-size = 1.5
-life = 2.0
-alpha = 0.88
-fade_scroll_y = [124.0, 100.0]
+size = 1.0
+speed = 1.0
+life = 0.75
+alpha = 1.00
 
 [[particles]]
-kind = "embers"
-x = 151.5
-y = 86.0
-spread = [8.0, 5.0]
-color = [1.00, 0.50, 0.12]
-rate = 8.0
-size = 1.5
-life = 2.0
-alpha = 0.88
-fade_scroll_y = [124.0, 100.0]
+kind = "black_wind"
+x = 128.0
+y = 220.0
+spread = [120.0, 90.0]
+color = [0.29, 0.24, 0.43]
+rate = 5.0
+size = 1.0
+speed = 1.0
+life = 0.45
+alpha = 1.00
 
 [[particles]]
-kind = "spores"
+kind = "mana_siphon"
 x = 120.0
-y = 200.5
-spread = [28.0, 16.0]
-color = [1.00, 0.24, 0.56]
-rate = 5.5
-size = 1.8
-life = 3.2
-alpha = 0.55
-fade_scroll_y = [215.0, 175.0]
+y = 186.0
+spread = [72.0, 44.0]
+color = [0.56, 0.33, 0.91]
+rate = 7.0
+size = 1.0
+speed = 1.0
+life = 0.85
+alpha = 1.00
+fade_scroll_y = [220.0, 175.0]
+
+[[particles]]
+kind = "altar_static"
+x = 120.0
+y = 200.0
+spread = [44.0, 28.0]
+color = [0.85, 0.38, 1.00]
+rate = 2.0
+size = 2.0
+speed = 1.0
+life = 0.07
+alpha = 1.00
+fade_scroll_y = [220.0, 175.0]

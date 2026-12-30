@@ -25,6 +25,9 @@ bool settings_has_lighting(void);       /* whether optional 2D lighting was comp
 LightingMode settings_lighting(void);   /* optional 2D dynamic lighting pass */
 void settings_cycle_lighting(void);
 void settings_set_lighting(LightingMode mode);
+bool settings_particles(void);          /* optional 2D atmospheric particles (requires lighting != OFF) */
+void settings_switch_particles(void);
+void settings_set_particles(bool on);
 
 Language settings_language(void);       /* the one asked for, there or not: the game follows when it can (system/language.h) */
 void settings_choose_language(Language of);

@@ -229,17 +229,29 @@ static int parse_particle_kind(const char *val, int fallback)
     if (lc_str_ieq(buf, "spores") || lc_str_ieq(buf, "spore")) return PARTICLE_SPORES;
     if (lc_str_ieq(buf, "sparks") || lc_str_ieq(buf, "spark")) return PARTICLE_SPARKS;
     if (lc_str_ieq(buf, "dust") || lc_str_ieq(buf, "motes")) return PARTICLE_DUST;
+    if (lc_str_ieq(buf, "canopy_motes") || lc_str_ieq(buf, "canopy")) return PARTICLE_CANOPY;
+    if (lc_str_ieq(buf, "blue_brazier") || lc_str_ieq(buf, "brazier")) return PARTICLE_BRAZIER;
+    if (lc_str_ieq(buf, "black_wind")) return PARTICLE_BLACK_WIND;
+    if (lc_str_ieq(buf, "mana_siphon")) return PARTICLE_MANA_SIPHON;
+    if (lc_str_ieq(buf, "altar_static")) return PARTICLE_ALTAR_STATIC;
+    if (lc_str_ieq(buf, "time_gate")) return PARTICLE_TIME_GATE;
     return fallback;
 }
 
 static const char *particle_kind_name(int kind)
 {
     switch (kind) {
-    case PARTICLE_FIREFLIES: return "fireflies";
-    case PARTICLE_SPORES:    return "spores";
-    case PARTICLE_SPARKS:    return "sparks";
-    case PARTICLE_DUST:      return "dust";
-    default:                 return "embers";
+    case PARTICLE_FIREFLIES:    return "fireflies";
+    case PARTICLE_SPORES:       return "spores";
+    case PARTICLE_SPARKS:       return "sparks";
+    case PARTICLE_DUST:         return "dust";
+    case PARTICLE_CANOPY:       return "canopy_motes";
+    case PARTICLE_BRAZIER:      return "blue_brazier";
+    case PARTICLE_BLACK_WIND:   return "black_wind";
+    case PARTICLE_MANA_SIPHON:  return "mana_siphon";
+    case PARTICLE_ALTAR_STATIC: return "altar_static";
+    case PARTICLE_TIME_GATE:    return "time_gate";
+    default:                    return "embers";
     }
 }
 
@@ -248,12 +260,12 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
     em->kind = kind;
     switch (kind) {
     case PARTICLE_FIREFLIES:
-        em->r = 0.80f; em->g = 1.00f; em->b = 0.30f;
-        em->rate = 4.5f; em->size = 2.2f; em->speed = 1.0f; em->life = 4.2f; em->alpha = 0.80f;
+        em->r = 0.620f; em->g = 0.769f; em->b = 0.420f; /* #9EC46B */
+        em->rate = 4.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 8.0f; em->alpha = 1.0f;
         break;
     case PARTICLE_SPORES:
         em->r = 0.52f; em->g = 0.78f; em->b = 1.00f;
-        em->rate = 6.0f; em->size = 1.9f; em->speed = 1.0f; em->life = 4.6f; em->alpha = 0.52f;
+        em->rate = 6.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.6f; em->alpha = 0.80f;
         break;
     case PARTICLE_SPARKS:
         em->r = 0.50f; em->g = 0.82f; em->b = 1.00f;
@@ -261,11 +273,35 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
         break;
     case PARTICLE_DUST:
         em->r = 1.00f; em->g = 0.94f; em->b = 0.76f;
-        em->rate = 5.5f; em->size = 1.4f; em->speed = 1.0f; em->life = 4.8f; em->alpha = 0.36f;
+        em->rate = 5.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.8f; em->alpha = 0.50f;
+        break;
+    case PARTICLE_CANOPY:
+        em->r = 0.169f; em->g = 0.231f; em->b = 0.361f; /* #2B3B5C */
+        em->rate = 5.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 7.5f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_BRAZIER:
+        em->r = 0.549f; em->g = 0.910f; em->b = 1.000f; /* #8CE8FF */
+        em->rate = 8.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 0.75f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_BLACK_WIND:
+        em->r = 0.290f; em->g = 0.243f; em->b = 0.431f; /* #4A3E6E */
+        em->rate = 5.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 0.45f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_MANA_SIPHON:
+        em->r = 0.557f; em->g = 0.329f; em->b = 0.910f; /* #8E54E8 */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 0.85f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_ALTAR_STATIC:
+        em->r = 0.847f; em->g = 0.376f; em->b = 1.000f; /* #D860FF */
+        em->rate = 2.0f; em->size = 2.0f; em->speed = 1.0f; em->life = 0.07f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_TIME_GATE:
+        em->r = 0.290f; em->g = 0.808f; em->b = 1.000f; /* #4ACEFF */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 0.85f; em->alpha = 1.0f;
         break;
     default: /* PARTICLE_EMBERS */
-        em->r = 1.00f; em->g = 0.58f; em->b = 0.14f;
-        em->rate = 12.0f; em->size = 1.5f; em->speed = 1.0f; em->life = 2.1f; em->alpha = 0.92f;
+        em->r = 1.000f; em->g = 0.647f; em->b = 0.255f; /* #FFA541 */
+        em->rate = 5.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 1.15f; em->alpha = 1.0f;
         break;
     }
 }
@@ -476,6 +512,8 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->floor_up = bv;
     } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
         src->sigil_glow = bv;
+    } else if (lc_str_ieq(k, "bg_only") && parse_bool(v, &bv)) {
+        src->bg_only = bv;
     } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
         lt->casts_shadows = bv;
     } else if (lc_str_ieq(k, "jitter") && parse_bool(v, &bv)) {
@@ -803,6 +841,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
                 src->sigil_glow = bv;
                 src_set_mask[si] |= (1u << 10);
+            } else if (lc_str_ieq(k, "bg_only") && parse_bool(v, &bv)) {
+                src->bg_only = bv;
+                src_set_mask[si] |= (1u << 9);
             }
         } else if (sec == SEC_LIGHT && out->light_count > 0) {
             PlacedLight *pl = &out->lights[out->light_count - 1];
@@ -1048,6 +1089,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 6)))  ds->flicker_amt = fs->flicker_amt;
             if (!(m & (1u << 7)))  ds->core_intensity = fs->core_intensity;
             if (!(m & (1u << 8)))  ds->floor_up = fs->floor_up;
+            if (!(m & (1u << 9)))  ds->bg_only = fs->bg_only;
             if (!(m & (1u << 10))) ds->sigil_glow = fs->sigil_glow;
             if (!(m & (1u << 11))) ds->shape = fs->shape;
             if (!(m & (1u << 12))) ds->dir_angle = fs->dir_angle;
@@ -1313,6 +1355,7 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
         if (s->floor_up)   fprintf(f, "floor_up = true\n");
         if (s->sigil_glow) fprintf(f, "sigil_glow = true\n");
+        if (s->bg_only)    fprintf(f, "bg_only = true\n");
     }
 
     for (int i = 0; i < sc.light_count; i++) {

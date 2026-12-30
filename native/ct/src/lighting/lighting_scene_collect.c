@@ -245,9 +245,9 @@ static void push_bounds_shadow(nshvc_shadow_caster *shadows, uint32_t *count,
     if (cx < -24.0f || cx > max_pic_x || foot_y < -24.0f || foot_y > max_pic_y) {
         return;
     }
-    float rx = compact ? ls_clampf(w * 0.45f, 3.0f, 8.5f) : ls_clampf(w * 0.5f, 4.5f, 24.0f);
-    float ry = compact ? ls_clampf(rx * 0.48f, 2.0f, 4.5f) : ls_clampf(rx * 0.44f, 3.0f, 8.0f);
-    h = compact ? ls_clampf(h, 8.0f, 20.0f) : ls_clampf(h, 10.0f, 48.0f);
+    float rx = compact ? ls_clampf(w * 0.45f, 3.0f, 8.5f) : ls_clampf(w * 0.5f, 4.5f, 44.0f);
+    float ry = compact ? ls_clampf(rx * 0.48f, 2.0f, 4.5f) : ls_clampf(rx * 0.44f, 3.0f, 14.0f);
+    h = compact ? ls_clampf(h, 8.0f, 20.0f) : ls_clampf(h, 10.0f, 80.0f);
     ls_push_shadow(shadows, count, cx, foot_y, rx, ry, h, opacity, 0);
 }
 
@@ -631,4 +631,97 @@ float ls_eval_only_when_weight(const LightingScene *S, const char *cond,
     }
     float w = smooth_w[idx];
     return neg ? (1.0f - w) : w;
+}
+
+int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX])
+{
+    enum {
+        OBJECT_PERSON_TYPE  = 4,
+        TIME_GATE_OPEN_KIND = 0x57,
+        TIME_GATE_ORB_KIND  = 0x97
+    };
+
+    /* Confirm this map carries a Time Gate portal (0x57) before accepting resting 0x97 orbs. */
+    bool map_has_portal = false;
+    for (unsigned oi = 0; oi < object_count && oi < FIELD_OBJECTS; oi++) {
+        const FieldObject *o = &field_objects[oi];
+        if (o->type == OBJECT_PERSON_TYPE && o->kind == TIME_GATE_OPEN_KIND) {
+            map_has_portal = true;
+            break;
+        }
+    }
+    if (!map_has_portal) {
+        return 0;
+    }
+
+    float circle_px = pic_x((float)(field_effect.circle_x + field_slide_x));
+    float circle_py = pic_y((float)(field_effect.circle_y + field_slide_y));
+    float live_circle_r = (float)field_effect.radius;
+
+    int count = 0;
+    for (unsigned oi = 0; oi < object_count && oi < FIELD_OBJECTS; oi++) {
+        const FieldObject *o = &field_objects[oi];
+        if (o->type != OBJECT_PERSON_TYPE || o->drawing_state <= 0 || o->in_picture == 0) {
+            continue;
+        }
+
+        bool expanded = false;
+        float wx = 0.0f, wy = 0.0f, px = 0.0f, py = 0.0f, rim_r = 0.0f;
+
+        if (o->kind == TIME_GATE_OPEN_KIND) {
+            /* Open portal: require an active SHAPE_HOLE circle matching this gate so effects
+               track cleanly down to 4px and vanish completely when FF 91 finishes closing it. */
+            if (live_circle_r < 4.0f) {
+                continue;
+            }
+            wx = (float)o->x / 16.0f - 1.0f;
+            wy = (float)o->y / 16.0f + 8.0f;
+            float gx = world_to_pic_x(wx);
+            float gy = world_to_pic_y(wy);
+            float dx = circle_px - gx;
+            float dy = circle_py - gy;
+            if (dx * dx + dy * dy > 32.0f * 32.0f) {
+                continue;
+            }
+            wx += dx;
+            wy += dy;
+            px = circle_px;
+            py = circle_py;
+            rim_r = live_circle_r;
+            expanded = true;
+        } else if (o->kind == TIME_GATE_ORB_KIND) {
+            /* Resting 14x15 floating Time Gate orb (measured center offset: -0.5, -7.5). */
+            wx = (float)o->x / 16.0f - 0.5f;
+            wy = (float)o->y / 16.0f - 7.5f;
+            px = world_to_pic_x(wx);
+            py = world_to_pic_y(wy);
+            rim_r = 7.5f;
+            expanded = false;
+        } else {
+            continue;
+        }
+
+        /* Deduplicate co-located gate sprites; prefer expanded vortex if both overlap on a transition frame. */
+        int dup = -1;
+        for (int g = 0; g < count; g++) {
+            float dx = out[g].wx - wx;
+            float dy = out[g].wy - wy;
+            if (dx * dx + dy * dy <= 24.0f * 24.0f) {
+                dup = g;
+                break;
+            }
+        }
+        if (dup >= 0) {
+            if (expanded && !out[dup].expanded) {
+                out[dup] = (LiveTimeGate){
+                    .expanded = expanded, .wx = wx, .wy = wy, .px = px, .py = py, .rim_r = rim_r
+                };
+            }
+        } else if (count < LS_TIME_GATES_MAX) {
+            out[count++] = (LiveTimeGate){
+                .expanded = expanded, .wx = wx, .wy = wy, .px = px, .py = py, .rim_r = rim_r
+            };
+        }
+    }
+    return count;
 }

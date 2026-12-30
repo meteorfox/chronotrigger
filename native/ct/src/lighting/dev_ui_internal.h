@@ -13,6 +13,7 @@
 enum {
     DEV_OVERLAY_ID = NSHVC_OVERLAYS - 2,
     DEV_FPS_OVERLAY_ID = NSHVC_OVERLAYS - 1,
+    KEY_F7 = 0x76,
     KEY_F8 = 0x77,
     KEY_F9 = 0x78,
     KEY_F10 = 0x79,
@@ -32,11 +33,13 @@ enum {
     BAR_Y = 26,
     BAR_H = 16,
     BAR_MODE_X = 8,
-    BAR_MODE_W = 82,
-    BAR_SHAD_X = 94,
-    BAR_SHAD_W = 80,
-    BAR_GUIDE_X = 178,
-    BAR_GUIDE_W = 78,
+    BAR_MODE_W = 64,
+    BAR_PART_X = 75,
+    BAR_PART_W = 60,
+    BAR_SHAD_X = 138,
+    BAR_SHAD_W = 58,
+    BAR_GUIDE_X = 199,
+    BAR_GUIDE_W = 57,
     TABS_Y = 46,
     TABS_H = 17,
     STATE_Y = 67,
@@ -93,6 +96,7 @@ enum {
     HOVER_MODE = 1,
     HOVER_SHAD_STYLE = 2,
     HOVER_GUIDES = 3,
+    HOVER_PARTICLES = 29,
     HOVER_TAB_GLOBAL = 4,
     HOVER_TAB_SCENE = 5,
     HOVER_TAB_LIGHT = 6,
@@ -192,6 +196,7 @@ typedef struct DevUiState {
     char flash_msg[44];
     int last_mode;
     int last_on_mode;
+    bool last_particles;
     bool last_src_active;
 } DevUiState;
 

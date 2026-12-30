@@ -288,7 +288,7 @@ void lc_sanitize_scene(LightingScene *sc)
     if (sc->emitter_count > LIGHT_EMITTERS_MAX) sc->emitter_count = LIGHT_EMITTERS_MAX;
     for (int i = 0; i < sc->emitter_count; i++) {
         ParticleEmitter *em = &sc->emitters[i];
-        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_DUST) {
+        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_TIME_GATE) {
             em->kind = PARTICLE_EMBERS;
         }
         em->wx = lc_clampf_safe(em->wx, -512.0f, 4096.0f, 128.0f);
@@ -299,7 +299,7 @@ void lc_sanitize_scene(LightingScene *sc)
         em->g = lc_clampf_safe(em->g, 0.0f, 1.0f, 0.6f);
         em->b = lc_clampf_safe(em->b, 0.0f, 1.0f, 0.2f);
         em->rate = lc_clampf_safe(em->rate, 0.2f, 60.0f, 10.0f);
-        em->size = lc_clampf_safe(em->size, 0.4f, 8.0f, 1.6f);
+        em->size = lc_clampf_safe(em->size, 0.4f, 16.0f, 1.6f);
         em->speed = lc_clampf_safe(em->speed, 0.1f, 4.0f, 1.0f);
         em->life = lc_clampf_safe(em->life, 0.2f, 12.0f, 2.2f);
         em->alpha = lc_clampf_safe(em->alpha, 0.02f, 1.0f, 0.80f);

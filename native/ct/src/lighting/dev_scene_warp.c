@@ -2,7 +2,7 @@
  * dev_scene_warp.c: developer launch warp for quickly inspecting lighting scenes
  * (compiled only when CT_LIGHTING_EDITOR is enabled).
  *
- * Set CT_DEV_SCENE=campfire | magus | magus_gate | 1000ad | 600ad | 2300ad | 65mbc |
+ * Set CT_DEV_SCENE=campfire | magus | magus_gate | gate | battle | 1000ad | 600ad | 2300ad | 65mbc |
  * 12000bc | zeal | fall | 1999ad | 0xNNN (plus optional CT_DEV_X, CT_DEV_Y, CT_DEV_STORY_PROG)
  * to jump straight into a map on startup. Kept out of gameplay state (NOT_STATE).
  */
@@ -49,6 +49,38 @@ bool lighting_dev_warp(void)
         game.march[1] = FROG;
         game.march[2] = LUCCA;
         game.arrival = (Arrival){ .place = 0x0A5, .x = 0x08, .y = 0x16, .facing = 0 };
+    } else if (strcmp(scene, "gate") == 0) {
+        /* Guardia Forest 1000 A.D. (0x014): resting Time Gate orb in the clearing (walk right to open) */
+        game.march[0] = CRONO;
+        game.march[1] = MARLE;
+        game.march[2] = LUCCA;
+        game.story[STORY_PROGRESS] = 0x40;
+        game.arrival = (Arrival){ .place = 0x014, .x = 0x07, .y = 0x0B, .facing = 3 };
+    } else if (strcmp(scene, "battle") == 0) {
+        /* Truce Canyon 600 A.D. (0x070): immediate enemy encounter with Crono, Lucca, and Marle
+           at full MP and all single/dual techs unlocked for testing dynamic battle spell lighting. */
+        game.march[0] = CRONO;
+        game.march[1] = LUCCA;
+        game.march[2] = MARLE;
+        for (int c = 0; c < CHARACTERS; c++) {
+            game.characters[c].level = 20;
+            game.characters[c].hp = 320;
+            game.characters[c].hp_most = 320;
+            game.characters[c].hp_most_with_gear = 320;
+            game.characters[c].mp = 99;
+            game.characters[c].mp_most = 99;
+            game.characters[c].abilities.speed = 14;
+            game.characters[c].with_gear.speed = 14;
+            game.characters[c].abilities.magic = 20;
+            game.characters[c].with_gear.magic = 20;
+            game.techniques[c] = 0xFF;
+            game.techniques_counted[c] = 8;
+        }
+        for (int g = CHARACTERS; g < TECH_GROUPS; g++) {
+            game.techniques[g] = 0xE0;
+        }
+        game.settings.active_mode = false;
+        game.arrival = (Arrival){ .place = 0x070, .x = 0x0B, .y = 0x1A, .facing = 0 };
     } else if (strcmp(scene, "1000ad") == 0) {
         game.arrival = (Arrival){ .place = 0x1F0, .x = 52, .y = 35, .facing = 0 };
     } else if (strcmp(scene, "600ad") == 0) {

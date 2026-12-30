@@ -73,16 +73,3 @@ x = 392.0
 y = 62.0
 casts_shadows = true
 only_when = "!curtains_open"
-
-# Sunlit golden dust motes drifting inside the open window shaft
-[[particles]]
-kind = "dust"
-x = 392.0
-y = 98.0
-spread = [38.0, 46.0]
-color = [1.00, 0.94, 0.74]
-rate = 5.5
-size = 1.5
-life = 4.8
-alpha = 0.42
-only_when = "curtains_open"

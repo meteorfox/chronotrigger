@@ -10,10 +10,12 @@
 #include <string.h>
 
 #include "field/field_map.h"
+#include "field/field_objects.h"
 #ifdef CT_LIGHTING_EDITOR
 #include "lighting/dev_lighting_ui.h"
 #endif
 #include "lighting/lighting.h"
+#include "lighting/lighting_battle.h"
 #include "lighting/lighting_config.h"
 #include "lighting/lighting_particles.h"
 #include "lighting/lighting_scene_internal.h"
@@ -22,8 +24,10 @@
 #include "system/settings.h"
 #include "video/picture.h"
 #include "video/view.h"
+#define OBJECT_LEADER WORLD_OBJECT_LEADER
 #include "world/world.h"
 #include "world/world_map.h"
+#undef OBJECT_LEADER
 
 static const float DEG_TO_RAD = 0.01745329252f;
 
@@ -39,29 +43,51 @@ static float lerp_angle_deg(float a, float b, float t)
     return r < 0.0f ? r + 360.0f : r;
 }
 
-/* Layered organic fire flicker: slow breath + medium dance + subtle crackle. */
-static float fire_flicker(double t, float phase, float amount)
+/* Calm 3-state breathing fire cycle (Base Glow -> Warm Surge -> Base Glow -> Subtle Dip)
+   locked to a gentle 15 FPS animation rhythm so pixel art never suffers harsh per-frame strobe. */
+static void fire_breathe(double t, float phase, float amount, float *out_int, float *out_rad_px)
 {
-    float s = (float)t + phase;
-    float wave = 0.055f * sinf(s * 7.3f)
-               + 0.040f * sinf(s * 16.1f + 1.3f)
-               + 0.025f * sinf(s * 29.7f + 2.7f);
-    return 1.0f + wave * amount;
+    if (amount <= 0.001f) {
+        *out_int = 1.0f;
+        *out_rad_px = 0.0f;
+        return;
+    }
+    /* 104-frame (~1.73s) breathing sequence matching Base (14-24f), Surge (6-10f), Dip (6-12f). */
+    int frame = (int)floor((t + (double)phase * 0.37) * 60.0) % 104;
+    if (frame < 0) frame += 104;
+    float d_int = 0.0f;
+    float d_rad = 0.0f;
+    if (frame >= 20 && frame < 28) {
+        /* Warm Surge (8 frames): +12% intensity, +4 px reach */
+        d_int = 0.12f;
+        d_rad = 4.0f;
+    } else if (frame >= 46 && frame < 55) {
+        /* Subtle Dip (9 frames): -10% intensity, -3 px reach */
+        d_int = -0.10f;
+        d_rad = -3.0f;
+    } else if (frame >= 71 && frame < 79) {
+        /* Secondary gentle surge (8 frames): +9% intensity, +3 px reach */
+        d_int = 0.09f;
+        d_rad = 3.0f;
+    } else if (frame >= 94 && frame < 102) {
+        /* Secondary gentle dip (8 frames): -8% intensity, -2.5 px reach */
+        d_int = -0.08f;
+        d_rad = -2.5f;
+    }
+    /* Smooth the step over 2 frames at transitions? No, 15 FPS stepped cadence feels native 16-bit! */
+    *out_int = 1.0f + d_int * amount;
+    *out_rad_px = d_rad * amount;
 }
 
-/* Synchronized specular rim shimmer: steady lights return 1.0; flickering flames drive a lively
-   shimmering edge reflection in sync with flame flares plus high-frequency crackle sparks. */
+/* Synchronized specular rim shimmer following the same calm 3-state breathing fire cadence. */
 static float fire_rim_shimmer(double t, float phase, float amount)
 {
     if (amount <= 0.001f) {
         return 1.0f;
     }
-    float s = (float)t + phase;
-    float primary = 0.24f * sinf(s * 7.3f)
-                  + 0.20f * sinf(s * 16.1f + 1.3f)
-                  + 0.16f * sinf(s * 29.7f + 2.7f);
-    float spark = 0.14f * sinf(s * 43.3f + 0.8f) * sinf(s * 11.9f + 2.1f);
-    return ls_clampf(1.0f + (primary + spark) * amount, 0.25f, 2.20f);
+    float fi, fr;
+    fire_breathe(t, phase, amount, &fi, &fr);
+    return ls_clampf(1.0f + (fi - 1.0f) * 2.2f, 0.70f, 1.35f);
 }
 
 static uint8_t source_light_flags(const LightSourceTuning *src)
@@ -69,7 +95,102 @@ static uint8_t source_light_flags(const LightSourceTuning *src)
     uint8_t fl = 0;
     if (src->floor_up)   fl |= NSHVC_PLIGHT_FLOOR_UP;
     if (src->sigil_glow) fl |= NSHVC_PLIGHT_SIGIL_GLOW;
+    if (src->bg_only)    fl |= NSHVC_PLIGHT_BG_ONLY;
     return fl;
+}
+
+/* When Magus stands at the Sanctum altar (0x0AC) with his back facing us, lit only by the
+   ignited blue flames in front of him, cast a crisp cold-blue rim highlight onto the front
+   silhouette edges (head, shoulders, raised arms) of his sprite without washing out his back
+   or touching the party further down the hall. */
+static void add_magus_flame_rim(nshvc_point_light *lights, uint32_t *light_count,
+                                const LightingScene *S, float light_mul, double t)
+{
+    if (S == NULL || S->place != 0x0AC || S->tile_rule_count <= 0) {
+        return;
+    }
+    /* Only while the altar is lit by the blue flames alone (before the warm statue fireballs fade in). */
+    if (MapLayerY(&field_map.layers[LAYER_1]) <= 120) {
+        return;
+    }
+
+    const FieldObject *magus = NULL;
+    for (unsigned i = 0; i < object_count && i < FIELD_OBJECTS; i++) {
+        const FieldObject *o = &field_objects[i];
+        if (o->type == 3 && o->kind == 0x06 && o->drawing_state > 0 && o->in_picture != 0) {
+            magus = o;
+            break;
+        }
+    }
+    if (magus == NULL || magus->facing != FACE_UP) {
+        return;
+    }
+
+    float mx = (float)magus->x / 16.0f;
+    float my = (float)magus->y / 16.0f - 23.0f; /* aim at crown, shoulders, and outstretched arms */
+    float mpx = ls_layer_world_to_pic_x(LAYER_1, mx);
+    float mpy = ls_layer_world_to_pic_y(LAYER_1, my);
+
+    const MapLayer *ml = &field_map.layers[LAYER_2];
+    int added = 0;
+    for (unsigned r = 0; r < ml->rows && r < MAP_SIDE && added < 3 && *light_count < NSHVC_LIGHTS_MAX; r++) {
+        for (unsigned c = 0; c < ml->columns && c < MAP_SIDE && added < 3 && *light_count < NSHVC_LIGHTS_MAX; c++) {
+            u16 tid = field_map.tiles[LAYER_2][r][c];
+            if (tid == 0) {
+                continue;
+            }
+            for (int ri = 0; ri < S->tile_rule_count; ri++) {
+                const TileLightRule *tr = &S->tile_rules[ri];
+                if (tr->layer != LAYER_2 || tr->tile_id != tid || r < tr->min_row) {
+                    continue;
+                }
+                float wx = (float)(c * 16) + tr->offset_x;
+                float wy = (float)(r * 16) + tr->offset_y;
+                /* Only the 3 front flames ahead of Magus (top-center, upper-left, upper-right). */
+                float dx = mx - wx;
+                float dy = my - wy;
+                if (dy < -4.0f || dy > 54.0f || fabsf(dx) > 58.0f) {
+                    break;
+                }
+                float lx = ls_layer_world_to_pic_x(LAYER_2, wx);
+                float ly = ls_layer_world_to_pic_y(LAYER_2, wy);
+                float pdx = mpx - lx;
+                float pdy = mpy - ly;
+                float dist = sqrtf(pdx * pdx + pdy * pdy);
+                if (dist < 4.0f) {
+                    break;
+                }
+                float ang_deg = atan2f(pdy, pdx) * (180.0f / 3.14159265f);
+                float phase = (float)(r * 1.7 + c * 0.9);
+                /* Follow the blue flame flicker cleanly (15 FPS quantized breath + subtle flame dance). */
+                float flk = 1.0f, drad = 0.0f;
+                fire_breathe(t, phase, 0.85f, &flk, &drad);
+                double t_step = floor(t * 15.0) / 15.0;
+                float dance = 1.0f + 0.16f * sinf((float)(t_step * 9.3 + phase))
+                            + 0.10f * sinf((float)(t_step * 17.1 + phase * 1.7f));
+                float shm = ls_clampf(fire_rim_shimmer(t, phase, 0.85f) * dance, 0.55f, 1.45f);
+                bool center_flame = (fabsf(dx) < 16.0f);
+                float base_int = center_flame ? 0.52f : 0.36f;
+                lights[(*light_count)++] = (nshvc_point_light){
+                    .x = lx, .y = ly,
+                    .radius = dist + (center_flame ? 15.0f : 18.0f) + drad * 0.5f,
+                    .inner_radius = 4.0f,
+                    .r = 0.08f, .g = 0.28f, .b = 0.72f,
+                    .intensity = base_int * light_mul * flk * dance,
+                    .falloff = 1.55f,
+                    .casts_shadows = 0,
+                    .flags = NSHVC_PLIGHT_RIM_ONLY,
+                    .shape = NSHVC_LIGHT_SPOT,
+                    .shimmer = shm,
+                    .dir_angle = ang_deg,
+                    .cone_deg = center_flame ? 42.0f : 36.0f,
+                    .width = 0.0f
+                };
+                added++;
+                break;
+            }
+        }
+    }
 }
 
 /* ---- Optional In-Game Editor Hooks ---- */
@@ -189,6 +310,7 @@ static void build_scene_lighting(nshvc_lighting *L,
     L->body_shade = body_shade;
     L->contact_ao = contact_ao;
     L->warmth_lift = warmth_lift;
+    L->time_sec = (float)t;
     if (world) {
         L->lit_layers = NSHVC_LIGHT_ALL;
         /* Never cast shadows onto BG3 floating clouds (or below-island clouds in Zeal); disable during Mode 7. */
@@ -263,17 +385,35 @@ static void build_scene_lighting(nshvc_lighting *L,
             continue;
         }
 
-        float flk = fire_flicker(t, pl->phase, src->flicker_amt);
+        float flk = 1.0f, drad = 0.0f;
+        fire_breathe(t, pl->phase, src->flicker_amt, &flk, &drad);
         float shm = fire_rim_shimmer(t, pl->phase, src->flicker_amt);
-        float jx = pl->jitter ? (0.9f * src->flicker_amt * sinf((float)(t * 13.7 + pl->phase))) : 0.0f;
-        float jy = pl->jitter ? (0.6f * src->flicker_amt * cosf((float)(t * 17.3 + pl->phase))) : 0.0f;
-        /* On bright flame peaks, shift flickering fire light smoothly toward its hotter core color. */
-        float peak = (src->flicker_amt > 0.05f && src->core_intensity > 0.001f)
-                   ? ls_clampf((flk - 0.98f) / 0.14f, 0.0f, 1.0f) : 0.0f;
-        float peak_blend = peak * 0.55f;
-        float lr = lerpf(src->r, src->core_r, peak_blend);
-        float lg = lerpf(src->g, src->core_g, peak_blend);
-        float lb = lerpf(src->b, src->core_b, peak_blend);
+        /* Quantize flame sway to 15 FPS so cast shadows dance gently with the fire
+           at a native 16-bit cadence without harsh 60 Hz jitter. */
+        double t_step = floor(t * 15.0) / 15.0;
+        float surge_y = (flk - 1.0f) * -6.0f; /* flame rises slightly on surge, settles on dip */
+        float jx = pl->jitter
+                 ? (1.15f * src->flicker_amt * sinf((float)(t_step * 5.2 + pl->phase))
+                    + 0.45f * src->flicker_amt * sinf((float)(t_step * 11.7 + pl->phase * 1.9f)))
+                 : 0.0f;
+        float jy = pl->jitter
+                 ? (0.75f * src->flicker_amt * cosf((float)(t_step * 6.4 + pl->phase)) + surge_y)
+                 : 0.0f;
+        /* Shift subtly toward warmer #FFA541 on Warm Surge and deeper #E0651E on Subtle Dip. */
+        float lr = src->r, lg = src->g, lb = src->b;
+        if (src->flicker_amt > 0.05f && src->core_intensity > 0.001f) {
+            if (flk > 1.01f) {
+                float surge = ls_clampf((flk - 1.0f) / 0.12f, 0.0f, 1.0f) * 0.45f;
+                lr = lerpf(lr, src->core_r, surge);
+                lg = lerpf(lg, src->core_g, surge);
+                lb = lerpf(lb, src->core_b, surge);
+            } else if (flk < 0.99f) {
+                float dip = ls_clampf((1.0f - flk) / 0.10f, 0.0f, 1.0f) * 0.22f;
+                lr = ls_clampf(lr * (1.0f - dip * 0.35f), 0.0f, 1.0f);
+                lg = ls_clampf(lg * (1.0f - dip * 0.55f), 0.0f, 1.0f);
+                lb = ls_clampf(lb * (1.0f - dip * 0.65f), 0.0f, 1.0f);
+            }
+        }
 
         uint8_t sflags = source_light_flags(src);
         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
@@ -281,7 +421,7 @@ static void build_scene_lighting(nshvc_lighting *L,
         lights[(*light_count)++] = (nshvc_point_light){
             .x = lx + jx,
             .y = ly + jy,
-            .radius = r_base * (0.97f + 0.03f * flk),
+            .radius = ls_clampf(r_base + drad, 8.0f, 280.0f),
             .inner_radius = src->inner_radius * pl->radius_scale,
             .r = lr, .g = lg, .b = lb,
             .intensity = src->intensity * pl->intensity_scale * light_mul * flk * fade,
@@ -296,17 +436,18 @@ static void build_scene_lighting(nshvc_lighting *L,
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
-            float core_flk = (src->flicker_amt > 0.05f) ? (flk * (0.90f + 0.25f * peak)) : flk;
+            float peak = ls_clampf((flk - 1.0f) / 0.12f, 0.0f, 1.0f);
+            float core_flk = (src->flicker_amt > 0.05f) ? (flk * (0.94f + 0.14f * peak)) : flk;
             cores[core_count++] = (nshvc_point_light){
                 .x = lx + jx * 0.5f,
                 .y = ly + (pl->jitter ? -2.0f : 0.0f) + jy * 0.5f,
-                .radius = r_base * 0.36f * (0.95f + 0.05f * flk),
+                .radius = ls_clampf(r_base * 0.36f + drad * 0.45f, 4.0f, 120.0f),
                 .inner_radius = src->inner_radius * pl->radius_scale * 0.70f,
                 .r = src->core_r, .g = src->core_g, .b = src->core_b,
                 .intensity = src->core_intensity * pl->intensity_scale * light_mul * core_flk * fade,
                 .falloff = src->falloff + 0.35f,
                 .casts_shadows = 0,
-                .flags = (uint8_t)((sflags & NSHVC_PLIGHT_FLOOR_UP) | NSHVC_PLIGHT_CORE),
+                .flags = (uint8_t)((sflags & (NSHVC_PLIGHT_FLOOR_UP | NSHVC_PLIGHT_BG_ONLY)) | NSHVC_PLIGHT_CORE),
                 .shape = sshape,
                 .shimmer = shm,
                 .dir_angle = src->dir_angle,
@@ -357,14 +498,15 @@ static void build_scene_lighting(nshvc_lighting *L,
                             break;
                         }
                         float phase = (float)(r * 1.7 + c * 0.9);
-                        float flk = fire_flicker(t, phase, src->flicker_amt);
+                        float flk = 1.0f, drad = 0.0f;
+                        fire_breathe(t, phase, src->flicker_amt, &flk, &drad);
                         float shm = fire_rim_shimmer(t, phase, src->flicker_amt);
                         uint8_t sflags = source_light_flags(src);
                         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
                         lights[(*light_count)++] = (nshvc_point_light){
                             .x = lx, .y = ly,
-                            .radius = rad * (0.96f + 0.04f * flk),
+                            .radius = ls_clampf(rad + drad, 4.0f, 280.0f),
                             .inner_radius = src->inner_radius * tr->scale,
                             .r = src->r, .g = src->g, .b = src->b,
                             .intensity = src->intensity * tr->scale * light_mul * flk * sw,
@@ -401,6 +543,42 @@ static void build_scene_lighting(nshvc_lighting *L,
         }
     }
 
+    /* 2b. Magus Sanctum: front-edge blue-flame rim light exclusively on Magus when facing away. */
+    if (!world) {
+        add_magus_flame_rim(lights, light_count, S, light_mul, t);
+    }
+
+    /* 2c. Automatic Time Gate spatial lighting + 16-bit integer-snapped lensing halo. */
+    if (!world) {
+        LiveTimeGate gates[LS_TIME_GATES_MAX];
+        int gate_count = ls_collect_time_gates(gates);
+        double t15 = floor(t * 15.0) / 15.0;
+        for (int gi = 0; gi < gate_count && *light_count < NSHVC_LIGHTS_MAX; gi++) {
+            const LiveTimeGate *g = &gates[gi];
+            float pulse = 1.0f + 0.08f * sinf((float)t15 * 4.2f + g->wx * 0.13f);
+            float open_u = g->expanded ? ls_clampf((g->rim_r - 4.0f) / 26.0f, 0.0f, 1.0f) : 0.0f;
+            float rad = (g->expanded ? (44.0f + 50.0f * open_u) : 44.0f) * pulse;
+            float inten = (g->expanded ? (0.55f + 0.50f * open_u) : 0.54f) * light_mul * pulse;
+            float lr = lerpf(0.16f, 0.22f, open_u);
+            float lg = lerpf(0.68f, 0.58f, open_u);
+            float lb = 1.00f;
+            float shim = 1.0f + (g->expanded ? 0.18f : 0.10f) * sinf((float)t15 * 6.5f + g->wy * 0.11f);
+            lights[(*light_count)++] = (nshvc_point_light){
+                .x = g->px,
+                .y = g->py,
+                .radius = rad,
+                .inner_radius = g->rim_r,
+                .r = lr, .g = lg, .b = lb,
+                .intensity = inten,
+                .falloff = g->expanded ? 1.80f : 2.00f,
+                .casts_shadows = 1,
+                .flags = NSHVC_PLIGHT_RIFT_LENS,
+                .shape = NSHVC_LIGHT_POINT,
+                .shimmer = shim
+            };
+        }
+    }
+
     /* 3. Append deferred core-glow lights into remaining light slots. */
     for (uint32_t i = 0; i < core_count && *light_count < NSHVC_LIGHTS_MAX; i++) {
         lights[(*light_count)++] = cores[i];
@@ -431,6 +609,8 @@ void lighting_draw_scene(void)
     bool battle = ls_in_battle();
     bool world = ls_in_world();
     if (!field && !battle && !world) {
+        lighting_battle_reset();
+        lighting_particles_reset();
         nshvc_lighting_set(NULL);
         nshvc_particles_set(NULL);
         return;
@@ -441,9 +621,14 @@ void lighting_draw_scene(void)
     const LightingScene *S = (mode != LIGHTING_OFF || editor_is_open())
                            ? sync_scene_for_place(scene_place) : NULL;
     if (mode == LIGHTING_OFF || S == NULL || picture.off || picture.brightness == 0) {
+        lighting_battle_reset();
+        lighting_particles_reset();
         nshvc_lighting_set(NULL);
         nshvc_particles_set(NULL);
         return;
+    }
+    if (!battle) {
+        lighting_battle_reset();
     }
 
     ls_debug_dump_state();
@@ -472,13 +657,22 @@ void lighting_draw_scene(void)
 
     double t = (double)nshvc_updates() / 60.0;
     float smooth_w[LIGHT_STATES_MAX];
+    const LightingGlobal *G = lighting_config_global();
     build_scene_lighting(&L, lights, &light_count, shadows, &shadow_count,
-                         smooth_w, S, lighting_config_global(), t, world);
+                         smooth_w, S, G, t, world);
+    if (battle) {
+        lighting_battle_apply(&L, lights, &light_count, shadows, shadow_count, G, t);
+    }
 
     L.light_count = light_count;
     L.shadow_count = shadow_count;
     nshvc_lighting_set(&L);
 
-    lighting_particles_update_and_submit(S, smooth_w, unlit_rects, unlit_rect_count,
-                                         L.style, t, world, battle);
+    if (settings_particles()) {
+        lighting_particles_update_and_submit(S, smooth_w, unlit_rects, unlit_rect_count,
+                                             L.style, t, world, battle);
+    } else {
+        lighting_particles_reset();
+        nshvc_particles_set(NULL);
+    }
 }

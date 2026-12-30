@@ -47,6 +47,18 @@ void ls_update_scene_states(const LightingScene *S, float pic_w, float pic_h, do
 float ls_eval_only_when_weight(const LightingScene *S, const char *cond,
                                const float smooth_w[LIGHT_STATES_MAX]);
 
+/* Live field Time Gate detection (shared by spatial lighting, lensing ring, and spiral particles) */
+enum { LS_TIME_GATES_MAX = 8 };
+
+typedef struct LiveTimeGate {
+    bool  expanded; /* false: resting 0x97 orb (~7.5px); true: open 0x57 vortex + SHAPE_HOLE */
+    float wx, wy;   /* portal center in field world dots */
+    float px, py;   /* portal center in picture dots */
+    float rim_r;    /* live circular rim radius in dots */
+} LiveTimeGate;
+
+int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX]);
+
 /* Optional CT_DEV_DEBUG diagnostics dump */
 void ls_debug_dump_state(void);
 

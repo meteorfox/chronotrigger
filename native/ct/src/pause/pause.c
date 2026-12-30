@@ -201,6 +201,9 @@ static void choose(PauseItem item)
     case ITEM_LIGHTING:
         settings_cycle_lighting();
         break;
+    case ITEM_PARTICLES:
+        settings_switch_particles();
+        break;
     case ITEM_DEV_OPTIONS:
         lighting_editor_toggle();
         break;
