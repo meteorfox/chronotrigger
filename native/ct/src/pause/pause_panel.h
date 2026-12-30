@@ -17,6 +17,8 @@ typedef enum PauseItem {
     ITEM_WINDOW,                        /* full screen, or a window */
     ITEM_LANGUAGE,                      /* the restored script, English or Japanese */
     ITEM_FILTER,                        /* none, or the picture as on a television with a tube */
+    ITEM_LIGHTING,                      /* 2D dynamic lighting: off, smooth or pixel-locked */
+    ITEM_DEV_OPTIONS,                   /* dev-only live lighting sliders overlay (F9) */
     ITEM_CINEMATIC,
     ITEM_FILES,                         /* files that the game has not been given (data/own_files.h) */
     ITEM_TITLE, ITEM_QUIT,

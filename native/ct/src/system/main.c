@@ -3,6 +3,7 @@
 #include "input/controls.h"
 #include "input/pads.h"
 #include "input/touch.h"
+#include "lighting/lighting.h"
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
 #include "pause/pause.h"
@@ -48,6 +49,7 @@ void system_restart(void)
 static void init(void)
 {
     state_start();
+    lighting_init();
     settings_start();
     language_start();
     sound_state_start();
@@ -91,7 +93,12 @@ static void update(const nshvc_input *input)
 
     controls_read(input);
     settings_update();
-    if (!pause_update(input)) {
+    nshvc_input pause_in = *input;
+    if (lighting_update(input)) {
+        pause_in.pointer.inside = 0;
+        pause_in.pointer.buttons = 0;
+    }
+    if (!pause_update(&pause_in)) {
         turned = false;
         pads_read();
         language_update();
@@ -128,6 +135,7 @@ static void draw(float between)
     }
     touch_draw(touch_shows() && !pause_is_up());
     pause_draw();
+    lighting_draw_overlay();
 }
 
 /* On the audio thread. */
@@ -152,6 +160,8 @@ int main(int argc, char **argv)
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
                    .mix_fine = mix }
     };
+
+    lighting_parse_args(&argc, argv);
 
 #ifdef CT_SETUP
     int status;

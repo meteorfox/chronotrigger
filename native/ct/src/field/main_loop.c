@@ -7,6 +7,7 @@
 #include "field/field.h"
 #include "field/field_events.h"
 #include "field/field_frame.h"
+#include "lighting/lighting.h"
 #include "menu/menu.h"
 #include "movie/movie.h"
 #include "sound/sound.h"
@@ -198,7 +199,9 @@ Flow GameMain(void)
         switch (step->at) {
         case START:
             start_game();
-            (void)quick_save_return();
+            if (!lighting_dev_warp()) {
+                (void)quick_save_return();
+            }
             step->at = NEXT;
             // fall through
         case NEXT:

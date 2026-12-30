@@ -2,6 +2,7 @@
 #include "data/own_files.h"
 #include "input/controls.h"
 #include "input/touch.h"
+#include "lighting/lighting.h"
 #include "movie/movie.h"
 #include "pause/pause.h"
 #include "pause/pause_panel.h"
@@ -196,6 +197,12 @@ static void choose(PauseItem item)
         break;
     case ITEM_FILTER:
         settings_switch_cathode_ray();
+        break;
+    case ITEM_LIGHTING:
+        settings_cycle_lighting();
+        break;
+    case ITEM_DEV_OPTIONS:
+        lighting_editor_toggle();
         break;
     case ITEM_CINEMATIC:
         movie_quality_cycle();

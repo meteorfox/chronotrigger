@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "data/own_files.h"
+#include "lighting/lighting.h"
 #include "movie/movie.h"
 #include "pause/pause_art.h"
 #include "pause/pause_panel.h"
@@ -52,6 +53,8 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
     [ITEM_FILTER] = { { "Filter", "フィルター" }, { "Filter", "フィルター" } },
+    [ITEM_LIGHTING] = { { "Lighting", "ライト" }, { "2D Lighting", "2Dライト" } },
+    [ITEM_DEV_OPTIONS] = { { "Dev Tools", "デバッグ" }, { "Dev Sliders (F9)", "ライトちょうせい (F9)" } },
     [ITEM_CINEMATIC] = { { "Cinematics", "ムービー" }, { "Cinematics", "ムービー" } },
     [ITEM_FILES] = { { "Add Files", "ついか" }, { "Movies, or Restored", "ムービーなどをくわえます" } },
     [ITEM_TITLE] = { { "To Title", "タイトルへ" }, { "Unsaved progress is lost", "セーブしていないぶんはきえます" } },
@@ -84,6 +87,12 @@ static const char *setting_stands(PauseItem item)
         return language_names[language_wanted()];
     case ITEM_FILTER:
         return settings_cathode_ray() ? VER("Cathode Ray", "ブラウンかん") : VER("Off", "オフ");
+    case ITEM_LIGHTING:
+        return settings_lighting() == LIGHTING_SMOOTH ? VER("2D Smooth", "2Dなめらか") :
+               settings_lighting() == LIGHTING_PIXEL  ? VER("2D Pixel",  "2Dドット") :
+                                                        VER("Off",       "オフ");
+    case ITEM_DEV_OPTIONS:
+        return lighting_editor_is_open() ? VER("On", "オン") : VER("Off", "オフ");
     case ITEM_CINEMATIC:
         return movie_quality() == MOVIE_OFF ? VER("Off", "オフ") :
                movie_quality() == MOVIE_HIGH ? VER("High", "こうがしつ") :
@@ -128,6 +137,12 @@ bool panel_offers(PausePage page, PauseItem item)
     if (item == ITEM_FILTER) {
         return settings_has_filter();
     }
+    if (item == ITEM_LIGHTING) {
+        return settings_has_lighting();
+    }
+    if (item == ITEM_DEV_OPTIONS) {
+        return lighting_editor_available();
+    }
     if (item == ITEM_CINEMATIC) {
         return movie_quality() != MOVIE_CPU;
     }
@@ -164,7 +179,7 @@ typedef struct Place { int x, y, wide, above, high; } Place;
 
 static Place item_place(PauseItem item)
 {
-    int groups = (item >= ITEM_WINDOW) + (item >= ITEM_TITLE), closer;
+    int groups = (item >= ITEM_WINDOW) + (item >= ITEM_TITLE);
 
     if (item == ITEM_YES || item == ITEM_NO) {
         return (Place){
@@ -182,10 +197,16 @@ static Place item_place(PauseItem item)
 
         return (Place){ ROWS_X, FIRST_Y + (int)item * ROW_DOWN + apart, ROW_WIDE, 2, ROW_DOWN };
     }
-    closer = line_of(ITEM_QUIT + 1) > LIST_LINES;
+    int extra = line_of(ITEM_QUIT + 1) - LIST_LINES;
+    if (extra < 0) {
+        extra = 0;
+    } else if (extra > 3) {
+        extra = 3;
+    }
+    int step = LIST_DOWN - extra;
+    int gap = extra == 3 ? 9 : GROUP_APART - 2 * extra;
     return (Place){
-        LIST_X, FIRST_Y + line_of(item) * (LIST_DOWN - closer) + groups * (GROUP_APART - 2 * closer), LIST_WIDE, 2,
-        LIST_DOWN - closer
+        LIST_X, FIRST_Y + line_of(item) * step + groups * gap, LIST_WIDE, 2, step
     };
 }
 

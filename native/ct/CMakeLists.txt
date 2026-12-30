@@ -20,7 +20,20 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 add_subdirectory(${NSHVC_ROOT} nshvc)
 include(${NSHVC_ROOT}/cmake/NshvcGame.cmake)
+option(CT_LIGHTING "enable optional 2D dynamic lighting (requires NSHVC_LIGHT2D=ON)" OFF)
+option(CT_LIGHTING_EDITOR "enable in-game F9 lighting editor and dev scene warp" OFF)
+if(CT_LIGHTING_EDITOR AND NOT CT_LIGHTING)
+  message(FATAL_ERROR "CT_LIGHTING_EDITOR requires CT_LIGHTING=ON")
+endif()
+if(CT_LIGHTING AND NOT NSHVC_LIGHT2D)
+  message(FATAL_ERROR "CT_LIGHTING=ON requires nativeshvc to be built with -DNSHVC_LIGHT2D=ON")
+endif()
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/*.c)
+if(NOT CT_LIGHTING)
+  list(FILTER game_sources EXCLUDE REGEX "/src/lighting/.*[.]c$")
+elseif(NOT CT_LIGHTING_EDITOR)
+  list(FILTER game_sources EXCLUDE REGEX "/src/lighting/dev_.*[.]c$")
+endif()
 # A release has no data of the game in it: it asks for the player's own copies when it is first started (setup/setup.h),
 # and makes the data of them by what release/data.sh has put in CT_SETUP_DATA.
 option(CT_DATA "the game's data goes into the package" ON)
@@ -49,7 +62,7 @@ endif()
 # Windows cannot, but its linker takes the files' variables in the order of the files: so there the groups' files are
 # linked one group after the other, with a mark before and after each (src/system/state_mark.c.in). Run-ahead is not for
 # Windows.
-set(NOT_STATE "/src/(pause/.*|movie/movie_.*|video/(picture_draw|picture_ground|picture_windows|scenery)|input/touch_(draw|art|signs)|data/.*|sound/sound_state)[.]c$")
+set(NOT_STATE "/src/(pause/.*|lighting/.*|movie/movie_.*|video/(picture_draw|picture_ground|picture_windows|scenery)|input/touch_(draw|art|signs)|data/.*|sound/sound_state)[.]c$")
 set(STATE_1 "/src/(input/(controls|touch|touch_asked|typing)|system/(settings|quick_save)|video/view|video/picture_handles|sound/sound_request)[.]c$")
 set(STATE_2 "/src/(sound/driver/.*|sound/synth)[.]c$")
 set(state_sources_0 ${game_sources})
@@ -111,6 +124,16 @@ if(NOT CT_DATA)
 endif()
 
 nshvc_game(ct SOURCES ${ordered_sources} ${game_assets} SHADERS shaders ICON ${game_icon} TITLE "Chrono Trigger")
+if(CT_LIGHTING)
+  target_compile_definitions(ct PRIVATE CT_LIGHTING)
+  if(CT_LIGHTING_EDITOR)
+    target_compile_definitions(ct PRIVATE CT_LIGHTING_EDITOR)
+  endif()
+  add_custom_command(TARGET ct POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${CMAKE_CURRENT_SOURCE_DIR}/lighting" "$<TARGET_FILE_DIR:ct>/lighting"
+    COMMENT "Copying lighting configuration files")
+endif()
 target_include_directories(ct PRIVATE src)
 target_compile_definitions(ct PRIVATE ${state_definitions})
 if(NOT CT_DATA)

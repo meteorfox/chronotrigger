@@ -1,7 +1,11 @@
 /* settings.c: the settings of the program itself, their file, and full screen (settings.h). */
+#ifdef CT_LIGHTING
+#include <stdlib.h>
+#endif
 #include <string.h>
 
 #include "input/controls.h"
+#include "lighting/lighting.h"
 #include "nshvc/nshvc.h"
 #include "system/settings.h"
 
@@ -14,6 +18,7 @@ typedef struct SavedSettings {
     u8 language;                        /* Language */
     Bindings bindings;
     u8 cathode_ray;                     /* 0 in the files from before there was one: they had no use for this byte */
+    u8 lighting;                        /* LightingMode; 0 in older files */
 } SavedSettings;
 _Static_assert(sizeof(SavedSettings) == 48, "a record of another size is not read, and the player's choices are lost");
 
@@ -21,6 +26,7 @@ static const char settings_file[] = "settings.sav";
 static bool wants_full_screen = true;   /* until the player chooses a window */
 static Language wants_language = LANGUAGE_RESTORED;     /* until the player chooses another */
 static bool wants_cathode_ray;
+static LightingMode wants_lighting = LIGHTING_OFF;
 
 /* A file that is not whole, or whose controls could not be played with, is left alone, and everything is as usual. */
 static void settings_load(void)
@@ -34,6 +40,7 @@ static void settings_load(void)
     wants_full_screen = file.full_screen != 0;
     wants_language = file.language < LANGUAGES ? (Language)file.language : LANGUAGE_RESTORED;
     wants_cathode_ray = file.cathode_ray != 0;
+    wants_lighting = file.lighting < LIGHTING_MODES ? (LightingMode)file.lighting : LIGHTING_OFF;
     bindings = file.bindings;
 }
 
@@ -47,6 +54,7 @@ void settings_save(void)
     file.full_screen = wants_full_screen;
     file.language = (u8)wants_language;
     file.cathode_ray = wants_cathode_ray;
+    file.lighting = (u8)wants_lighting;
     file.bindings = bindings;
     nshvc_save_write(settings_file, &file, sizeof file);
 }
@@ -70,10 +78,39 @@ bool settings_has_filter(void)
 static void show_cathode_ray(void) {}
 #endif
 
+#ifdef CT_LIGHTING
+bool settings_has_lighting(void)
+{
+    return true;
+}
+#else
+bool settings_has_lighting(void)
+{
+    return false;
+}
+#endif
+
 void settings_start(void)
 {
     controls_defaults();
     settings_load();
+#ifdef CT_LIGHTING
+    if (lighting_editor_mode_requested() && wants_lighting == LIGHTING_OFF) {
+        wants_lighting = LIGHTING_SMOOTH;
+    }
+    {
+        const char *env_light = getenv("CT_DEV_LIGHTING");
+        if (env_light != NULL) {
+            if (strcmp(env_light, "smooth") == 0) {
+                wants_lighting = LIGHTING_SMOOTH;
+            } else if (strcmp(env_light, "pixel") == 0) {
+                wants_lighting = LIGHTING_PIXEL;
+            } else if (strcmp(env_light, "off") == 0) {
+                wants_lighting = LIGHTING_OFF;
+            }
+        }
+    }
+#endif
     show_cathode_ray();
     if (settings_has_window() && settings_full_screen() != wants_full_screen) {
         nshvc_full_screen(wants_full_screen);
@@ -117,6 +154,25 @@ void settings_switch_cathode_ray(void)
     wants_cathode_ray = !wants_cathode_ray;
     show_cathode_ray();
     settings_save();
+}
+
+LightingMode settings_lighting(void)
+{
+    return settings_has_lighting() ? wants_lighting : LIGHTING_OFF;
+}
+
+void settings_cycle_lighting(void)
+{
+    wants_lighting = (LightingMode)((wants_lighting + 1) % LIGHTING_MODES);
+    settings_save();
+}
+
+void settings_set_lighting(LightingMode mode)
+{
+    if (mode < LIGHTING_MODES && wants_lighting != mode) {
+        wants_lighting = mode;
+        settings_save();
+    }
 }
 
 Language settings_language(void)

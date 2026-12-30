@@ -20,6 +20,12 @@ bool settings_has_filter(void);         /* whether the engine has one (CMakeList
 bool settings_cathode_ray(void);        /* the engine's CRT filter; off until the player chooses it */
 void settings_switch_cathode_ray(void);
 
+typedef enum LightingMode { LIGHTING_OFF, LIGHTING_SMOOTH, LIGHTING_PIXEL, LIGHTING_MODES } LightingMode;
+bool settings_has_lighting(void);       /* whether optional 2D lighting was compiled in (CMakeLists.txt) */
+LightingMode settings_lighting(void);   /* optional 2D dynamic lighting pass */
+void settings_cycle_lighting(void);
+void settings_set_lighting(LightingMode mode);
+
 Language settings_language(void);       /* the one asked for, there or not: the game follows when it can (system/language.h) */
 void settings_choose_language(Language of);
 

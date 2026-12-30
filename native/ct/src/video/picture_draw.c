@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lighting/lighting.h"
 #include "video/picture.h"
 #include "video/picture_lines.h"
 
@@ -614,4 +615,5 @@ void picture_draw(void)
         }
     }
     picture_black(shapes);
+    lighting_draw_scene();
 }
