@@ -175,3 +175,16 @@ ry = 10.0
 height = 34.0
 opacity_scale = 0.82
 only_when = "black_omen"
+
+[[particles]]
+kind = "future_grit"
+x = 128.0
+y = 112.0
+spread_x = 128.0
+spread_y = 112.0
+color = [0.52, 0.47, 0.42]
+rate = 7.0
+size = 1.0
+speed = 1.0
+life = 2.0
+alpha = 0.85

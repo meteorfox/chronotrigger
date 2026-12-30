@@ -23,6 +23,8 @@ bool dev_lighting_is_open(void);
 void dev_lighting_toggle(void);
 bool dev_lighting_guides_on(void);
 void dev_lighting_toggle_guides(void);
+/* True while the user holds Space in the editor to A/B compare without particles/water glints. */
+bool dev_lighting_bypass_particles(void);
 /* Returns DEV_STATE_AUTO (-2), DEV_STATE_BASE (-1), or forced preview state index 0..state_count-1. */
 int dev_lighting_preview_state(void);
 /* Called each frame by picture_lighting with the bitmask of live-triggered states. */

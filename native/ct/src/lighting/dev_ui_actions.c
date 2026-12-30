@@ -24,6 +24,7 @@
 #define OFF_G(field)      offsetof(LightingGlobal, field), 0, 0
 #define OFF_T(field, bit) offsetof(LightingScene, field), (bit), offsetof(LightingState, field)
 #define OFF_S(field)      offsetof(LightSourceTuning, field), 0, 0
+#define OFF_E(field)      offsetof(ParticleEmitter, field), 0, 0
 
 static const SliderDef global_sliders[] = {
     { "SHAD STR",  0.00f, 2.00f, 0.05f, 2, 4, OFF_G(shadow_strength) },
@@ -69,6 +70,15 @@ static const SliderDef sprite_sliders[] = {
     { "RIM",     0.00f, 1.50f, 0.05f, 2, 0, OFF_T(rim_strength, LIGHT_MOOD_RIM_STRENGTH) },
     { "BODY SH", 0.00f, 1.00f, 0.05f, 2, 0, OFF_T(body_shade, LIGHT_MOOD_BODY_SHADE) },
     { "FOOT AO", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(contact_ao, LIGHT_MOOD_CONTACT_AO) }
+};
+
+static const SliderDef fx_sliders[] = {
+    { "WTR GLNT", 0.00f, 1.00f, 0.02f, 2, 4, OFF_T(water_shimmer, LIGHT_MOOD_WATER_SHIMMER) },
+    { "AMOUNT",   0.50f, 30.0f, 0.50f, 1, 0, OFF_E(rate) },
+    { "SPEED",    0.10f, 3.00f, 0.05f, 2, 4, OFF_E(speed) },
+    { "OPACITY",  0.05f, 1.00f, 0.05f, 2, 2, OFF_E(alpha) },
+    { "LIFE",     0.20f, 10.0f, 0.20f, 2, 0, OFF_E(life) },
+    { "CEIL H",   0.00f, 160.0f, 2.00f, 0, 0, OFF_E(ceiling) }
 };
 
 /* ---- State preview & slider bindings ---- */
@@ -132,6 +142,11 @@ void dev_ui_tab_sliders(const SliderDef **out_defs, int *out_count)
             int sh = dev_ui.live_scene.sources[src].shape;
             *out_count = (sh == NSHVC_LIGHT_AREA) ? 12 : (sh == NSHVC_LIGHT_SPOT) ? 11 : 9;
         }
+    } else if (dev_ui.current_tab == TAB_FX) {
+        *out_defs = fx_sliders;
+        *out_count = dev_ui.live_scene.emitter_count > 0
+                   ? (int)(sizeof fx_sliders / sizeof fx_sliders[0])
+                   : 1;
     } else {
         *out_defs = sprite_sliders;
         *out_count = (int)(sizeof sprite_sliders / sizeof sprite_sliders[0]);
@@ -163,6 +178,11 @@ float dev_ui_slider_get(int idx)
         int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                 ? dev_ui.selected_source : 0;
         return *(const float *)((const u8 *)&dev_ui.live_scene.sources[src] + s->offset);
+    }
+    if (dev_ui.current_tab == TAB_FX && idx > 0) {
+        int em = (dev_ui.selected_emitter >= 0 && dev_ui.selected_emitter < dev_ui.live_scene.emitter_count)
+               ? dev_ui.selected_emitter : 0;
+        return *(const float *)((const u8 *)&dev_ui.live_scene.emitters[em] + s->offset);
     }
     int esi = dev_ui_editing_state_index();
     if (esi >= 0 && s->mood_bit != 0 && (dev_ui.live_scene.states[esi].mood_mask & s->mood_bit) != 0) {
@@ -202,6 +222,16 @@ float dev_ui_slider_get_saved(int idx, bool *out_has_baseline)
         }
         return *(const float *)((const u8 *)&dev_ui.source_baselines[src] + s->offset);
     }
+    if (dev_ui.current_tab == TAB_FX && idx > 0) {
+        int em = (dev_ui.selected_emitter >= 0 && dev_ui.selected_emitter < dev_ui.live_scene.emitter_count)
+               ? dev_ui.selected_emitter : 0;
+        if (em < dev_ui.saved_scene.emitter_count &&
+            dev_ui.saved_scene.emitters[em].kind == dev_ui.live_scene.emitters[em].kind) {
+            return *(const float *)((const u8 *)&dev_ui.saved_scene.emitters[em] + s->offset);
+        }
+        if (out_has_baseline) *out_has_baseline = false;
+        return 0.0f;
+    }
     int esi = dev_ui_editing_state_index();
     if (esi >= 0 && s->mood_bit != 0) {
         int saved_esi = lighting_scene_find_state(&dev_ui.saved_scene, dev_ui.live_scene.states[esi].id);
@@ -229,6 +259,12 @@ void dev_ui_slider_set(int idx, float val)
         int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                 ? dev_ui.selected_source : 0;
         *(float *)((u8 *)&dev_ui.live_scene.sources[src] + s->offset) = val;
+        return;
+    }
+    if (dev_ui.current_tab == TAB_FX && idx > 0) {
+        int em = (dev_ui.selected_emitter >= 0 && dev_ui.selected_emitter < dev_ui.live_scene.emitter_count)
+               ? dev_ui.selected_emitter : 0;
+        *(float *)((u8 *)&dev_ui.live_scene.emitters[em] + s->offset) = val;
         return;
     }
     int esi = dev_ui_editing_state_index();

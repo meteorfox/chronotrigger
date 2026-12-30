@@ -19,7 +19,7 @@ rim_strength = 0.32
 body_shade = 0.35
 contact_ao = 0.32
 cloud_shadow = 0.36
-water_shimmer = 0.55
+water_shimmer = 0.36
 
 [[states]]
 id = "black_omen"
@@ -29,7 +29,7 @@ when_flag = { addr = 0x1F7, mask = 0x08 }
 ambient = [0.64, 0.66, 0.78]
 dir_intensity = 0.28
 cloud_shadow = 0.46
-water_shimmer = 0.35
+water_shimmer = 0.24
 
 [[sources]]
 name = "FAIR GLOW"
@@ -158,3 +158,16 @@ ry = 10.0
 height = 34.0
 opacity_scale = 0.82
 only_when = "black_omen"
+
+[[particles]]
+kind = "fair_motes"
+x = 128.0
+y = 112.0
+spread_x = 128.0
+spread_y = 112.0
+color = [1.00, 0.96, 0.80]
+rate = 6.0
+size = 1.0
+speed = 1.0
+life = 3.6
+alpha = 0.85

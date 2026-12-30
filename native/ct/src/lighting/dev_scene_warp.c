@@ -56,6 +56,40 @@ bool lighting_dev_warp(void)
         game.march[2] = LUCCA;
         game.story[STORY_PROGRESS] = 0x40;
         game.arrival = (Arrival){ .place = 0x014, .x = 0x07, .y = 0x0B, .facing = 3 };
+    } else if (strcmp(scene, "fair") == 0) {
+        /* Millennial Fair / Leene Square 1000 A.D. (0x005) */
+        game.march[0] = CRONO;
+        game.march[1] = MARLE;
+        game.march[2] = LUCCA;
+        game.arrival = (Arrival){ .place = 0x005, .x = 0x10, .y = 0x10, .facing = 0 };
+    } else if (strcmp(scene, "woods") == 0) {
+        /* Cursed Woods 600 A.D. (0x08C) */
+        game.march[0] = CRONO;
+        game.march[1] = FROG;
+        game.march[2] = LUCCA;
+        game.story[STORY_PROGRESS] = 0x40;
+        game.arrival = (Arrival){ .place = 0x08C, .x = 0x10, .y = 0x10, .facing = 0 };
+    } else if (strcmp(scene, "ruins") == 0) {
+        /* Site 16 Ruins 2300 A.D. (0x0D2) */
+        game.march[0] = CRONO;
+        game.march[1] = MARLE;
+        game.march[2] = LUCCA;
+        game.story[STORY_PROGRESS] = 0x40;
+        game.arrival = (Arrival){ .place = 0x0D2, .x = 0x10, .y = 0x10, .facing = 0 };
+    } else if (strcmp(scene, "enhasa") == 0) {
+        /* Enhasa 12,000 B.C. (0x141) */
+        game.march[0] = CRONO;
+        game.march[1] = MARLE;
+        game.march[2] = LUCCA;
+        game.story[STORY_PROGRESS] = 0x90;
+        game.arrival = (Arrival){ .place = 0x141, .x = 0x10, .y = 0x12, .facing = 0 };
+    } else if (strcmp(scene, "mystic") == 0) {
+        /* Mystic Mountains 65,000,000 B.C. (0x110) */
+        game.march[0] = CRONO;
+        game.march[1] = MARLE;
+        game.march[2] = LUCCA;
+        game.story[STORY_PROGRESS] = 0x40;
+        game.arrival = (Arrival){ .place = 0x110, .x = 0x0A, .y = 0x0C, .facing = 0 };
     } else if (strcmp(scene, "battle") == 0) {
         /* Truce Canyon 600 A.D. (0x070): immediate enemy encounter with Crono, Lucca, and Marle
            at full MP and all single/dual techs unlocked for testing dynamic battle spell lighting. */

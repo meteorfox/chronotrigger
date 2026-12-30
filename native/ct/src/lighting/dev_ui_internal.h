@@ -11,8 +11,10 @@
 #include "system/types.h"
 
 enum {
+    DEV_GIZMO_OVERLAY_ID = NSHVC_OVERLAYS - 3,
     DEV_OVERLAY_ID = NSHVC_OVERLAYS - 2,
     DEV_FPS_OVERLAY_ID = NSHVC_OVERLAYS - 1,
+    KEY_SPACE = 0x20,
     KEY_F7 = 0x76,
     KEY_F8 = 0x77,
     KEY_F9 = 0x78,
@@ -22,7 +24,8 @@ enum {
     TAB_SCENE = 1,
     TAB_LIGHT = 2,
     TAB_SPRITE = 3,
-    TAB_COUNT = 4,
+    TAB_FX = 4,
+    TAB_COUNT = 5,
 
     FPS_W = 152,
     FPS_H = 18,
@@ -80,6 +83,8 @@ enum {
     PRS_DROP_ROW_H = 15,
     PRS_DROP_MAX_ROWS = 12,
     WHEN_H = 16,
+    FX_BAR_H = 15,
+    FX_STAMP_COUNT = 8,
     ROW_H_STD = 15,
     ROW_H_LIGHT = 14,
     TRACK_X = 64,
@@ -101,6 +106,7 @@ enum {
     HOVER_TAB_SCENE = 5,
     HOVER_TAB_LIGHT = 6,
     HOVER_TAB_SPRITE = 7,
+    HOVER_TAB_FX = 30,
     HOVER_SUB_PREV = 8,
     HOVER_SUB_NEXT = 9,
     HOVER_SAVE = 10,
@@ -121,7 +127,31 @@ enum {
     HOVER_PRS_NAME = 25,
     HOVER_PRS_NEXT = 26,
     HOVER_PRS_ADD = 27,
-    HOVER_PRS_APPLY = 28
+    HOVER_PRS_APPLY = 28,
+    HOVER_FX_STAMP_0 = 31,
+    HOVER_FX_STAMP_7 = 38,
+    HOVER_FX_Z_BEHIND = 39,
+    HOVER_FX_Z_FLOOR = 40,
+    HOVER_FX_Z_FRONT = 41,
+    HOVER_FX_EXCL = 42,
+    HOVER_FX_CEIL = 43,
+    HOVER_FX_DLG = 44,
+    HOVER_FX_PARTY = 45
+};
+
+enum {
+    FX_DRAG_NONE = 0,
+    FX_DRAG_MOVE = 1,
+    FX_DRAG_CORNER_TL = 2,
+    FX_DRAG_CORNER_TR = 3,
+    FX_DRAG_CORNER_BL = 4,
+    FX_DRAG_CORNER_BR = 5,
+    FX_DRAG_EXCL_MOVE = 6,
+    FX_DRAG_EXCL_RAD = 7,
+    FX_DRAG_CEIL = 8,
+    FX_DRAG_DUMMY_0 = 9,
+    FX_DRAG_DUMMY_1 = 10,
+    FX_DRAG_DUMMY_2 = 11
 };
 
 enum {
@@ -198,6 +228,24 @@ typedef struct DevUiState {
     int last_on_mode;
     bool last_particles;
     bool last_src_active;
+
+    /* Live FX (Particles + Water Glints) tab & direct canvas gizmo state */
+    int selected_emitter;
+    int stamp_kind;         /* -1 = idle, else PARTICLE_* kind ready to drop on map */
+    int era_stamp_cycle;    /* cycles through era ambient recipes when clicking ERA FX */
+    bool stamp_dragging;
+    int fx_drag_mode;
+    float fx_drag_off_x;
+    float fx_drag_off_y;
+    bool dlg_ghost_on;
+    bool dummy_party_on;
+    bool dummy_party_placed;
+    float dummy_wx[3];
+    float dummy_wy[3];
+    bool space_bypass;
+    bool hover_in_pic;
+    float hover_pic_x;
+    float hover_pic_y;
 } DevUiState;
 
 extern DevUiState dev_ui;
@@ -227,17 +275,25 @@ static inline int dev_ui_cp_y(void)   { return dev_ui_act_y() + ACT_H + 3; }
 static inline int dev_ui_prs_y(void)  { return dev_ui_cp_y() + CP_H + 3; }
 static inline int dev_ui_when_y(void) { return dev_ui_prs_y() + PRS_H + 3; }
 
+static inline int dev_ui_fx_stamp0_y(void) { return dev_ui_sub_y() + SUB_H + 3; }
+static inline int dev_ui_fx_stamp1_y(void) { return dev_ui_fx_stamp0_y() + FX_BAR_H + 2; }
+static inline int dev_ui_fx_z_y(void)      { return dev_ui_fx_stamp1_y() + FX_BAR_H + 3; }
+static inline int dev_ui_fx_tool_y(void)   { return dev_ui_fx_z_y() + FX_BAR_H + 3; }
+
 static inline int dev_ui_sliders_y(void)
 {
     if (dev_ui.current_tab == TAB_LIGHT) {
         return dev_ui_show_state_bar() ? (dev_ui_when_y() + WHEN_H + 4) : (dev_ui_prs_y() + PRS_H + 4);
+    }
+    if (dev_ui.current_tab == TAB_FX) {
+        return dev_ui_fx_tool_y() + FX_BAR_H + 5;
     }
     return dev_ui_sub_y() + SUB_H + 5;
 }
 
 static inline int dev_ui_row_h(void)
 {
-    return dev_ui.current_tab == TAB_LIGHT ? ROW_H_LIGHT : ROW_H_STD;
+    return (dev_ui.current_tab == TAB_LIGHT || dev_ui.current_tab == TAB_FX) ? ROW_H_LIGHT : ROW_H_STD;
 }
 
 /* ---- dev_ui_canvas.c ---- */
@@ -290,5 +346,15 @@ void dev_ui_cycle_scene_preset(int delta);
 
 /* ---- dev_ui_render.c ---- */
 void dev_ui_render_panel(DevCanvas *c);
+
+/* ---- dev_ui_fx.c ---- */
+const char *dev_ui_fx_kind_label(int kind);
+int dev_ui_fx_effective_z(const ParticleEmitter *em);
+void dev_ui_fx_render_bars(DevCanvas *c);
+int dev_ui_fx_hit_test_panel(float lx, float ly);
+bool dev_ui_fx_handle_panel_click(int hover_ctrl);
+bool dev_ui_fx_handle_world(const nshvc_input *input, bool pressed, bool down, bool rpressed, bool inside_panel);
+void dev_ui_fx_draw_gizmos(void);
+void dev_ui_fx_hide_gizmos(void);
 
 #endif

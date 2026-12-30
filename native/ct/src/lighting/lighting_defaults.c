@@ -665,15 +665,15 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->emitter_count = 3;
         out->emitters[0] = (ParticleEmitter){
             PARTICLE_EMBERS, 128.0f, 155.0f, 3.0f, 1.5f, 1.00f, 0.65f, 0.25f,
-            5.0f, 1.0f, 1.0f, 1.15f, 1.00f, 0.0f, 0.0f, ""
+            5.0f, 1.0f, 1.0f, 1.15f, 1.00f, 0.0f, 0.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
         out->emitters[1] = (ParticleEmitter){
             PARTICLE_FIREFLIES, 128.0f, 160.0f, 122.0f, 96.0f, 0.62f, 0.77f, 0.42f,
-            4.0f, 1.0f, 1.0f, 8.0f, 1.00f, 0.0f, 0.0f, ""
+            4.0f, 1.0f, 1.0f, 8.0f, 1.00f, 0.0f, 0.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
         out->emitters[2] = (ParticleEmitter){
             PARTICLE_CANOPY, 128.0f, 48.0f, 120.0f, 38.0f, 0.17f, 0.23f, 0.36f,
-            5.0f, 1.0f, 1.0f, 7.5f, 1.00f, 0.0f, 0.0f, ""
+            5.0f, 1.0f, 1.0f, 7.5f, 1.00f, 0.0f, 0.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
     } else if (place == PLACE_MAGUS_SANCTUM) {
         lc_copy_str(out->name, sizeof out->name, "Magus's Inner Sanctum");
@@ -736,19 +736,19 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->emitter_count = 4;
         out->emitters[0] = (ParticleEmitter){
             PARTICLE_BRAZIER, 120.0f, 260.0f, 80.0f, 180.0f, 0.55f, 0.91f, 1.00f,
-            8.0f, 1.0f, 1.0f, 0.75f, 1.00f, 0.0f, 0.0f, ""
+            8.0f, 1.0f, 1.0f, 0.75f, 1.00f, 0.0f, 0.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
         out->emitters[1] = (ParticleEmitter){
             PARTICLE_BLACK_WIND, 128.0f, 220.0f, 120.0f, 90.0f, 0.29f, 0.24f, 0.43f,
-            5.0f, 1.0f, 1.0f, 0.45f, 1.00f, 0.0f, 0.0f, ""
+            5.0f, 1.0f, 1.0f, 0.45f, 1.00f, 0.0f, 0.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
         out->emitters[2] = (ParticleEmitter){
             PARTICLE_MANA_SIPHON, 120.0f, 186.0f, 72.0f, 44.0f, 0.56f, 0.33f, 0.91f,
-            7.0f, 1.0f, 1.0f, 0.85f, 1.00f, 220.0f, 175.0f, ""
+            7.0f, 1.0f, 1.0f, 0.85f, 1.00f, 220.0f, 175.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
         out->emitters[3] = (ParticleEmitter){
             PARTICLE_ALTAR_STATIC, 120.0f, 200.0f, 44.0f, 28.0f, 0.85f, 0.38f, 1.00f,
-            2.0f, 2.0f, 1.0f, 0.07f, 1.00f, 220.0f, 175.0f, ""
+            2.0f, 2.0f, 1.0f, 0.07f, 1.00f, 220.0f, 175.0f, "", 0, 0.0f, 0.0f, 0.0f, 0.0f
         };
     } else if (place == PLACE_MAGUS_GATE) {
         lc_copy_str(out->name, sizeof out->name, "Magus's Castle Gate");
@@ -793,7 +793,7 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->warmth_lift = 0.08f;
         out->shadow_opacity = 0.42f; out->shadow_length = 0.72f; out->shadow_softness = 0.52f;
         out->rim_strength = 0.32f; out->body_shade = 0.35f; out->contact_ao = 0.32f;
-        out->cloud_shadow = 0.36f; out->water_shimmer = 0.55f;
+        out->cloud_shadow = 0.36f; out->water_shimmer = 0.36f;
 
         out->state_count = 1;
         out->states[0] = (LightingState){
@@ -802,7 +802,7 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
             .has_when_flag = true, .flag_addr = 0x1F7, .flag_mask = 0x08u,
             .mood_mask = LIGHT_MOOD_AMBIENT | LIGHT_MOOD_DIR_INTENSITY | LIGHT_MOOD_CLOUD_SHADOW | LIGHT_MOOD_WATER_SHIMMER,
             .ambient_r = 0.64f, .ambient_g = 0.66f, .ambient_b = 0.78f,
-            .dir_intensity = 0.28f, .cloud_shadow = 0.46f, .water_shimmer = 0.35f,
+            .dir_intensity = 0.28f, .cloud_shadow = 0.46f, .water_shimmer = 0.24f,
             .shadow_style = NSHVC_SHADOW_SPRITE
         };
 
@@ -845,6 +845,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->prop_shadows[0] = (PropShadow){ 280.0f, 206.0f, 16.0f, 7.0f, 26.0f, 0.72f, "" };
         out->prop_shadows[1] = (PropShadow){ 952.0f, 384.0f, 14.0f, 6.0f, 18.0f, 0.58f, "" };
         out->prop_shadows[2] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            .kind = PARTICLE_ERA_FAIR, .wx = 128.0f, .wy = 112.0f, .spread_x = 128.0f, .spread_y = 112.0f,
+            .r = 1.00f, .g = 0.96f, .b = 0.80f, .rate = 6.0f, .size = 1.0f, .speed = 1.0f, .life = 3.6f, .alpha = 0.85f
+        };
     } else if (place == PLACE_WORLD_600AD) {
         lc_copy_str(out->name, sizeof out->name, "600 A.D. Overworld");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");
@@ -854,7 +860,7 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->warmth_lift = 0.10f;
         out->shadow_opacity = 0.48f; out->shadow_length = 0.75f; out->shadow_softness = 0.55f;
         out->rim_strength = 0.38f; out->body_shade = 0.40f; out->contact_ao = 0.35f;
-        out->cloud_shadow = 0.44f; out->water_shimmer = 0.38f;
+        out->cloud_shadow = 0.44f; out->water_shimmer = 0.28f;
 
         out->state_count = 1;
         out->states[0] = (LightingState){
@@ -900,6 +906,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->prop_shadows[1] = (PropShadow){ 200.0f, 286.0f, 11.0f, 5.0f, 20.0f, 0.65f, "" };
         out->prop_shadows[2] = (PropShadow){ 680.0f, 444.0f, 18.0f, 8.0f, 34.0f, 0.85f, "" };
         out->prop_shadows[3] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            .kind = PARTICLE_ERA_WOODS, .wx = 128.0f, .wy = 112.0f, .spread_x = 128.0f, .spread_y = 112.0f,
+            .r = 0.66f, .g = 0.78f, .b = 0.91f, .rate = 5.0f, .size = 1.0f, .speed = 1.0f, .life = 3.2f, .alpha = 0.80f
+        };
     } else if (place == PLACE_WORLD_2300AD) {
         lc_copy_str(out->name, sizeof out->name, "2300 A.D. Overworld");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "ruined_2300");
@@ -959,6 +971,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->prop_shadows[3] = (PropShadow){ 920.0f, 304.0f, 16.0f, 7.0f, 24.0f, 0.74f, "" };
         out->prop_shadows[4] = (PropShadow){ 1160.0f, 750.0f, 16.0f, 7.0f, 24.0f, 0.72f, "" };
         out->prop_shadows[5] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.82f, "black_omen" };
+
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            .kind = PARTICLE_ERA_FUTURE, .wx = 128.0f, .wy = 112.0f, .spread_x = 128.0f, .spread_y = 112.0f,
+            .r = 0.52f, .g = 0.47f, .b = 0.42f, .rate = 7.0f, .size = 1.0f, .speed = 1.0f, .life = 2.0f, .alpha = 0.85f
+        };
     } else if (place == PLACE_WORLD_65MBC) {
         lc_copy_str(out->name, sizeof out->name, "65,000,000 B.C. Overworld");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "daylight");
@@ -968,7 +986,7 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->warmth_lift = 0.10f;
         out->shadow_opacity = 0.46f; out->shadow_length = 0.74f; out->shadow_softness = 0.48f;
         out->rim_strength = 0.36f; out->body_shade = 0.38f; out->contact_ao = 0.34f;
-        out->cloud_shadow = 0.38f; out->water_shimmer = 0.58f;
+        out->cloud_shadow = 0.38f; out->water_shimmer = 0.38f;
 
         out->source_count = 3;
         out->sources[0] = (LightSourceTuning){
@@ -998,6 +1016,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         out->prop_shadow_count = 2;
         out->prop_shadows[0] = (PropShadow){ 856.0f, 578.0f, 22.0f, 9.0f, 32.0f, 0.80f, "" };
         out->prop_shadows[1] = (PropShadow){ 520.0f, 272.0f, 16.0f, 7.0f, 24.0f, 0.68f, "" };
+
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            .kind = PARTICLE_ERA_VOLCANIC, .wx = 128.0f, .wy = 112.0f, .spread_x = 128.0f, .spread_y = 112.0f,
+            .r = 0.61f, .g = 0.56f, .b = 0.49f, .rate = 7.0f, .size = 1.0f, .speed = 1.0f, .life = 3.2f, .alpha = 0.85f
+        };
     } else if (place == PLACE_WORLD_12000BC) {
         lc_copy_str(out->name, sizeof out->name, "12,000 B.C. Dark Ages");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "zeal_sky");
@@ -1070,6 +1094,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
 
         out->prop_shadow_count = 1;
         out->prop_shadows[0] = (PropShadow){ 808.0f, 418.0f, 20.0f, 8.0f, 28.0f, 0.65f, "" };
+
+        out->emitter_count = 1;
+        out->emitters[0] = (ParticleEmitter){
+            .kind = PARTICLE_ERA_ZEAL, .wx = 128.0f, .wy = 112.0f, .spread_x = 128.0f, .spread_y = 112.0f,
+            .r = 0.72f, .g = 0.89f, .b = 1.00f, .rate = 7.0f, .size = 1.0f, .speed = 1.0f, .life = 3.4f, .alpha = 0.90f
+        };
     } else if (place == PLACE_WORLD_FALL) {
         lc_copy_str(out->name, sizeof out->name, "12,000 B.C. After the Fall");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "night_forest");

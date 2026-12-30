@@ -104,3 +104,16 @@ rx = 20.0
 ry = 8.0
 height = 28.0
 opacity_scale = 0.65
+
+[[particles]]
+kind = "zeal_updraft"
+x = 128.0
+y = 112.0
+spread_x = 128.0
+spread_y = 112.0
+color = [0.72, 0.89, 1.00]
+rate = 7.0
+size = 1.0
+speed = 1.0
+life = 3.4
+alpha = 0.90

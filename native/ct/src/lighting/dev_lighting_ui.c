@@ -1,9 +1,9 @@
 /*
- * dev_lighting_ui.c: 4-tab interactive lighting editor HUD lifecycle,
+ * dev_lighting_ui.c: 5-tab interactive lighting & FX editor HUD lifecycle,
  * input controller, overlay presentation, and lighting.h editor facade.
  *
  * Toggleable with F9 at any time (or launched open via --light-editor / CT_LIGHT_EDITOR=1).
- * Organized into GLOBAL, SCENE, LIGHT, and SPRITE panes, with live [SAVE], [RELOAD], and [RESET]
+ * Organized into GLOBAL, SCENE, LIGHT, SPRITE, and FX panes, with live [SAVE], [RELOAD], and [RESET]
  * backed by TOML files in lighting/ and immutable built-in defaults.
  * Keeps no gameplay state (excluded from state/run-ahead in CMakeLists.txt).
  */
@@ -33,7 +33,8 @@ DevUiState dev_ui = {
     .hover_slider = -1,
     .hover_ctrl = HOVER_NONE,
     .last_mode = LIGHTING_OFF,
-    .last_on_mode = LIGHTING_SMOOTH
+    .last_on_mode = LIGHTING_SMOOTH,
+    .stamp_kind = -1
 };
 
 static nshvc_image overlay_img;
@@ -87,6 +88,8 @@ static void ensure_init(void)
             dev_ui.current_tab = TAB_LIGHT;
         } else if (strcmp(tab, "sprite") == 0) {
             dev_ui.current_tab = TAB_SPRITE;
+        } else if (strcmp(tab, "fx") == 0) {
+            dev_ui.current_tab = TAB_FX;
         }
     }
 }
@@ -126,14 +129,26 @@ static void reload_current_scene(void)
         if (dev_ui.selected_source >= dev_ui.live_scene.source_count) {
             dev_ui.selected_source = 0;
         }
+        if (dev_ui.selected_emitter >= dev_ui.live_scene.emitter_count) {
+            dev_ui.selected_emitter = 0;
+        }
         if (dev_ui.preview_state >= dev_ui.live_scene.state_count) {
             dev_ui.preview_state = DEV_STATE_AUTO;
         }
+        dev_ui.stamp_kind = -1;
+        dev_ui.stamp_dragging = false;
+        dev_ui.fx_drag_mode = FX_DRAG_NONE;
         dev_ui_sync_selected_light();
     }
 }
 
 /* ---- Public dev_lighting_ui.h state accessors ---- */
+
+bool dev_lighting_bypass_particles(void)
+{
+    ensure_init();
+    return dev_ui.open && dev_ui.space_bypass;
+}
 
 bool dev_lighting_is_open(void)
 {
@@ -196,6 +211,11 @@ const LightingScene *dev_lighting_sync_scene(u16 place)
         dev_ui.preset_dropdown_open = false;
         dev_ui.preset_dropdown_hover = -1;
         dev_ui.selected_source = 0;
+        dev_ui.selected_emitter = 0;
+        dev_ui.stamp_kind = -1;
+        dev_ui.stamp_dragging = false;
+        dev_ui.fx_drag_mode = FX_DRAG_NONE;
+        dev_ui.dummy_party_placed = false;
         dev_ui_sync_selected_light();
         dev_ui.place_mode = false;
         dev_ui.drag_light = -1;
@@ -258,7 +278,7 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
             for (int t = 0; t < TAB_COUNT; t++) {
                 int tx = PAD_X + t * (tab_w + 2);
                 if (lx >= tx && lx < tx + tab_w) {
-                    new_hover_ctrl = HOVER_TAB_GLOBAL + t;
+                    new_hover_ctrl = (t == TAB_FX) ? HOVER_TAB_FX : (HOVER_TAB_GLOBAL + t);
                 }
             }
         } else if (has_state_bar && ly >= STATE_Y && ly < STATE_Y + STATE_H) {
@@ -267,6 +287,9 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
             } else if (lx >= PANEL_W - PAD_X - 26 && lx < PANEL_W - PAD_X) {
                 new_hover_ctrl = HOVER_STATE_NEXT;
             }
+        } else if (dev_ui.current_tab == TAB_FX &&
+                   (new_hover_ctrl = dev_ui_fx_hit_test_panel(lx, ly)) != HOVER_NONE) {
+            /* Handled by FX tab controls */
         } else if (ly >= sub_y && ly < sub_y + SUB_H) {
             if (dev_ui.current_tab == TAB_SPRITE) {
                 if (lx >= PAD_X && lx < PANEL_W - PAD_X) {
@@ -367,6 +390,9 @@ static void toggle_shadow_style(void)
 
 static void handle_panel_click(float lx)
 {
+    if (dev_ui.current_tab == TAB_FX && dev_ui_fx_handle_panel_click(dev_ui.hover_ctrl)) {
+        return;
+    }
     switch (dev_ui.hover_ctrl) {
     case HOVER_MODE:
         settings_cycle_lighting();
@@ -402,8 +428,13 @@ static void handle_panel_click(float lx)
     case HOVER_TAB_SCENE:
     case HOVER_TAB_LIGHT:
     case HOVER_TAB_SPRITE:
-        dev_ui.current_tab = dev_ui.hover_ctrl - HOVER_TAB_GLOBAL;
+    case HOVER_TAB_FX:
+        dev_ui.current_tab = (dev_ui.hover_ctrl == HOVER_TAB_FX)
+                           ? TAB_FX
+                           : (dev_ui.hover_ctrl - HOVER_TAB_GLOBAL);
         dev_ui.active_slider = -1;
+        dev_ui.preset_dropdown_open = false;
+        dev_ui.preset_dropdown_hover = -1;
         if (dev_ui.current_tab != TAB_LIGHT) {
             dev_ui.place_mode = false;
             dev_ui.drag_light = -1;
@@ -411,6 +442,11 @@ static void handle_panel_click(float lx)
             dev_ui.aiming_light = false;
         } else {
             dev_ui_sync_selected_light();
+        }
+        if (dev_ui.current_tab != TAB_FX) {
+            dev_ui.stamp_kind = -1;
+            dev_ui.stamp_dragging = false;
+            dev_ui.fx_drag_mode = FX_DRAG_NONE;
         }
         dev_ui.dirty = true;
         break;
@@ -531,6 +567,12 @@ static void handle_panel_click(float lx)
             if (dev_ui.selected_source >= dev_ui.live_scene.source_count) {
                 dev_ui.selected_source = 0;
             }
+            if (dev_ui.selected_emitter >= dev_ui.live_scene.emitter_count) {
+                dev_ui.selected_emitter = 0;
+            }
+            dev_ui.stamp_kind = -1;
+            dev_ui.stamp_dragging = false;
+            dev_ui.fx_drag_mode = FX_DRAG_NONE;
             dev_ui_sync_selected_light();
         }
         dev_ui_set_flash(FLASH_RESET);
@@ -788,9 +830,15 @@ bool dev_lighting_update(const nshvc_input *input)
         dev_ui.dirty = true;
     }
     if (dev_ui.active_slider < 0 && dev_ui.drag_light < 0 && dev_ui.drag_tile_rule < 0 &&
-        !dev_ui.aiming_light && lighting_config_poll_changes()) {
+        !dev_ui.aiming_light && dev_ui.fx_drag_mode == FX_DRAG_NONE && !dev_ui.stamp_dragging &&
+        lighting_config_poll_changes()) {
         reload_current_scene();
         dev_ui_set_flash(FLASH_RELOADED);
+    }
+    bool sp = dev_ui.open && NSHVC_KEY_HELD(input, KEY_SPACE);
+    if (sp != dev_ui.space_bypass) {
+        dev_ui.space_bypass = sp;
+        dev_ui.dirty = true;
     }
     if (!dev_ui.open) {
         dev_ui.mouse_was_down = (input->pointer.buttons & 1) != 0;
@@ -800,6 +848,10 @@ bool dev_lighting_update(const nshvc_input *input)
         dev_ui.drag_light = -1;
         dev_ui.drag_tile_rule = -1;
         dev_ui.aiming_light = false;
+        dev_ui.stamp_kind = -1;
+        dev_ui.stamp_dragging = false;
+        dev_ui.fx_drag_mode = FX_DRAG_NONE;
+        dev_ui.space_bypass = false;
         return false;
     }
 
@@ -866,8 +918,15 @@ bool dev_lighting_update(const nshvc_input *input)
     }
 
     bool canvas_consumed = dd_consumed_press;
+    if ((dev_ui.current_tab == TAB_FX || dev_ui.dummy_party_on ||
+         dev_ui.fx_drag_mode != FX_DRAG_NONE || dev_ui.stamp_dragging) &&
+        !dd_consumed_press && dev_ui.active_slider < 0) {
+        if (dev_ui_fx_handle_world(input, pressed, down, rpressed, inside)) {
+            canvas_consumed = true;
+        }
+    }
     if (dev_ui.current_tab == TAB_LIGHT && !inside && !dd_consumed_press &&
-        input->pointer.inside && dev_ui_in_editable_scene()) {
+        !canvas_consumed && input->pointer.inside && dev_ui_in_editable_scene()) {
         if (handle_world_click(input, pressed, rpressed)) {
             canvas_consumed = true;
         }
@@ -879,7 +938,7 @@ bool dev_lighting_update(const nshvc_input *input)
 
     dev_ui.mouse_was_down = down;
     dev_ui.rmouse_was_down = rdown;
-    return inside || dev_ui.active_slider >= 0 || canvas_consumed;
+    return inside || dev_ui.active_slider >= 0 || canvas_consumed || dev_ui.space_bypass;
 }
 
 void dev_lighting_draw(void)
@@ -890,10 +949,12 @@ void dev_lighting_draw(void)
         if (dev_ui.overlay_shown) {
             nshvc_overlay_set(DEV_OVERLAY_ID, (nshvc_image){ 0 }, NULL, 0.0f);
             dev_fps_hide();
+            dev_ui_fx_hide_gizmos();
             dev_ui.overlay_shown = false;
         }
         return;
     }
+    dev_ui_fx_draw_gizmos();
     if (overlay_img.id == 0) {
         overlay_img = nshvc_image_create(PANEL_W, PANEL_H, NSHVC_IMAGE_RGBA);
         dev_ui.dirty = true;

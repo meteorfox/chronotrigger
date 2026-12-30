@@ -1,5 +1,5 @@
 /*
- * dev_ui_render.c: renders the 4-tab F9 lighting editor panel onto a DevCanvas.
+ * dev_ui_render.c: renders the 5-tab F9 lighting editor panel onto a DevCanvas.
  */
 #include <math.h>
 #include <stdio.h>
@@ -141,13 +141,14 @@ static void render_header_and_tabs(DevCanvas *c, const UiPalette *p, int esi, in
     dev_canvas_stroke(c, BAR_GUIDE_X, BAR_Y, BAR_GUIDE_W, BAR_H, dev_ui.guides_on ? p->tab_border : p->border);
     dev_canvas_text_centered(c, BAR_GUIDE_X, BAR_Y + 5, BAR_GUIDE_W, gname, dev_ui.guides_on ? p->track_hot : p->txt_dim);
 
-    /* 4 Category Tabs: GLOBAL | SCENE | LIGHT | SPRITE */
-    static const char *tab_names[TAB_COUNT] = { "GLOBAL", "SCENE", "LIGHT", "SPRITE" };
+    /* 5 Category Tabs: GLOBAL | SCENE | LIGHT | SPRITE | FX */
+    static const char *tab_names[TAB_COUNT] = { "GLOBAL", "SCENE", "LIGHT", "SPRITE", "FX" };
     int tab_w = (PANEL_W - 2 * PAD_X - (TAB_COUNT - 1) * 2) / TAB_COUNT;
     for (int t = 0; t < TAB_COUNT; t++) {
         int tx = PAD_X + t * (tab_w + 2);
         bool active = (t == dev_ui.current_tab);
-        bool hot = (dev_ui.hover_ctrl == HOVER_TAB_GLOBAL + t);
+        int tab_hover_id = (t == TAB_FX) ? HOVER_TAB_FX : (HOVER_TAB_GLOBAL + t);
+        bool hot = (dev_ui.hover_ctrl == tab_hover_id);
         dev_canvas_fill(c, tx, TABS_Y, tab_w, TABS_H, active ? p->tab_active : hot ? p->btn_hot : p->btn_bg);
         dev_canvas_stroke(c, tx, TABS_Y, tab_w, TABS_H, active ? p->tab_border : p->border);
         dev_canvas_text_centered(c, tx, TABS_Y + 5, tab_w, tab_names[t], active ? p->txt : p->txt_dim);
@@ -369,6 +370,8 @@ static void render_tab_sub_header(DevCanvas *c, const UiPalette *p, int esi, int
                         HOVER_SUB_PREV, HOVER_SUB_NEXT, p->track_hot, p->header_bg, p->border);
     } else if (dev_ui.current_tab == TAB_LIGHT) {
         render_light_tab_bars(c, p, src);
+    } else if (dev_ui.current_tab == TAB_FX) {
+        dev_ui_fx_render_bars(c);
     } else {
         const char *sh_desc = shown_shadow == NSHVC_SHADOW_SPRITE
                             ? "SHAPE: SPRITE SILHOUETTE"
@@ -437,6 +440,8 @@ static void render_sliders(DevCanvas *c, const UiPalette *p)
         char vbuf[16];
         if (s->decimals == 0) {
             snprintf(vbuf, sizeof vbuf, "%3.0f", val);
+        } else if (s->decimals == 1) {
+            snprintf(vbuf, sizeof vbuf, "%4.1f", val);
         } else {
             snprintf(vbuf, sizeof vbuf, "%.2f", val);
         }
@@ -497,8 +502,35 @@ static void render_footer(DevCanvas *c, const UiPalette *p, int esi, int src)
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "ADD SELECTED PRESET TO MAP", p->track_green);
     } else if (dev_ui.hover_ctrl == HOVER_PRS_APPLY) {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "APPLY PRESET TO SELECTED LIGHT", p->track_cyan);
+    } else if (dev_ui.hover_ctrl >= HOVER_FX_STAMP_0 && dev_ui.hover_ctrl <= HOVER_FX_STAMP_7) {
+        const char *fmsg = (dev_ui.hover_ctrl == HOVER_FX_STAMP_7) ? "DELETE SELECTED PARTICLE EMITTER"
+                         : (dev_ui.hover_ctrl == HOVER_FX_STAMP_0 + 6) ? "CLICK/DRAG TO STAMP ERA FX (CYCLES)"
+                         : "DRAG OR CLICK MAP TO STAMP FX";
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, fmsg,
+                                 dev_ui.hover_ctrl == HOVER_FX_STAMP_7 ? p->track_red : p->track_green);
+    } else if (dev_ui.hover_ctrl >= HOVER_FX_Z_BEHIND && dev_ui.hover_ctrl <= HOVER_FX_Z_FRONT) {
+        const char *zmsg = (dev_ui.hover_ctrl == HOVER_FX_Z_BEHIND) ? "BEHIND SCENERY & CHARACTERS"
+                         : (dev_ui.hover_ctrl == HOVER_FX_Z_FLOOR)  ? "FLOOR LAYER (UNDER PARTY)"
+                         : "FOREGROUND (OVER SPRITES)";
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, zmsg, p->track_cyan);
+    } else if (dev_ui.hover_ctrl == HOVER_FX_EXCL) {
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TOGGLE RED NO-FLY EXCLUSION RING", p->track_red);
+    } else if (dev_ui.hover_ctrl == HOVER_FX_CEIL) {
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TOGGLE DESPAWN CEILING LINE", p->track_hot);
+    } else if (dev_ui.hover_ctrl == HOVER_FX_DLG) {
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TOGGLE DIALOGUE BOX GHOST CHECK", p->track_cyan);
+    } else if (dev_ui.hover_ctrl == HOVER_FX_PARTY) {
+        dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TOGGLE DRAGGABLE PARTY SILHOUETTES", p->track_green);
     } else if (dev_ui.hover_slider >= 0) {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TICK=SAVED/DEF | R-CLICK: SNAP", p->txt_dim);
+    } else if (dev_ui.current_tab == TAB_FX) {
+        if (dev_ui.space_bypass) {
+            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "SPACE HELD: FX HIDDEN (ORIGINAL)", p->track_hot);
+        } else if (dev_ui.stamp_kind >= 0) {
+            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "CLICK MAP: DROP | R-CLICK: CANCEL", p->track_green);
+        } else {
+            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "DRAG HANDLES ON MAP | SPACE: A/B", p->track_cyan);
+        }
     } else if (dev_ui.current_tab == TAB_LIGHT) {
         if (dev_ui.live_scene.source_count <= 0) {
             dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "USE +ADD OR PRESET + FOR LIGHTS", p->txt_dim);

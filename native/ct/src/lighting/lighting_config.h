@@ -38,8 +38,21 @@ enum {
     PARTICLE_BRAZIER      = 6, /* sequential blue brazier ignition pops + straight cold idle embers */
     PARTICLE_BLACK_WIND   = 7, /* intermittent 4x1/6x1 ground-plane violet-slate corridor wind gusts */
     PARTICLE_MANA_SIPHON  = 8, /* accelerating 1x1 ritual motes pulled inward toward summoning altar */
-    PARTICLE_ALTAR_STATIC = 9, /* brief 2x2 dark-magenta/white static ticks snapping on altar floor tiles */
-    PARTICLE_TIME_GATE    = 10 /* 6-8 1x1 cyan/white pixels pulled inward along a spiral to a Time Gate rim */
+    PARTICLE_ALTAR_STATIC = 9,  /* brief 2x2 dark-magenta/white static ticks snapping on altar floor tiles */
+    PARTICLE_TIME_GATE    = 10, /* 6-8 1x1 cyan/white pixels pulled inward along a spiral to a Time Gate rim */
+    PARTICLE_ERA_FAIR     = 11, /* 1000 A.D. sunlit dust & occasional Millennial Fair petal/confetti motes */
+    PARTICLE_ERA_WOODS    = 12, /* 600 A.D. cool woodland mist & rare 2-frame ground dew/rain splashes */
+    PARTICLE_ERA_FUTURE   = 13, /* 2300 A.D. windswept wasteland grit & rare failing electrical spark pops */
+    PARTICLE_ERA_ZEAL     = 14, /* 12,000 B.C. ethereal upward-drifting luminous sky-updraft motes */
+    PARTICLE_ERA_VOLCANIC = 15  /* 65,000,000 B.C. drifting volcanic ash flakes & rare rising thermal embers */
+};
+
+/* Plain-English Z-layer placement for [[particles]] emitters. */
+enum {
+    PARTICLE_Z_AUTO   = 0, /* archetype default */
+    PARTICLE_Z_BEHIND = 1, /* behind scenery (BG2 + Backdrop, tucked behind BG1 foliage/props) */
+    PARTICLE_Z_FLOOR  = 2, /* floor / under party (BG1 + BG2 + Backdrop, never crosses sprites) */
+    PARTICLE_Z_FRONT  = 3  /* foreground / over sprites (all layers) */
 };
 
 /* Era categories for reusable light source presets (lighting/light_presets.toml). */
@@ -204,6 +217,10 @@ typedef struct ParticleEmitter {
     float fade_scroll_y0;   /* if > fade_scroll_y1: fades 0 at y0 -> 1 at y1 */
     float fade_scroll_y1;
     char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+    int z_layer;            /* PARTICLE_Z_AUTO..PARTICLE_Z_FRONT */
+    float ceiling;          /* hard vertical rise ceiling above wy in dots (0 = default) */
+    float excl_x, excl_y;   /* circular no-fly exclusion center (world dots) */
+    float excl_r;           /* circular exclusion radius in dots (0 = disabled / archetype default) */
 } ParticleEmitter;
 
 /* Reusable light source preset grouped by era (lighting/light_presets.toml). */

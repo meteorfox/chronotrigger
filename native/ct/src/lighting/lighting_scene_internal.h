@@ -38,6 +38,7 @@ void ls_push_shadow(nshvc_shadow_caster *shadows, uint32_t *count,
                     float height, float opacity, uint8_t kind);
 void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count,
                               float opacity, bool world);
+bool ls_battle_figure_bounds(u8 f, int *min_x, int *max_x, int *min_y, int *max_y);
 void ls_collect_unlit_rects(nshvc_rect *rects, uint32_t *count, bool battle, bool world);
 
 /* Conditional [[states]] trigger evaluation and smoothstep crossfade tracking */

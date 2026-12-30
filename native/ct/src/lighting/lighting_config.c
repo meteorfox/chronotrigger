@@ -288,7 +288,7 @@ void lc_sanitize_scene(LightingScene *sc)
     if (sc->emitter_count > LIGHT_EMITTERS_MAX) sc->emitter_count = LIGHT_EMITTERS_MAX;
     for (int i = 0; i < sc->emitter_count; i++) {
         ParticleEmitter *em = &sc->emitters[i];
-        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_TIME_GATE) {
+        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_ERA_VOLCANIC) {
             em->kind = PARTICLE_EMBERS;
         }
         em->wx = lc_clampf_safe(em->wx, -512.0f, 4096.0f, 128.0f);
@@ -305,6 +305,13 @@ void lc_sanitize_scene(LightingScene *sc)
         em->alpha = lc_clampf_safe(em->alpha, 0.02f, 1.0f, 0.80f);
         em->fade_scroll_y0 = lc_clampf_safe(em->fade_scroll_y0, -512.0f, 4096.0f, 0.0f);
         em->fade_scroll_y1 = lc_clampf_safe(em->fade_scroll_y1, -512.0f, 4096.0f, 0.0f);
+        if (em->z_layer < PARTICLE_Z_AUTO || em->z_layer > PARTICLE_Z_FRONT) {
+            em->z_layer = PARTICLE_Z_AUTO;
+        }
+        em->ceiling = lc_clampf_safe(em->ceiling, 0.0f, 224.0f, 0.0f);
+        em->excl_x = lc_clampf_safe(em->excl_x, -512.0f, 4096.0f, 0.0f);
+        em->excl_y = lc_clampf_safe(em->excl_y, -512.0f, 4096.0f, 0.0f);
+        em->excl_r = lc_clampf_safe(em->excl_r, 0.0f, 256.0f, 0.0f);
     }
 }
 

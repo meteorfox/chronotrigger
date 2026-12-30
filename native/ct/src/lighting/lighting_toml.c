@@ -235,6 +235,11 @@ static int parse_particle_kind(const char *val, int fallback)
     if (lc_str_ieq(buf, "mana_siphon")) return PARTICLE_MANA_SIPHON;
     if (lc_str_ieq(buf, "altar_static")) return PARTICLE_ALTAR_STATIC;
     if (lc_str_ieq(buf, "time_gate")) return PARTICLE_TIME_GATE;
+    if (lc_str_ieq(buf, "fair_motes") || lc_str_ieq(buf, "era_fair")) return PARTICLE_ERA_FAIR;
+    if (lc_str_ieq(buf, "woods_mist") || lc_str_ieq(buf, "era_woods")) return PARTICLE_ERA_WOODS;
+    if (lc_str_ieq(buf, "future_grit") || lc_str_ieq(buf, "era_future")) return PARTICLE_ERA_FUTURE;
+    if (lc_str_ieq(buf, "zeal_updraft") || lc_str_ieq(buf, "era_zeal")) return PARTICLE_ERA_ZEAL;
+    if (lc_str_ieq(buf, "volcanic_ash") || lc_str_ieq(buf, "era_volcanic")) return PARTICLE_ERA_VOLCANIC;
     return fallback;
 }
 
@@ -251,6 +256,11 @@ static const char *particle_kind_name(int kind)
     case PARTICLE_MANA_SIPHON:  return "mana_siphon";
     case PARTICLE_ALTAR_STATIC: return "altar_static";
     case PARTICLE_TIME_GATE:    return "time_gate";
+    case PARTICLE_ERA_FAIR:     return "fair_motes";
+    case PARTICLE_ERA_WOODS:    return "woods_mist";
+    case PARTICLE_ERA_FUTURE:   return "future_grit";
+    case PARTICLE_ERA_ZEAL:     return "zeal_updraft";
+    case PARTICLE_ERA_VOLCANIC: return "volcanic_ash";
     default:                    return "embers";
     }
 }
@@ -298,6 +308,26 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
     case PARTICLE_TIME_GATE:
         em->r = 0.290f; em->g = 0.808f; em->b = 1.000f; /* #4ACEFF */
         em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 0.85f; em->alpha = 1.0f;
+        break;
+    case PARTICLE_ERA_FAIR:
+        em->r = 1.000f; em->g = 0.965f; em->b = 0.800f; /* #FFF6CC */
+        em->rate = 6.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.6f; em->alpha = 0.85f;
+        break;
+    case PARTICLE_ERA_WOODS:
+        em->r = 0.659f; em->g = 0.784f; em->b = 0.910f; /* #A8C8E8 */
+        em->rate = 6.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.2f; em->alpha = 0.80f;
+        break;
+    case PARTICLE_ERA_FUTURE:
+        em->r = 0.518f; em->g = 0.471f; em->b = 0.424f; /* #84786C */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 2.0f; em->alpha = 0.85f;
+        break;
+    case PARTICLE_ERA_ZEAL:
+        em->r = 0.722f; em->g = 0.894f; em->b = 1.000f; /* #B8E4FF */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.4f; em->alpha = 0.90f;
+        break;
+    case PARTICLE_ERA_VOLCANIC:
+        em->r = 0.612f; em->g = 0.557f; em->b = 0.494f; /* #9C8E7E */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.2f; em->alpha = 0.85f;
         break;
     default: /* PARTICLE_EMBERS */
         em->r = 1.000f; em->g = 0.647f; em->b = 0.255f; /* #FFA541 */
@@ -1043,6 +1073,22 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 em->wy = fv;
             } else if (lc_str_ieq(k, "spread") && parse_float_array(v, arr, 2) == 2) {
                 em->spread_x = arr[0]; em->spread_y = arr[1];
+            } else if (lc_str_ieq(k, "spread_x") && parse_float(v, &fv)) {
+                em->spread_x = fv;
+            } else if (lc_str_ieq(k, "spread_y") && parse_float(v, &fv)) {
+                em->spread_y = fv;
+            } else if (lc_str_ieq(k, "z_layer")) {
+                char zb[24];
+                if (parse_string(v, zb, sizeof zb)) {
+                    if (lc_str_ieq(zb, "behind") || lc_str_ieq(zb, "bg2")) em->z_layer = PARTICLE_Z_BEHIND;
+                    else if (lc_str_ieq(zb, "floor") || lc_str_ieq(zb, "under")) em->z_layer = PARTICLE_Z_FLOOR;
+                    else if (lc_str_ieq(zb, "front") || lc_str_ieq(zb, "over")) em->z_layer = PARTICLE_Z_FRONT;
+                    else em->z_layer = PARTICLE_Z_AUTO;
+                }
+            } else if (lc_str_ieq(k, "ceiling") && parse_float(v, &fv)) {
+                em->ceiling = fv;
+            } else if (lc_str_ieq(k, "exclude") && parse_float_array(v, arr, 3) == 3) {
+                em->excl_x = arr[0]; em->excl_y = arr[1]; em->excl_r = arr[2];
             } else if (lc_str_ieq(k, "color") && parse_float_array(v, arr, 3) == 3) {
                 em->r = arr[0]; em->g = arr[1]; em->b = arr[2];
                 em_set_mask[ei] |= (1u << 0);
@@ -1440,6 +1486,19 @@ bool lighting_config_save_scene(const LightingScene *in)
                 em->r, em->g, em->b, em->rate, em->size, em->speed, em->life, em->alpha);
         if (em->fade_scroll_y0 > em->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", em->fade_scroll_y0, em->fade_scroll_y1);
+        }
+        if (em->z_layer == PARTICLE_Z_BEHIND) {
+            fprintf(f, "z_layer = \"behind\"\n");
+        } else if (em->z_layer == PARTICLE_Z_FLOOR) {
+            fprintf(f, "z_layer = \"floor\"\n");
+        } else if (em->z_layer == PARTICLE_Z_FRONT) {
+            fprintf(f, "z_layer = \"front\"\n");
+        }
+        if (em->ceiling > 0.5f) {
+            fprintf(f, "ceiling = %.1f\n", em->ceiling);
+        }
+        if (em->excl_r > 0.5f) {
+            fprintf(f, "exclude = [%.1f, %.1f, %.1f]\n", em->excl_x, em->excl_y, em->excl_r);
         }
         if (em->only_when[0] != '\0') {
             fprintf(f, "only_when = \"%s\"\n", em->only_when);

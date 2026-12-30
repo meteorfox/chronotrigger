@@ -204,6 +204,7 @@ static int preview_state_mode(void) { return dev_lighting_preview_state(); }
 static void report_live_state_mask(u32 mask) { dev_lighting_set_live_state_mask(mask); }
 static bool editor_guides_on(void) { return dev_lighting_guides_on(); }
 static bool editor_is_open(void) { return dev_lighting_is_open(); }
+static bool editor_bypass_particles(void) { return dev_lighting_bypass_particles(); }
 #else
 static const LightingScene *sync_scene_for_place(u16 place)
 {
@@ -219,6 +220,7 @@ static int preview_state_mode(void) { return LS_STATE_PREVIEW_AUTO; }
 static void report_live_state_mask(u32 mask) { (void)mask; }
 static bool editor_guides_on(void) { return false; }
 static bool editor_is_open(void) { return false; }
+static bool editor_bypass_particles(void) { return false; }
 #endif
 
 /* ---- Generic Data-Driven Scene Lighting Builder ---- */
@@ -340,11 +342,17 @@ static void build_scene_lighting(nshvc_lighting *L,
         L->shadow_layers = S->shadow_bg2_only
                          ? NSHVC_LIGHT_BG2
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2);
+        L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
+        L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
+        L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     } else {
         L->lit_layers = NSHVC_LIGHT_ALL;
         L->shadow_layers = S->shadow_bg2_only
                          ? (NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP)
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP);
+        L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
+        L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
+        L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     }
 
     if (tilted) {
@@ -664,13 +672,22 @@ void lighting_draw_scene(void)
         lighting_battle_apply(&L, lights, &light_count, shadows, shadow_count, G, t);
     }
 
+    bool bypass_fx = editor_bypass_particles();
+    if (bypass_fx) {
+        L.water_shimmer = 0.0f;
+    }
+
     L.light_count = light_count;
     L.shadow_count = shadow_count;
     nshvc_lighting_set(&L);
 
-    if (settings_particles()) {
+    if (settings_particles() && !bypass_fx) {
         lighting_particles_update_and_submit(S, smooth_w, unlit_rects, unlit_rect_count,
-                                             L.style, t, world, battle);
+                                             L.style, t, world, battle,
+                                             (int)L.shake_x, (int)L.shake_y);
+    } else if (bypass_fx) {
+        /* Hold-Spacebar A/B bypass: hide particles immediately without clearing the pool. */
+        nshvc_particles_set(NULL);
     } else {
         lighting_particles_reset();
         nshvc_particles_set(NULL);

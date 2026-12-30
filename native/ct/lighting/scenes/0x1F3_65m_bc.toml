@@ -19,7 +19,7 @@ rim_strength = 0.36
 body_shade = 0.38
 contact_ao = 0.34
 cloud_shadow = 0.38
-water_shimmer = 0.58
+water_shimmer = 0.38
 
 [[sources]]
 name = "IOKA BONFIRE"
@@ -92,3 +92,16 @@ rx = 16.0
 ry = 7.0
 height = 24.0
 opacity_scale = 0.68
+
+[[particles]]
+kind = "volcanic_ash"
+x = 128.0
+y = 112.0
+spread_x = 128.0
+spread_y = 112.0
+color = [0.61, 0.56, 0.49]
+rate = 7.0
+size = 1.0
+speed = 1.0
+life = 3.2
+alpha = 0.85

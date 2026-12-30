@@ -267,6 +267,36 @@ static int world_party_member_of_tile(u32 tile)
     return -1;
 }
 
+bool ls_battle_figure_bounds(u8 f, int *min_x, int *max_x, int *min_y, int *max_y)
+{
+    if (f >= FIGHTERS || picture.sprite_tiles == NULL || picture.sprite_tiles->tiles == NULL) {
+        return false;
+    }
+    const BattleFigure *fig = &figures[f];
+    if (!fig->present || fig->hiding != FIGURE_SEEN) {
+        return false;
+    }
+    const Mover *mv = figure_mover(f);
+    int bx = mv->x + fig->shift_x + field_slide_x;
+    int by = mv->y + fig->shift_y + field_slide_y;
+    bool seen = false;
+    int lx0 = 0, lx1 = 0, ly0 = 0, ly1 = 0;
+    for (unsigned s = 0; s < fig->sprite_count; s++) {
+        Sprite part = fig->sprites[s];
+        part.large = true;
+        scan_sprite_opaque_bounds(&part, bx + part.x, by + part.y,
+                                  &seen, &lx0, &lx1, &ly0, &ly1);
+    }
+    if (!seen) {
+        return false;
+    }
+    if (min_x) *min_x = lx0;
+    if (max_x) *max_x = lx1;
+    if (min_y) *min_y = ly0;
+    if (max_y) *max_y = ly1;
+    return true;
+}
+
 /* Collects shadow casters for visible field party/NPCs, battle fighters, or grounded overworld party walkers. */
 void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count, float opacity, bool world)
 {
@@ -318,23 +348,16 @@ void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count, flo
 
     if (ls_in_battle()) {
         for (unsigned n = 0; n < FIGHTERS; n++) {
-            const BattleFigure *fig = &figures[n];
-            if (!fig->present || fig->hiding != FIGURE_SEEN) {
-                continue;
-            }
-            const Mover *mv = figure_mover(n);
-            int bx = mv->x + fig->shift_x + field_slide_x;
-            int by = mv->y + fig->shift_y + field_slide_y;
-            bool seen = false;
             int min_x = 0, max_x = 0, min_y = 0, max_y = 0;
-            for (unsigned s = 0; s < fig->sprite_count; s++) {
-                Sprite part = fig->sprites[s];
-                part.large = true;
-                scan_sprite_opaque_bounds(&part, bx + part.x, by + part.y,
-                                          &seen, &min_x, &max_x, &min_y, &max_y);
-            }
-            if (seen) {
-                push_bounds_shadow(shadows, count, min_x, max_x, min_y, max_y, opacity, false);
+            if (ls_battle_figure_bounds((u8)n, &min_x, &max_x, &min_y, &max_y)) {
+                /* Fade grounded silhouette shadow smoothly while a fighter leaps into mid-air
+                   so airborne sprites do not project detached floating shadows. */
+                float lift = (float)(-figures[n].shift_y);
+                float ground_w = 1.0f - ls_clampf((lift - 3.0f) / 10.0f, 0.0f, 0.85f);
+                if (ground_w > 0.05f) {
+                    push_bounds_shadow(shadows, count, min_x, max_x, min_y, max_y,
+                                       opacity * ground_w, false);
+                }
             }
         }
         return;
