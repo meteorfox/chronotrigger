@@ -73,6 +73,20 @@ typedef struct BattleCasterAura {
     bool    release;            /* true: brief release glint right as spell launches */
 } BattleCasterAura;
 
+/* Footwork anime dust puff events for battle dashes, hops, landings, and skids. */
+typedef enum BattleDustKind {
+    BATTLE_DUST_DASH    = 0,
+    BATTLE_DUST_TAKEOFF = 1,
+    BATTLE_DUST_LAND    = 2,
+    BATTLE_DUST_SKID    = 3
+} BattleDustKind;
+
+typedef struct BattleDustPuff {
+    float   x, y;               /* fighter boot ground position in picture dots */
+    float   dir_x, dir_y;       /* unit travel direction (dust kicks opposite) */
+    uint8_t kind;               /* BattleDustKind */
+} BattleDustPuff;
+
 /* Clears all active simulated particles (e.g. on scene change or lighting toggle off). */
 void lighting_particles_reset(void);
 
@@ -84,6 +98,9 @@ void lighting_particles_battle_burst(const BattleFxBurst *burst);
 
 /* Spawns subtle 16-bit magical caster aura particles around a spellcaster. */
 void lighting_particles_battle_aura(const BattleCasterAura *aura);
+
+/* Spawns subtle battle footwork dust puffs at a fighter's boots. */
+void lighting_particles_battle_dust(const BattleDustPuff *dust);
 
 /* Advances scene emitters and active particles by frame dt and submits them to nativeshvc. */
 void lighting_particles_update_and_submit(const LightingScene *S,

@@ -22,7 +22,8 @@ enum {
     BFX_SUB_AURA_ORBIT       = 3,
     BFX_SUB_AURA_GROUND_MIST = 4,
     BFX_SUB_AURA_PULSE_RING  = 5,
-    BFX_SUB_AURA_PULSE_RAY   = 6
+    BFX_SUB_AURA_PULSE_RAY   = 6,
+    BFX_SUB_DUST_PUFF        = 7
 };
 
 static const uint8_t BFX_FLOOR_MASK =
@@ -502,6 +503,75 @@ void lighting_particles_battle_aura(const BattleCasterAura *aura)
     }
 }
 
+static SimParticle *bfx_alloc_dust(uint8_t sub_type, uint8_t shape, uint8_t layer_mask)
+{
+    SimParticle *pt = lp_alloc();
+    pt->screen_space = true;
+    pt->emitter_idx = -1;
+    pt->kind = PARTICLE_KIND_BATTLE;
+    pt->shape = shape;
+    pt->layer_mask = layer_mask;
+    pt->variant = (uint8_t)(lp_rand01() < 0.5f ? 0 : 1);
+    pt->u.battle.elem = BATTLE_FX_NONE;
+    pt->u.battle.sub_type = sub_type;
+    return pt;
+}
+
+void lighting_particles_battle_dust(const BattleDustPuff *dust)
+{
+    if (dust == NULL) {
+        return;
+    }
+
+    float dx = dust->dir_x, dy = dust->dir_y;
+    float dlen = sqrtf(dx * dx + dy * dy);
+    bool has_dir = (dlen > 0.05f);
+    if (has_dir) {
+        dx /= dlen;
+        dy /= dlen;
+    } else {
+        dx = 1.0f;
+        dy = 0.0f;
+    }
+    /* Dust kicks opposite to travel direction (or slightly forward on a skid stop). */
+    float kx = (dust->kind == BATTLE_DUST_SKID) ? dx : -dx;
+    float ky = (dust->kind == BATTLE_DUST_SKID) ? dy : -dy;
+    bool bilateral = (dust->kind == BATTLE_DUST_LAND)
+                  || (dust->kind == BATTLE_DUST_TAKEOFF && !has_dir);
+
+    int puffs = bilateral ? 2 : (dust->kind == BATTLE_DUST_DASH ? 1 : 2);
+    int lobes = (dust->kind == BATTLE_DUST_DASH) ? 2 : 3;
+
+    for (int p = 0; p < puffs; p++) {
+        float side = bilateral ? (p == 0 ? -1.0f : 1.0f) : 0.0f;
+        float ox = bilateral
+                 ? side * lp_rand_range(2.6f, 4.6f)
+                 : kx * lp_rand_range(1.5f, 3.8f) + (float)p * kx * 2.0f;
+        float oy = -lp_rand_range(0.8f, 2.0f);
+
+        for (int l = 0; l < lobes; l++) {
+            SimParticle *pt = bfx_alloc_dust(BFX_SUB_DUST_PUFF, NSHVC_PARTICLE_PIXEL,
+                                             (l == 0) ? NSHVC_LIGHT_ALL : BFX_FLOOR_MASK);
+            pt->x = dust->x + ox + lp_rand_range(-1.8f, 1.8f);
+            pt->y = dust->y + oy + lp_rand_range(-1.1f, 0.7f);
+            float sp = lp_rand_range(10.35f, 23.0f);
+            if (bilateral) {
+                pt->vx = side * sp + lp_rand_range(-3.0f, 3.0f);
+                pt->vy = -lp_rand_range(6.9f, 16.1f);
+            } else {
+                pt->vx = kx * sp + lp_rand_range(-4.0f, 4.0f);
+                pt->vy = ky * (sp * 0.25f) - lp_rand_range(6.9f, 17.25f);
+            }
+            pt->life = lp_rand_range(0.20f, 0.30f);
+            pt->size = (l == 0) ? 2.0f : 1.0f;
+            pt->alpha = (l == 0) ? 0.94f : 0.86f;
+            pt->u.battle.ax = 0.0f;
+            pt->u.battle.ay = -6.0f;
+            pt->u.battle.drag = 6.2f;
+        }
+    }
+}
+
 static bool step_battle_fx(const ParticleStepCtx *ctx, SimParticle *pt)
 {
     uint8_t sub = pt->u.battle.sub_type;
@@ -589,6 +659,35 @@ static bool render_battle_fx(const ParticleRenderCtx *ctx, const SimParticle *pt
     float pw = 1.0f, ph = 1.0f;
     bool big = (pt->size >= 1.5f);
     uint8_t sub = pt->u.battle.sub_type;
+
+    if (sub == BFX_SUB_DUST_PUFF) {
+        /* 16-bit anime mini dust cloud: warm sunlit cream -> tan dither -> 1x1 fade. */
+        float soft_flag = 0.0f;
+        if (u < 0.32f) {
+            r = 0.94f; g = 0.90f; b = 0.78f; a *= 0.88f;
+            pw = big ? 3.0f : 2.0f; ph = 2.0f;
+        } else if (u < 0.68f) {
+            r = 0.80f; g = 0.73f; b = 0.58f; a *= 0.76f;
+            soft_flag = -1.0f; /* 2x2 checkerboard dither break-up */
+            pw = 2.0f; ph = 2.0f;
+        } else {
+            if ((tick & 1) != 0) return false;
+            r = 0.62f; g = 0.55f; b = 0.42f; a *= 0.58f;
+            pw = 1.0f; ph = 1.0f;
+        }
+        *out = (nshvc_particle){
+            .x = floorf(px), .y = floorf(py),
+            .size = 1.0f,
+            .r = r, .g = g, .b = b,
+            .alpha = a,
+            .additivity = 0.0f,
+            .vx = pw, .vy = ph,
+            .shape = NSHVC_PARTICLE_PIXEL,
+            .layer_mask = pt->layer_mask,
+            .softness = soft_flag
+        };
+        return true;
+    }
 
     if (sub >= BFX_SUB_AURA_TWINKLE) {
         /* Crisp 15 FPS stepped palette ramp for subtle magical caster aura particles. */

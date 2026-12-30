@@ -100,6 +100,14 @@ typedef struct BattleLightState {
     u8           prev_shake_frames[FIGHTERS];
     bool         contact_triggered[FIGHTERS];
     float        hit_cooldown[FIGHTERS];
+    /* Per-fighter footwork tracking for dash, hop, landing, and skid dust puffs. */
+    bool         foot_valid[FIGHTERS];
+    bool         in_air[FIGHTERS];
+    s8           peak_air[FIGHTERS];
+    float        prev_fx[FIGHTERS];
+    float        prev_fy[FIGHTERS];
+    float        prev_speed[FIGHTERS];
+    float        dust_cooldown[FIGHTERS];
     /* Smoothly damped single shadow-casting focal point per spell so orbiting
        effect sprites never whip or split character shadows. */
     bool         sh_valid;
@@ -1148,6 +1156,98 @@ void lighting_battle_apply(nshvc_lighting *L,
             if (bstate.hit_cooldown[f] < 0.0f) {
                 bstate.hit_cooldown[f] = 0.0f;
             }
+        }
+        if (bstate.dust_cooldown[f] > 0.0f) {
+            bstate.dust_cooldown[f] -= (float)dt;
+            if (bstate.dust_cooldown[f] < 0.0f) {
+                bstate.dust_cooldown[f] = 0.0f;
+            }
+        }
+    }
+
+    /* Subtle footwork dust puffs at grounded fighters' boots on dashes, takeoffs,
+       landings, and skid stops (automatically skipping floating/flying enemies). */
+    if (whiteout < 0.30f) {
+        float dt_f = (float)dt * 60.0f;
+        if (dt_f < 0.25f) dt_f = 1.0f;
+        for (unsigned f = 0; f < FIGHTERS; f++) {
+            const BattleFigure *fig = &figures[f];
+            bool grounded_actor = fig->present && !fig->is_out
+                               && fig->hiding == FIGURE_SEEN
+                               && !(is_enemy((u8)f) && (fig->look.marks & ENEMY_FLOATS));
+            if (!grounded_actor) {
+                bstate.foot_valid[f] = false;
+                bstate.in_air[f] = false;
+                bstate.peak_air[f] = 0;
+                continue;
+            }
+            const Mover *mv = figure_mover(f);
+            float mx = (float)mv->x;
+            float my = (float)mv->y;
+            s8 sy = fig->shift_y;
+
+            if (bstate.foot_valid[f]) {
+                float dx = mx - bstate.prev_fx[f];
+                float dy = my - bstate.prev_fy[f];
+                float dist = sqrtf(dx * dx + dy * dy);
+                float speed = dist / dt_f; /* dots per 60Hz frame */
+                bool magic_levitate = action_show.playing && is_magic_tech && dist < 0.25f;
+
+                int dust_kind = -1;
+                if (dist >= 28.0f) {
+                    /* Teleport/reposition: reset airborne tracking without spurious puffs. */
+                    bstate.in_air[f] = (sy <= -2);
+                    bstate.peak_air[f] = sy;
+                } else if (sy <= -2) {
+                    if (!bstate.in_air[f]) {
+                        bstate.in_air[f] = true;
+                        bstate.peak_air[f] = sy;
+                        if (!magic_levitate) {
+                            dust_kind = BATTLE_DUST_TAKEOFF;
+                        }
+                    } else if (sy < bstate.peak_air[f]) {
+                        bstate.peak_air[f] = sy;
+                    }
+                } else {
+                    if (bstate.in_air[f]) {
+                        bool was_real_hop = (bstate.peak_air[f] <= -3);
+                        bstate.in_air[f] = false;
+                        bstate.peak_air[f] = 0;
+                        if (was_real_hop && !magic_levitate) {
+                            /* Touching down (e.g. hopping back to original stance) always puffs. */
+                            dust_kind = BATTLE_DUST_LAND;
+                        }
+                    } else if (bstate.prev_speed[f] >= 1.55f && speed < 0.45f) {
+                        /* Planting boots to a stop (e.g. sliding/running back into formation). */
+                        dust_kind = BATTLE_DUST_SKID;
+                    } else if (speed >= 1.35f && bstate.dust_cooldown[f] <= 0.0f) {
+                        dust_kind = BATTLE_DUST_DASH;
+                    }
+                }
+
+                if (dust_kind >= 0) {
+                    float bx = 0.0f, by = 0.0f, fx = 0.0f, fy = 0.0f;
+                    if (fighter_aura_anchors((u8)f, &bx, &by, &fx, &fy)) {
+                        BattleDustPuff dp = {
+                            .x = fx, .y = fy,
+                            .dir_x = (dist > 0.25f) ? (dx / dist) : 0.0f,
+                            .dir_y = (dist > 0.25f) ? (dy / dist) : 0.0f,
+                            .kind = (uint8_t)dust_kind
+                        };
+                        lighting_particles_battle_dust(&dp);
+                        bstate.dust_cooldown[f] = (dust_kind == BATTLE_DUST_DASH) ? 0.085f : 0.05f;
+                    }
+                }
+                bstate.prev_speed[f] = speed;
+            } else {
+                bstate.in_air[f] = (sy <= -2);
+                bstate.peak_air[f] = sy;
+                bstate.prev_speed[f] = 0.0f;
+            }
+
+            bstate.prev_fx[f] = mx;
+            bstate.prev_fy[f] = my;
+            bstate.foot_valid[f] = true;
         }
     }
 
