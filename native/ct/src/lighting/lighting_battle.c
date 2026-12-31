@@ -609,12 +609,18 @@ static SpellPalette classify_active_action(void)
                 bool is_mag = (ea->elements & SORT_MAGIC) != 0;
                 int kind = classify_element_bits(elem_bits, heals, is_mag);
                 if (kind == SPELL_KIND_NONE) {
-                    kind = SPELL_KIND_PHYSICAL_TECH;
+                    /* Mundane non-magical enemy attacks (e.g., Rock Throw, Bite, Tackle)
+                       should not emit a glowing spell light in flight; only flash on impact. */
+                    return palette_for_kind(SPELL_KIND_PHYSICAL_HIT,
+                                            battle_action.critical ? 0.22f : 0.08f,
+                                            battle_action.critical);
                 }
                 float tier = compute_enemy_tech_tier(ea, elem_bits != 0, heals);
                 return palette_for_kind(kind, tier, battle_action.critical);
             }
-            return palette_for_kind(SPELL_KIND_PHYSICAL_TECH, 0.20f, battle_action.critical);
+            return palette_for_kind(SPELL_KIND_PHYSICAL_HIT,
+                                    battle_action.critical ? 0.22f : 0.08f,
+                                    battle_action.critical);
         }
     }
 
@@ -1147,7 +1153,7 @@ void lighting_battle_apply(nshvc_lighting *L,
 
     bool has_live_visual = false;
     bool prev_had_visual = bstate.action_had_visual;
-    bool spell_live = (pal.kind != SPELL_KIND_NONE) && !action_show.numbers_shown;
+    bool spell_live = (pal.kind != SPELL_KIND_NONE) && !is_phys_hit && !action_show.numbers_shown;
     if (spell_live) {
         anchor_count = collect_spell_anchors(&pal, !bstate.action_had_visual,
                                              anchors, &has_live_visual);
