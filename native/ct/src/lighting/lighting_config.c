@@ -86,6 +86,9 @@ int lc_parse_era_index(const char *s)
 
 void lc_sanitize_global(LightingGlobal *g)
 {
+    if (g->schema_version[0] == '\0') {
+        lc_copy_str(g->schema_version, sizeof g->schema_version, LIGHTING_SCHEMA_VERSION);
+    }
     g->shadow_style = (g->shadow_style == NSHVC_SHADOW_OVAL) ? NSHVC_SHADOW_OVAL : NSHVC_SHADOW_SPRITE;
     g->shadow_strength = lc_clampf_safe(g->shadow_strength, 0.0f, 2.0f, 1.0f);
     g->rim_scale = lc_clampf_safe(g->rim_scale, 0.0f, 2.0f, 1.0f);

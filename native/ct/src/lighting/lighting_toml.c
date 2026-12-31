@@ -368,7 +368,9 @@ void lc_load_global_toml(void)
         char *k = trim_ws(s);
         char *v = trim_ws(eq + 1);
         float fv;
-        if (lc_str_ieq(k, "shadow_style")) {
+        if (lc_str_ieq(k, "schema_version")) {
+            parse_string(v, lc_store.live_global.schema_version, sizeof lc_store.live_global.schema_version);
+        } else if (lc_str_ieq(k, "shadow_style")) {
             lc_store.live_global.shadow_style = parse_shadow_style(v, lc_store.live_global.shadow_style);
         } else if (lc_str_ieq(k, "shadow_strength") && parse_float(v, &fv)) {
             lc_store.live_global.shadow_strength = fv;
@@ -1172,12 +1174,14 @@ bool lighting_config_save_global(void)
             "# Global lighting settings & master multipliers for Chrono Trigger.\n"
             "# Delete this file or click [RESET] in the Lighting Editor [F9] to restore defaults.\n\n"
             "[global]\n"
+            "schema_version = \"%s\"\n"
             "shadow_style = \"%s\"\n"
             "shadow_strength = %.2f\n"
             "rim_scale = %.2f\n"
             "light_scale = %.2f\n"
             "ambient_lift = %.2f\n"
             "default_preset = \"%s\"\n",
+            lc_store.live_global.schema_version,
             lc_store.live_global.shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite",
             lc_store.live_global.shadow_strength,
             lc_store.live_global.rim_scale,

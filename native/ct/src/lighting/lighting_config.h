@@ -86,8 +86,12 @@ enum {
     LIGHT_MOOD_WATER_SHIMMER   = 1u << 14
 };
 
+/* Lighting TOML config schema version (decoupled from app SemVer tags). */
+#define LIGHTING_SCHEMA_VERSION "1.0"
+
 /* Global master settings & fallback defaults (lighting/global.toml). */
 typedef struct LightingGlobal {
+    char schema_version[16]; /* config schema version, e.g. "1.0" */
     int shadow_style;       /* NSHVC_SHADOW_OVAL (0) or NSHVC_SHADOW_SPRITE (1) */
     float shadow_strength;  /* 0.0 .. 2.0 master shadow opacity multiplier */
     float rim_scale;        /* 0.0 .. 2.0 master rim highlight multiplier */

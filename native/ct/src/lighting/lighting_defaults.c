@@ -8,6 +8,7 @@
 #include "lighting/lighting_config_internal.h"
 
 static const LightingGlobal factory_global = {
+    .schema_version = LIGHTING_SCHEMA_VERSION,
     .shadow_style = NSHVC_SHADOW_SPRITE,
     .shadow_strength = 1.00f,
     .rim_scale = 1.00f,

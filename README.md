@@ -107,6 +107,7 @@ cmake -S native/ct -B native/ct/build/linux \
 cmake --build native/ct/build/linux
 ```
 
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Player & Scene Author Guide:** [native/ct/lighting/README.md](native/ct/lighting/README.md)
 - **Lighting & Battle VFX Architecture:** [docs/ct/native/LIGHTING.md](docs/ct/native/LIGHTING.md)
 - **Native Build Instructions:** [docs/ct/native/BUILD.md](docs/ct/native/BUILD.md)
