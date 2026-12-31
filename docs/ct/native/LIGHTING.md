@@ -9,6 +9,7 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 - **1080p Showcase Clip (OFF vs ON walkthrough + `[F9]` editor):** [lighting/lighting-showcase.mp4](lighting/lighting-showcase.mp4)
 - **Battle Ice Residue & 2.5D Shatter Clip (`Ice 2` on Hunting Range `0x111`):** [lighting/battle-ice-residue.mp4](lighting/battle-ice-residue.mp4) (frost coating on struck enemies, HP-loss micro-shake, 2.5D oblique-projected falling ice shards, and melting floor frost patches)
 - **Battle Fire Surface-Aware Residue Clips (`Fire 2`):** [lighting/battle-fire-residue.mp4](lighting/battle-fire-residue.mp4) (uneven-rate consuming burn, blackened char, curling smoke, and lingering floating embers on Hunting Range `0x111`) and [lighting/battle-fire-snow.mp4](lighting/battle-fire-snow.mp4) (blotchy varied-size meltwater pools and rising steam plumes on snowfield `0x1A8`)
+- **Regenerate battle clips & screenshots deterministically:** `python3 native/ct/sandbox/capture_clips.py --all` (requires `ct_sandbox` built with `-DCT_BATTLE_SANDBOX=ON`)
 
 | Campfire & Sprite Shadows (OFF vs ON) | Live `[[states]]` Curtain Transition |
 |---|---|
