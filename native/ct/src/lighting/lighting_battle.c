@@ -2247,22 +2247,32 @@ void lighting_battle_apply(nshvc_lighting *L,
             }
         }
 
-        /* Emit tasteful sparse 16-bit pixel accents along active spell flight / impact.
-           During magic wind-up before the spell launches, the dedicated caster aura owns
-           the particles cleanly so random trail sparks do not overlap the charge effect. */
+        /* Emit sparse 16-bit trail accents ONLY along visible moving sprite projectiles
+           (not fixed geometric centers of Layer-3 fullscreen screen_effects like Dark Matter,
+           Fire 2, Water 2, or Ice 2, which would otherwise look like a stuck center emitter).
+           Layer-3 screen_effect anchors still drive dynamic 2D point lighting and shadows. */
+        int sprite_anchors[BATTLE_ANCHORS_MAX];
+        int sprite_anchor_n = 0;
+        for (int i = 0; i < anchor_count; i++) {
+            if (!anchors[i].is_impact && !anchors[i].is_windup) {
+                sprite_anchors[sprite_anchor_n++] = i;
+            }
+        }
         bool aura_owns_windup = is_magic_tech && !has_live_visual && aura_style != BATTLE_AURA_NONE;
-        if (pal.spark_rate > 0.01f && !aura_owns_windup) {
+        if (pal.spark_rate > 0.01f && !aura_owns_windup
+            && sprite_anchor_n > 0 && whiteout < 0.25f) {
             bstate.spark_accum += pal.spark_rate * (float)dt;
             int emit_n = (int)bstate.spark_accum;
             if (emit_n > 0) {
                 bstate.spark_accum -= (float)emit_n;
                 if (emit_n > 4) emit_n = 4;
-                int per = emit_n / anchor_count;
-                int rem = emit_n % anchor_count;
-                for (int i = 0; i < anchor_count; i++) {
-                    int c = per + (i < rem ? 1 : 0);
+                int per = emit_n / sprite_anchor_n;
+                int rem = emit_n % sprite_anchor_n;
+                for (int k = 0; k < sprite_anchor_n; k++) {
+                    int idx = sprite_anchors[k];
+                    int c = per + (k < rem ? 1 : 0);
                     if (c > 0) {
-                        emit_spell_pixels(&pal, anchors[i].x, anchors[i].y, c, false, false,
+                        emit_spell_pixels(&pal, anchors[idx].x, anchors[idx].y, c, false, false,
                                           false, 0.0f, 0.0f);
                     }
                 }
