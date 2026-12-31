@@ -4,8 +4,13 @@
  *
  * Set CT_DEV_SCENE=campfire | magus | magus_gate | gate | battle | 1000ad | 600ad | 2300ad | 65mbc |
  * 12000bc | zeal | fall | 1999ad | 0xNNN (plus optional CT_DEV_X, CT_DEV_Y, CT_DEV_STORY_PROG)
- * to jump straight into a map on startup. Kept out of gameplay state (NOT_STATE).
+ * to jump straight into a map on startup. On Android, falls back to reading key=value lines
+ * (scene, x, y, story_prog) from /sdcard/Android/data/com.nativeshvc.ct/files/dev_scene.txt.
+ * Kept out of gameplay state (NOT_STATE).
  */
+#ifdef __ANDROID__
+#include <stdio.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,9 +19,86 @@
 #include "menu/menu_core.h"
 #include "system/game.h"
 
+#ifdef __ANDROID__
+typedef struct {
+    char scene[64];
+    char x[16];
+    char y[16];
+    char story_prog[16];
+} AndroidDevWarp;
+
+static bool read_android_dev_warp(AndroidDevWarp *out)
+{
+    static const char *const paths[] = {
+        "/sdcard/Android/data/com.nativeshvc.ct/files/dev_scene.txt",
+        "/storage/emulated/0/Android/data/com.nativeshvc.ct/files/dev_scene.txt",
+    };
+    memset(out, 0, sizeof(*out));
+    FILE *fp = NULL;
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+        fp = fopen(paths[i], "r");
+        if (fp != NULL) {
+            break;
+        }
+    }
+    if (fp == NULL) {
+        return false;
+    }
+    char line[128];
+    while (fgets(line, (int)sizeof(line), fp) != NULL) {
+        size_t len = strlen(line);
+        while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' || line[len - 1] == ' ' || line[len - 1] == '\t')) {
+            line[--len] = '\0';
+        }
+        if (len == 0 || line[0] == '#') {
+            continue;
+        }
+        char *eq = strchr(line, '=');
+        if (eq == NULL) {
+            if (out->scene[0] == '\0') {
+                snprintf(out->scene, sizeof(out->scene), "%s", line);
+            }
+            continue;
+        }
+        *eq = '\0';
+        const char *key = line;
+        const char *val = eq + 1;
+        if (strcmp(key, "scene") == 0) {
+            snprintf(out->scene, sizeof(out->scene), "%s", val);
+        } else if (strcmp(key, "x") == 0) {
+            snprintf(out->x, sizeof(out->x), "%s", val);
+        } else if (strcmp(key, "y") == 0) {
+            snprintf(out->y, sizeof(out->y), "%s", val);
+        } else if (strcmp(key, "story_prog") == 0) {
+            snprintf(out->story_prog, sizeof(out->story_prog), "%s", val);
+        }
+    }
+    fclose(fp);
+    return out->scene[0] != '\0';
+}
+#endif
+
 bool lighting_dev_warp(void)
 {
     const char *scene = getenv("CT_DEV_SCENE");
+    const char *env_x = getenv("CT_DEV_X");
+    const char *env_y = getenv("CT_DEV_Y");
+    const char *env_story = getenv("CT_DEV_STORY_PROG");
+#ifdef __ANDROID__
+    AndroidDevWarp file_warp;
+    if ((scene == NULL || scene[0] == '\0') && read_android_dev_warp(&file_warp)) {
+        scene = file_warp.scene;
+        if ((env_x == NULL || env_x[0] == '\0') && file_warp.x[0] != '\0') {
+            env_x = file_warp.x;
+        }
+        if ((env_y == NULL || env_y[0] == '\0') && file_warp.y[0] != '\0') {
+            env_y = file_warp.y;
+        }
+        if ((env_story == NULL || env_story[0] == '\0') && file_warp.story_prog[0] != '\0') {
+            env_story = file_warp.story_prog;
+        }
+    }
+#endif
     if (scene == NULL || scene[0] == '\0') {
         return false;
     }
@@ -151,9 +233,6 @@ bool lighting_dev_warp(void)
         }
         game.arrival = (Arrival){ .place = (u16)id, .x = sx, .y = sy, .facing = 0 };
     }
-    const char *env_x = getenv("CT_DEV_X");
-    const char *env_y = getenv("CT_DEV_Y");
-    const char *env_story = getenv("CT_DEV_STORY_PROG");
     if (env_x != NULL && env_x[0] != '\0') {
         game.arrival.x = (u8)strtoul(env_x, NULL, 0);
     }
