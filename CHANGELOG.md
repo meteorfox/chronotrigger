@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Overworld Android lighting performance:** Restored locked 60 FPS with zero jank on sub-pixel overworld scenes with 2D lighting enabled.
 - **PowerVR missing tile layers:** Simplified `tiles_frag.glsl` to a single exit so tile layers render cleanly on Pixel 10 Pro XL.
 - **Floating Time Gate shadows:** Excluded floating Time Gate portals from casting dark oval shadows onto the ground.
 - **Battle spell light filtering:** Stopped physical attacks, enemy throws, and Layer-3 battle effects from spawning unintended spell lights or particle trails.
