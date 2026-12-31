@@ -63,6 +63,18 @@ Lightning techs propagate outward from struck enemy epicenters as rapid multi-le
 - **[Watch / Download Lightning Metal Clip (`battle-lightning-metal.mp4`)](../../../docs/ct/native/lighting/battle-lightning-metal.mp4)** *(Crono casting `Lightning 2` on factory metal grating `0x07E`)*
 - **[Watch / Download Lightning Dirt Clip (`battle-lightning-dirt.mp4`)](../../../docs/ct/native/lighting/battle-lightning-dirt.mp4)** *(Crono casting `Lightning 2` on Ioka sandy clearing `0x117`)*
 
+### Battle Elemental Feedback: Surface-Aware Water Puddles & Splashes
+
+Water techs erupt into parabolic splash droplets with floor micro-splashes, coat struck enemy sprites in wet glints and dripping water drops, and leave clustered scattered puddles with expanding ripples and glistening specular sheen that adapt to each battleground material: damp emerald turf soak collars on grass (`0x111`); rain-soaked dark timber on wood; darkened wet mud that absorbs puddles faster on dirt (`0x117`); broad non-porous glossy pools on stone and metal (`0x07E`); slushy icy pools on snow; and buoyant luminous aqua pools on ethereal planes:
+
+| Grass (`0x111`) | Metal (`0x07E`) | Dirt (`0x117`) |
+|---|---|---|
+| ![Battle Water scattered puddles, damp emerald grass soak, and specular sheen on Hunting Range](../../../docs/ct/native/lighting/battle-water-grass.png) | ![Battle Water broad glossy puddles and sheen on factory metal grating 0x07E](../../../docs/ct/native/lighting/battle-water-metal.png) | ![Battle Water absorbing puddles and darkened wet mud on sandy dirt 0x117](../../../docs/ct/native/lighting/battle-water-dirt.png) |
+
+- **[Watch / Download Water Grass Clip (`battle-water-grass.mp4`)](../../../docs/ct/native/lighting/battle-water-grass.mp4)** *(Frog casting `Water 2` on Hunting Range `0x111`)*
+- **[Watch / Download Water Metal Clip (`battle-water-metal.mp4`)](../../../docs/ct/native/lighting/battle-water-metal.mp4)** *(Frog casting `Water 2` on factory metal grating `0x07E`)*
+- **[Watch / Download Water Dirt Clip (`battle-water-dirt.mp4`)](../../../docs/ct/native/lighting/battle-water-dirt.mp4)** *(Frog casting `Water 2` on Ioka sandy clearing `0x117`)*
+
 ---
 
 ## 1. For Players: Building & Using 2D Lighting

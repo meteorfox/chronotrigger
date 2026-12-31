@@ -155,6 +155,48 @@ CLIPS: Dict[str, ClipSpec] = {
         hero_frame=623,
         description="Crono casting Lightning 2 on Ioka Dirt (0x117): grounding forks, Lichtenberg roots, sparks, nitrogen motes",
     ),
+    "water-grass": ClipSpec(
+        name="water-grass",
+        out_stem="battle-water-grass",
+        stage="0x111",
+        party="marle,frog,crono",   # Frog opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=5,                # Water 2
+        updates=835,
+        clip_start=446,
+        clip_end=816,
+        hero_frame=665,
+        description="Frog casting Water 2 on Hunting Range (0x111): splash droplets, scatter puddles, damp grass soak, wet sheen",
+    ),
+    "water-metal": ClipSpec(
+        name="water-metal",
+        out_stem="battle-water-metal",
+        stage="0x07E",
+        party="marle,frog,crono",   # Frog opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=5,                # Water 2
+        updates=835,
+        clip_start=440,
+        clip_end=810,
+        hero_frame=659,
+        description="Frog casting Water 2 on Factory Metal (0x07E): glossy non-porous puddles, crisp specular sheen, splash droplets",
+    ),
+    "water-dirt": ClipSpec(
+        name="water-dirt",
+        out_stem="battle-water-dirt",
+        stage="0x117",
+        party="marle,frog,crono",   # Frog opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=5,                # Water 2
+        updates=835,
+        clip_start=446,
+        clip_end=816,
+        hero_frame=665,
+        description="Frog casting Water 2 on Ioka Dirt (0x117): absorbing scatter puddles, darkening wet mud soak, splash droplets",
+    ),
 }
 
 

@@ -92,7 +92,8 @@ typedef enum BattleResidueKind {
     BATTLE_RESIDUE_NONE      = 0,
     BATTLE_RESIDUE_ICE       = 1,
     BATTLE_RESIDUE_FIRE      = 2,
-    BATTLE_RESIDUE_LIGHTNING = 3
+    BATTLE_RESIDUE_LIGHTNING = 3,
+    BATTLE_RESIDUE_WATER     = 4
 } BattleResidueKind;
 
 /* Physical battleground surface material used to adapt elemental ground reactions. */
@@ -148,6 +149,14 @@ void lighting_particles_battle_lightning_sparks(float x, float y, float rx, floa
 /* Attaches transient crackling static arcs across a struck battle fighter's live sprite. */
 void lighting_particles_battle_sprite_static(uint8_t fighter, float strength, float life,
                                              uint8_t surface);
+
+/* Spawns surface-adapted arcing water splash droplets and mist spray across a battle zone. */
+void lighting_particles_battle_water_splashes(float x, float y, float rx, float ry,
+                                              int count, float tier, uint8_t surface);
+
+/* Attaches transient wet specular glints and dripping droplets to a soaked fighter sprite. */
+void lighting_particles_battle_sprite_wet(uint8_t fighter, float strength, float life,
+                                          uint8_t surface);
 
 /* Coats background scenery (cliffs, walls, trees, floor) in crisp 16-bit white frost rime. */
 void lighting_particles_battle_bg_frost(float cx, float cy, float rx, float ry,

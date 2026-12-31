@@ -22,6 +22,7 @@
 
 #define EFFECT_NONE BTLGFX_EFFECT_NONE
 #include "btlgfx/btlgfx.h"
+#include "btlgfx/btlgfx_art.h"
 #include "btlgfx/btlgfx_figures.h"
 #include "btlgfx/btlgfx_screen.h"
 #include "btlgfx/btlgfx_scripts.h"
@@ -289,7 +290,7 @@ static bool fighter_residue_footprint(u8 f, float *out_x, float *out_y,
     return false;
 }
 
-/* Maps active battle techniques to elemental ground residue decals (Ice, Fire, Lightning). */
+/* Maps active battle techniques to elemental ground residue decals (Ice, Fire, Lightning, Water). */
 static uint8_t active_action_residue_kind(const SpellPalette *pal)
 {
     if (pal == NULL || battle_action.kind != ACTION_TECHNIQUE) {
@@ -312,8 +313,8 @@ static uint8_t active_action_residue_kind(const SpellPalette *pal)
                     }
                 }
             }
-            /* Frog's Water / Water 2 / Spire (without Marle) are Water, not Ice. */
-            return BATTLE_RESIDUE_NONE;
+            /* Frog's Water / Water 2 / Spire / Bubble Hit (without Marle or Magus) are Water. */
+            return BATTLE_RESIDUE_WATER;
         }
         return BATTLE_RESIDUE_ICE;
     }
@@ -810,6 +811,48 @@ static void add_clustered_anchor(SpellAnchor anchors[BATTLE_ANCHORS_MAX], int *c
 }
 
 /* Collects live screen-space positions of active battle Tech/Magic visual effects. */
+static bool effect_piece_has_pixels(unsigned tile)
+{
+    if (battle_sprite_tiles.tiles == NULL) {
+        return true;
+    }
+    unsigned block = tile & ~0xFFu;
+    unsigned row = (tile >> 4) & 0xFu;
+    unsigned col = tile & 0xFu;
+    unsigned sub[4] = {
+        block | (row << 4) | col,
+        block | (row << 4) | ((col + 1u) & 0xFu),
+        block | (((row + 1u) & 0xFu) << 4) | col,
+        block | (((row + 1u) & 0xFu) << 4) | ((col + 1u) & 0xFu)
+    };
+    for (int q = 0; q < 4; q++) {
+        if (sub[q] >= battle_sprite_tiles.count) {
+            continue;
+        }
+        const u8 *dots = &battle_sprite_tiles.tiles[sub[q]].dots[0][0];
+        for (int k = 0; k < 64; k++) {
+            if (dots[k] != 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool effect_sprite_is_listed(const EffectSprite *ef)
+{
+    for (unsigned fig = 0; fig < FIGHTERS; fig++) {
+        if (!figures[fig].present || figures[fig].sprite_count == 0) {
+            continue;
+        }
+        u8 ord = ef->order[fig];
+        if (ord == ORDER_BEFORE || ord == ORDER_BEHIND) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static int collect_spell_anchors(const SpellPalette *pal, bool allow_windup,
                                  SpellAnchor anchors[BATTLE_ANCHORS_MAX],
                                  bool *out_has_visual)
@@ -821,37 +864,47 @@ static int collect_spell_anchors(const SpellPalette *pal, bool allow_windup,
 
     /* 1. Active effect sprites (fireballs, flame toss, slash arcs, lightning sparks, etc.).
        Individual effect sprites illuminate without casting separate competing shadows;
-       a single damped focal anchor casts clean unified radial shadows below. */
-    for (unsigned n = 0; n < EFFECT_SPRITES; n++) {
-        const EffectSprite *ef = &effect_sprites[n];
-        if (!ef->shown || ef->play.frames_left == 0) {
-            continue;
-        }
-        float bx = (float)(sprite_mover(n)->x + ef->shift_x + field_slide_x);
-        float by = (float)(sprite_mover(n)->y + ef->shift_y + field_slide_y);
-        float cx = bx + 8.0f;
-        float cy = by + 8.0f;
-
-        const EffectLayout *layout = effect_layout(action_look.layouts, ef->picture);
-        if (layout != NULL && layout->count > 0 && effect_pieces != NULL) {
+       a single damped focal anchor casts clean unified radial shadows below.
+       Skip hidden/unlisted sprites and blank dummy frames (e.g. Water 2's invisible
+       post-bubble mover frame) so lights and trails only track visible sprite pixels. */
+    if (!action_show.numbers_shown) {
+        for (unsigned n = 0; n < EFFECT_SPRITES; n++) {
+            const EffectSprite *ef = &effect_sprites[n];
+            if (!ef->shown || ef->play.frames_left == 0 || !effect_sprite_is_listed(ef)) {
+                continue;
+            }
+            const EffectLayout *layout = effect_layout(action_look.layouts, ef->picture);
+            if (layout == NULL || layout->count == 0 || effect_pieces == NULL) {
+                continue;
+            }
+            float bx = (float)(sprite_mover(n)->x + ef->shift_x + field_slide_x);
+            float by = (float)(sprite_mover(n)->y + ef->shift_y + field_slide_y);
             float sx_sum = 0.0f, sy_sum = 0.0f;
+            unsigned vis_count = 0;
             for (unsigned i = 0; i < layout->count; i++) {
                 const EffectPiece *pc = &effect_pieces[layout->first + i];
+                if (!effect_piece_has_pixels((unsigned)(EFFECT_TILES + pc->tile))) {
+                    continue;
+                }
                 sx_sum += bx + (float)pc->x + 8.0f;
                 sy_sum += by + (float)pc->y + 8.0f;
+                vis_count++;
             }
-            cx = sx_sum / (float)layout->count;
-            cy = sy_sum / (float)layout->count;
-        }
+            if (vis_count == 0) {
+                continue;
+            }
+            float cx = sx_sum / (float)vis_count;
+            float cy = sy_sum / (float)vis_count;
 
-        float px = bl_pic_x(cx);
-        float py = bl_pic_y(cy);
-        if (px < -48.0f || px > pic_w + 48.0f || py < -48.0f || py > pic_h + 48.0f) {
-            continue;
+            float px = bl_pic_x(cx);
+            float py = bl_pic_y(cy);
+            if (px < -48.0f || px > pic_w + 48.0f || py < -48.0f || py > pic_h + 48.0f) {
+                continue;
+            }
+            float sc = (vis_count >= 4) ? 1.08f : 0.96f;
+            add_clustered_anchor(anchors, &count, px, py, sc, false, false, false, 30.0f);
+            *out_has_visual = true;
         }
-        float sc = (layout != NULL && layout->count >= 4) ? 1.08f : 0.96f;
-        add_clustered_anchor(anchors, &count, px, py, sc, false, false, false, 30.0f);
-        *out_has_visual = true;
     }
 
     /* 2. Active layer-3 screen effects (Fire, Fire 2, Lightning, Ice, Luminaire, Dark Bomb, etc.). */
@@ -978,6 +1031,12 @@ static void emit_spell_pixels(const SpellPalette *pal, float x, float y, int cou
                               bool directional, float dir_x, float dir_y)
 {
     if (pal->fx_elem == BATTLE_FX_NONE) {
+        return;
+    }
+    /* Water techs (Frog's Water / Water 2 / Spire / Bubble Hit) share SNES Ice
+       element 0x20, but frosty ice-crystal sparkles do not fit a water tech;
+       dedicated water splash droplets, puddles, ripples, and wet drips handle it. */
+    if (active_action_residue_kind(pal) == BATTLE_RESIDUE_WATER) {
         return;
     }
     BattleFxBurst b = {
@@ -1541,8 +1600,10 @@ void lighting_battle_apply(nshvc_lighting *L,
                                  : 1.75f;
             float lgt_light_dur = (surface == BATTLE_SURFACE_METAL
                                 || surface == BATTLE_SURFACE_ETHEREAL) ? 1.35f : 1.15f;
+            float wtr_light_dur = (surface == BATTLE_SURFACE_ETHEREAL) ? 2.95f : 3.35f;
             float res_light_dur = (rkind == BATTLE_RESIDUE_FIRE)      ? fire_light_dur
                                 : (rkind == BATTLE_RESIDUE_LIGHTNING) ? lgt_light_dur
+                                : (rkind == BATTLE_RESIDUE_WATER)     ? wtr_light_dur
                                 : 2.20f;
             float prim_x[FIGHTERS], prim_y[FIGHTERS];
             int spawned = 0;
@@ -1581,6 +1642,12 @@ void lighting_battle_apply(nshvc_lighting *L,
                             int sparks = 10 + (int)(pal.tier * 6.0f + 0.5f);
                             lighting_particles_battle_lightning_sparks(gx, gy, grx * scale, gry * scale,
                                                                        sparks, pal.tier, surface);
+                        } else if (rkind == BATTLE_RESIDUE_WATER) {
+                            lighting_particles_battle_sprite_wet((u8)f, 0.96f,
+                                                                 1.65f + 0.30f * pal.tier, surface);
+                            int drops = 14 + (int)(pal.tier * 7.0f + 0.5f);
+                            lighting_particles_battle_water_splashes(gx, gy, grx * scale, gry * scale,
+                                                                     drops, pal.tier, surface);
                         }
                         add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                         prim_x[spawned] = gx;
@@ -1619,6 +1686,11 @@ void lighting_battle_apply(nshvc_lighting *L,
                                                                 0.40f + 0.08f * pal.tier, surface);
                         int sparks = 10 + (int)(pal.tier * 6.0f + 0.5f);
                         lighting_particles_battle_lightning_sparks(gx, gy, grx, gry, sparks, pal.tier, surface);
+                    } else if (rkind == BATTLE_RESIDUE_WATER) {
+                        lighting_particles_battle_sprite_wet(battle_action.main_target, 0.96f,
+                                                             1.65f + 0.30f * pal.tier, surface);
+                        int drops = 14 + (int)(pal.tier * 7.0f + 0.5f);
+                        lighting_particles_battle_water_splashes(gx, gy, grx, gry, drops, pal.tier, surface);
                     }
                     add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                     prim_x[0] = gx;
@@ -1790,6 +1862,68 @@ void lighting_battle_apply(nshvc_lighting *L,
                                          + ((surface == BATTLE_SURFACE_METAL) ? 48.0f : 34.0f),
                                          28.0f, 112.0f);
                 add_residue_light(BATTLE_RESIDUE_LIGHTNING, cx, cy, span_r * 1.15f, lgt_light_dur);
+            } else if (spawned > 0 && rkind == BATTLE_RESIDUE_WATER) {
+                /* Scatter organic water puddles tightly around each struck enemy's immediate
+                   splash perimeter (13..20px) so puddles cluster naturally near targets instead
+                   of landing far across the arena. */
+                const float ns = 0.48f;
+                float cx = sum_x / (float)spawned;
+                float cy = sum_y / (float)spawned;
+                bool wide_blast = (spawned >= 2) || (pal.tier >= 0.45f);
+                int max_sats = wide_blast
+                             ? ((surface == BATTLE_SURFACE_DIRT || surface == BATTLE_SURFACE_WOOD
+                                 || surface == BATTLE_SURFACE_ETHEREAL) ? 4 : 5)
+                             : 3;
+
+                /* Tight local offsets (in isometric ground-plane units) around each struck enemy. */
+                static const float loc_ang[6] = { 2.55f, 0.52f, -1.15f, -2.40f, 1.48f, -0.35f };
+                static const float loc_rad[6] = { 16.5f, 19.0f,  15.5f,  18.5f, 17.5f,  16.0f };
+                static const float loc_sz[6]  = { 0.96f, 0.72f,  0.84f,  0.66f, 0.88f,  0.70f };
+
+                float floor_x0 = bl_pic_x(24.0f);
+                float floor_x1 = bl_pic_x(236.0f);
+                float floor_y0 = bl_pic_y(38.0f);
+                float floor_y1 = bl_pic_y(134.0f);
+                float min_sep = 11.5f;
+
+                for (int s = 0; s < max_sats; s++) {
+                    int owner = s % spawned;
+                    float r_mul = (surface == BATTLE_SURFACE_STONE || surface == BATTLE_SURFACE_METAL)
+                                ? 1.08f : 0.96f;
+                    float rad = loc_rad[s] * r_mul;
+                    float ang = loc_ang[s] + (float)owner * 0.75f;
+                    float sx = ls_clampf(prim_x[owner] + cosf(ang) * rad, floor_x0, floor_x1);
+                    float sy = ls_clampf(prim_y[owner] + sinf(ang) * (rad * ns), floor_y0, floor_y1);
+
+                    for (int p = 0; p < spawned; p++) {
+                        float dx = sx - prim_x[p];
+                        float dz = (sy - prim_y[p]) / ns;
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 < min_sep * min_sep) {
+                            float d = sqrtf(d2);
+                            float nx = (d > 0.5f) ? (dx / d) : cosf(ang);
+                            float nz = (d > 0.5f) ? (dz / d) : sinf(ang);
+                            sx = ls_clampf(prim_x[p] + nx * (min_sep + 1.0f), floor_x0, floor_x1);
+                            sy = ls_clampf(prim_y[p] + nz * (min_sep + 1.0f) * ns, floor_y0, floor_y1);
+                        }
+                    }
+
+                    float delay = ls_clampf(0.03f + (float)s * 0.014f, 0.03f, 0.11f);
+                    float srx = (wide_blast ? 8.8f : 7.8f) * loc_sz[s];
+                    BattleGroundResidueDesc sd = {
+                        .x = sx, .y = sy,
+                        .rx = srx, .ry = srx * ns,
+                        .kind = BATTLE_RESIDUE_WATER,
+                        .surface = surface,
+                        .tier = pal.tier,
+                        .delay = delay,
+                        .satellite = true
+                    };
+                    lighting_particles_battle_residue(&sd);
+                }
+
+                float light_r = ls_clampf(0.5f * (max_x - min_x) + 28.0f, 24.0f, 72.0f);
+                add_residue_light(BATTLE_RESIDUE_WATER, cx, cy, light_r, wtr_light_dur);
             }
         }
     }
@@ -2124,12 +2258,14 @@ void lighting_battle_apply(nshvc_lighting *L,
         if (*light_count < NSHVC_LIGHTS_MAX
             && (rl->kind == BATTLE_RESIDUE_ICE
                 || rl->kind == BATTLE_RESIDUE_FIRE
-                || rl->kind == BATTLE_RESIDUE_LIGHTNING)) {
+                || rl->kind == BATTLE_RESIDUE_LIGHTNING
+                || rl->kind == BATTLE_RESIDUE_WATER)) {
             float u = ls_clampf(rl->timer / rl->duration, 0.0f, 1.0f);
             float env = (1.0f - u) * (1.0f - u);
             if (env > 0.03f) {
                 bool is_fire = (rl->kind == BATTLE_RESIDUE_FIRE);
                 bool is_lgt  = (rl->kind == BATTLE_RESIDUE_LIGHTNING);
+                bool is_wtr  = (rl->kind == BATTLE_RESIDUE_WATER);
                 float flick = 1.0f;
                 if (is_fire) {
                     flick = 0.84f + 0.16f * sinf((float)t * 15.0f + rl->x * 0.15f);
@@ -2143,14 +2279,18 @@ void lighting_battle_apply(nshvc_lighting *L,
                     } else {
                         flick = 0.44f + 0.06f * sinf((float)t * 6.0f + rl->x * 0.1f);
                     }
+                } else if (is_wtr) {
+                    /* Gentle aquatic caustic specular shimmer fading smoothly as puddles dry. */
+                    flick = 0.86f + 0.14f * sinf((float)t * 9.5f + rl->x * 0.12f);
                 }
                 float r_grow = is_fire ? (0.45f + 0.55f * ls_clampf(rl->timer / 0.72f, 0.0f, 1.0f))
                              : is_lgt  ? (0.52f + 0.58f * ls_clampf(rl->timer / 0.22f, 0.0f, 1.0f))
+                             : is_wtr  ? (0.72f + 0.28f * ls_clampf(rl->timer / 0.28f, 0.0f, 1.0f))
                              : 1.0f;
-                float lr = is_fire ? 1.00f : (is_lgt ? 0.58f : 0.70f);
-                float lg = is_fire ? 0.44f : (is_lgt ? 0.86f : 0.86f);
+                float lr = is_fire ? 1.00f : (is_lgt ? 0.58f : (is_wtr ? 0.36f : 0.70f));
+                float lg = is_fire ? 0.44f : (is_lgt ? 0.86f : (is_wtr ? 0.82f : 0.86f));
                 float lb = is_fire ? 0.12f : 1.00f;
-                float base_i = is_fire ? 0.34f : (is_lgt ? 0.42f : 0.22f);
+                float base_i = is_fire ? 0.34f : (is_lgt ? 0.42f : (is_wtr ? 0.25f : 0.22f));
                 lights[(*light_count)++] = (nshvc_point_light){
                     .x = rl->x, .y = rl->y,
                     .radius = rl->radius * r_grow,
