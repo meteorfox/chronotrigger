@@ -302,6 +302,9 @@ static uint8_t active_action_residue_kind(const SpellPalette *pal)
     if (pal->kind == SPELL_KIND_LIGHTNING) {
         return BATTLE_RESIDUE_LIGHTNING;
     }
+    if (pal->kind == SPELL_KIND_SHADOW) {
+        return BATTLE_RESIDUE_SHADOW;
+    }
     if (pal->kind == SPELL_KIND_ICE) {
         if (!is_enemy(battle_action.actor)) {
             if (battle_action.number > 0 && battle_action.number < TECHNIQUE_RECORDS
@@ -1601,9 +1604,11 @@ void lighting_battle_apply(nshvc_lighting *L,
             float lgt_light_dur = (surface == BATTLE_SURFACE_METAL
                                 || surface == BATTLE_SURFACE_ETHEREAL) ? 1.35f : 1.15f;
             float wtr_light_dur = (surface == BATTLE_SURFACE_ETHEREAL) ? 2.95f : 3.35f;
+            float shd_light_dur = (surface == BATTLE_SURFACE_ETHEREAL) ? 2.90f : 2.65f;
             float res_light_dur = (rkind == BATTLE_RESIDUE_FIRE)      ? fire_light_dur
                                 : (rkind == BATTLE_RESIDUE_LIGHTNING) ? lgt_light_dur
                                 : (rkind == BATTLE_RESIDUE_WATER)     ? wtr_light_dur
+                                : (rkind == BATTLE_RESIDUE_SHADOW)    ? shd_light_dur
                                 : 2.20f;
             float prim_x[FIGHTERS], prim_y[FIGHTERS];
             int spawned = 0;
@@ -1648,6 +1653,12 @@ void lighting_battle_apply(nshvc_lighting *L,
                             int drops = 14 + (int)(pal.tier * 7.0f + 0.5f);
                             lighting_particles_battle_water_splashes(gx, gy, grx * scale, gry * scale,
                                                                      drops, pal.tier, surface);
+                        } else if (rkind == BATTLE_RESIDUE_SHADOW) {
+                            lighting_particles_battle_sprite_shadow((u8)f, 0.96f,
+                                                                    1.55f + 0.35f * pal.tier, surface);
+                            int wisps = 11 + (int)(pal.tier * 6.0f + 0.5f);
+                            lighting_particles_battle_shadow_wisps(gx, gy, grx * scale, gry * scale,
+                                                                   wisps, pal.tier, surface);
                         }
                         add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                         prim_x[spawned] = gx;
@@ -1691,6 +1702,11 @@ void lighting_battle_apply(nshvc_lighting *L,
                                                              1.65f + 0.30f * pal.tier, surface);
                         int drops = 14 + (int)(pal.tier * 7.0f + 0.5f);
                         lighting_particles_battle_water_splashes(gx, gy, grx, gry, drops, pal.tier, surface);
+                    } else if (rkind == BATTLE_RESIDUE_SHADOW) {
+                        lighting_particles_battle_sprite_shadow(battle_action.main_target, 0.96f,
+                                                                1.55f + 0.35f * pal.tier, surface);
+                        int wisps = 11 + (int)(pal.tier * 6.0f + 0.5f);
+                        lighting_particles_battle_shadow_wisps(gx, gy, grx, gry, wisps, pal.tier, surface);
                     }
                     add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                     prim_x[0] = gx;
@@ -1924,6 +1940,59 @@ void lighting_battle_apply(nshvc_lighting *L,
 
                 float light_r = ls_clampf(0.5f * (max_x - min_x) + 28.0f, 24.0f, 72.0f);
                 add_residue_light(BATTLE_RESIDUE_WATER, cx, cy, light_r, wtr_light_dur);
+            } else if (spawned > 0 && rkind == BATTLE_RESIDUE_SHADOW) {
+                /* Each primary shadow void splits into multiple staggered drains on its own;
+                   add just 1-2 compact nearby umbral pockets on wide AoE strikes plus an
+                   eerie deep-violet ambient pool over the struck void zone. */
+                const float ns = 0.48f;
+                float cx = sum_x / (float)spawned;
+                float cy = sum_y / (float)spawned;
+                bool wide_blast = (spawned >= 2) || (pal.tier >= 0.48f);
+                int max_sats = wide_blast ? 2 : 1;
+                static const float shd_ang[2] = { 2.35f, -0.78f };
+                static const float shd_rad[2] = { 18.5f, 17.5f };
+
+                float floor_x0 = bl_pic_x(24.0f);
+                float floor_x1 = bl_pic_x(236.0f);
+                float floor_y0 = bl_pic_y(38.0f);
+                float floor_y1 = bl_pic_y(134.0f);
+                float min_sep = 12.5f;
+
+                for (int s = 0; s < max_sats; s++) {
+                    int owner = s % spawned;
+                    float ang = shd_ang[s] + (float)owner * 0.90f;
+                    float rad = shd_rad[s];
+                    float sx = ls_clampf(prim_x[owner] + cosf(ang) * rad, floor_x0, floor_x1);
+                    float sy = ls_clampf(prim_y[owner] + sinf(ang) * (rad * ns), floor_y0, floor_y1);
+
+                    for (int p = 0; p < spawned; p++) {
+                        float dx = sx - prim_x[p];
+                        float dz = (sy - prim_y[p]) / ns;
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 < min_sep * min_sep) {
+                            float d = sqrtf(d2);
+                            float nx = (d > 0.5f) ? (dx / d) : cosf(ang);
+                            float nz = (d > 0.5f) ? (dz / d) : sinf(ang);
+                            sx = ls_clampf(prim_x[p] + nx * (min_sep + 1.0f), floor_x0, floor_x1);
+                            sy = ls_clampf(prim_y[p] + nz * (min_sep + 1.0f) * ns, floor_y0, floor_y1);
+                        }
+                    }
+
+                    float srx = wide_blast ? 8.2f : 7.0f;
+                    BattleGroundResidueDesc sd = {
+                        .x = sx, .y = sy,
+                        .rx = srx, .ry = srx * ns,
+                        .kind = BATTLE_RESIDUE_SHADOW,
+                        .surface = surface,
+                        .tier = pal.tier,
+                        .delay = 0.04f + (float)s * 0.02f,
+                        .satellite = true
+                    };
+                    lighting_particles_battle_residue(&sd);
+                }
+
+                float light_r = ls_clampf(0.5f * (max_x - min_x) + 30.0f, 26.0f, 76.0f);
+                add_residue_light(BATTLE_RESIDUE_SHADOW, cx, cy, light_r, shd_light_dur);
             }
         }
     }
@@ -2259,13 +2328,15 @@ void lighting_battle_apply(nshvc_lighting *L,
             && (rl->kind == BATTLE_RESIDUE_ICE
                 || rl->kind == BATTLE_RESIDUE_FIRE
                 || rl->kind == BATTLE_RESIDUE_LIGHTNING
-                || rl->kind == BATTLE_RESIDUE_WATER)) {
+                || rl->kind == BATTLE_RESIDUE_WATER
+                || rl->kind == BATTLE_RESIDUE_SHADOW)) {
             float u = ls_clampf(rl->timer / rl->duration, 0.0f, 1.0f);
             float env = (1.0f - u) * (1.0f - u);
             if (env > 0.03f) {
                 bool is_fire = (rl->kind == BATTLE_RESIDUE_FIRE);
                 bool is_lgt  = (rl->kind == BATTLE_RESIDUE_LIGHTNING);
                 bool is_wtr  = (rl->kind == BATTLE_RESIDUE_WATER);
+                bool is_shd  = (rl->kind == BATTLE_RESIDUE_SHADOW);
                 float flick = 1.0f;
                 if (is_fire) {
                     flick = 0.84f + 0.16f * sinf((float)t * 15.0f + rl->x * 0.15f);
@@ -2282,15 +2353,19 @@ void lighting_battle_apply(nshvc_lighting *L,
                 } else if (is_wtr) {
                     /* Gentle aquatic caustic specular shimmer fading smoothly as puddles dry. */
                     flick = 0.86f + 0.14f * sinf((float)t * 9.5f + rl->x * 0.12f);
+                } else if (is_shd) {
+                    /* Slow eerie abyssal amethyst pulse as the dimensional rift seals shut. */
+                    flick = 0.78f + 0.22f * sinf((float)t * 5.2f + rl->x * 0.11f);
                 }
                 float r_grow = is_fire ? (0.45f + 0.55f * ls_clampf(rl->timer / 0.72f, 0.0f, 1.0f))
                              : is_lgt  ? (0.52f + 0.58f * ls_clampf(rl->timer / 0.22f, 0.0f, 1.0f))
                              : is_wtr  ? (0.72f + 0.28f * ls_clampf(rl->timer / 0.28f, 0.0f, 1.0f))
+                             : is_shd  ? (1.06f - 0.36f * u)
                              : 1.0f;
-                float lr = is_fire ? 1.00f : (is_lgt ? 0.58f : (is_wtr ? 0.36f : 0.70f));
-                float lg = is_fire ? 0.44f : (is_lgt ? 0.86f : (is_wtr ? 0.82f : 0.86f));
-                float lb = is_fire ? 0.12f : 1.00f;
-                float base_i = is_fire ? 0.34f : (is_lgt ? 0.42f : (is_wtr ? 0.25f : 0.22f));
+                float lr = is_fire ? 1.00f : (is_lgt ? 0.58f : (is_wtr ? 0.36f : (is_shd ? 0.56f : 0.70f)));
+                float lg = is_fire ? 0.44f : (is_lgt ? 0.86f : (is_wtr ? 0.82f : (is_shd ? 0.18f : 0.86f)));
+                float lb = is_fire ? 0.12f : (is_shd ? 0.96f : 1.00f);
+                float base_i = is_fire ? 0.34f : (is_lgt ? 0.42f : (is_wtr ? 0.25f : (is_shd ? 0.24f : 0.22f)));
                 lights[(*light_count)++] = (nshvc_point_light){
                     .x = rl->x, .y = rl->y,
                     .radius = rl->radius * r_grow,

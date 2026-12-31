@@ -75,6 +75,17 @@ Water techs erupt into parabolic splash droplets with floor micro-splashes, coat
 - **[Watch / Download Water Metal Clip (`battle-water-metal.mp4`)](../../../docs/ct/native/lighting/battle-water-metal.mp4)** *(Frog casting `Water 2` on factory metal grating `0x07E`)*
 - **[Watch / Download Water Dirt Clip (`battle-water-dirt.mp4`)](../../../docs/ct/native/lighting/battle-water-dirt.mp4)** *(Frog casting `Water 2` on Ioka sandy clearing `0x117`)*
 
+### Battle Elemental Feedback: Surface-Aware Shadow Multi-Drain Void
+
+Shadow techs open a pitch-obsidian umbral void stain beneath each struck enemy that fractures apart in the middle and dissipates into 3 separate off-center staggered drains, each swirling down into its own pinhole with a brief starlight snap-shut blink. Struck enemies carry OBJ-masked void flecks and rising dark miasma wisps, paired with inward-pulling gravity starlight motes and surface-adapted ground details: withered indigo turf tendrils on grass (`0x111`), etched arcane fractures with lavender rim glints and levitating grit on stone (such as Magus's Inner Sanctum `0x0AC`) and dirt, light-swallowing black blotches with silver-violet edges on metal, high-contrast ink pools on snow, and dense starry cosmic tears on ethereal planes:
+
+| Grass (`0x111`) | Magus's Inner Sanctum (`0x0AC`) |
+|---|---|
+| ![Battle Shadow multi-drain void breakup, dark wisps, and starlight pinpricks on Hunting Range](../../../docs/ct/native/lighting/battle-shadow-grass.png) | ![Battle Shadow etched stone void drains and amethyst glints in Magus's Inner Sanctum](../../../docs/ct/native/lighting/battle-shadow-sanctum.png) |
+
+- **[Watch / Download Shadow Grass Clip (`battle-shadow-grass.mp4`)](../../../docs/ct/native/lighting/battle-shadow-grass.mp4)** *(Magus casting `Dark Matter` on Hunting Range `0x111`)*
+- **[Watch / Download Shadow Inner Sanctum Clip (`battle-shadow-sanctum.mp4`)](../../../docs/ct/native/lighting/battle-shadow-sanctum.mp4)** *(Magus casting `Dark Matter` in Magus's Inner Sanctum `0x0AC`)*
+
 ---
 
 ## 1. For Players: Building & Using 2D Lighting

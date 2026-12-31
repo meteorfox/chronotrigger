@@ -197,6 +197,34 @@ CLIPS: Dict[str, ClipSpec] = {
         hero_frame=665,
         description="Frog casting Water 2 on Ioka Dirt (0x117): absorbing scatter puddles, darkening wet mud soak, splash droplets",
     ),
+    "shadow-grass": ClipSpec(
+        name="shadow-grass",
+        out_stem="battle-shadow-grass",
+        stage="0x111",
+        party="marle,magus,crono",  # Magus opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=7,                # Dark Matter
+        updates=975,
+        clip_start=455,
+        clip_end=940,
+        hero_frame=822,
+        description="Magus casting Dark Matter on Hunting Range (0x111): umbral void stain splitting into 3 staggered drains, rising dark wisps, gravity motes",
+    ),
+    "shadow-sanctum": ClipSpec(
+        name="shadow-sanctum",
+        out_stem="battle-shadow-sanctum",
+        stage="0x0AC",
+        party="marle,magus,crono",  # Magus opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=7,                # Dark Matter
+        updates=975,
+        clip_start=455,
+        clip_end=940,
+        hero_frame=822,
+        description="Magus casting Dark Matter in Magus's Inner Sanctum (0x0AC): etched stone fissures, multi-drain void collapse, amethyst glints, rising miasma",
+    ),
 }
 
 
