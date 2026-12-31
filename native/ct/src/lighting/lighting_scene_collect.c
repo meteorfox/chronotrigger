@@ -297,6 +297,33 @@ bool ls_battle_figure_bounds(u8 f, int *min_x, int *max_x, int *min_y, int *max_
     return true;
 }
 
+enum {
+    LS_OBJECT_PERSON_TYPE     = 4,
+    LS_TIME_GATE_OPEN_KIND    = 0x57,
+    LS_TIME_GATE_SPARKLE_KIND = 0x58,
+    LS_TIME_GATE_ORB_KIND     = 0x97
+};
+
+/* Confirm this map carries a Time Gate portal (0x57) before treating 0x57/0x58/0x97 as Time Gate objects. */
+static bool map_has_time_gate_portal(void)
+{
+    for (unsigned oi = 0; oi < object_count && oi < FIELD_OBJECTS; oi++) {
+        const FieldObject *o = &field_objects[oi];
+        if (o->type == LS_OBJECT_PERSON_TYPE && o->kind == LS_TIME_GATE_OPEN_KIND) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_time_gate_object(const FieldObject *o)
+{
+    return o->type == LS_OBJECT_PERSON_TYPE &&
+           (o->kind == LS_TIME_GATE_OPEN_KIND ||
+            o->kind == LS_TIME_GATE_SPARKLE_KIND ||
+            o->kind == LS_TIME_GATE_ORB_KIND);
+}
+
 /* Collects shadow casters for visible field party/NPCs, battle fighters, or grounded overworld party walkers. */
 void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count, float opacity, bool world)
 {
@@ -369,6 +396,8 @@ void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count, flo
     } bounds[FIELD_OBJECTS];
     memset(bounds, 0, sizeof bounds);
 
+    const bool has_time_gate = map_has_time_gate_portal();
+
     for (unsigned i = 0; i < SPRITES; i++) {
         const Sprite *sp = &picture.sprites[i];
         if (!sp->shown) {
@@ -383,6 +412,10 @@ void ls_collect_actor_shadows(nshvc_shadow_caster *shadows, uint32_t *count, flo
         }
         const FieldObject *o = &field_objects[obj];
         if (o->out_of_play || o->drawing_state <= 0 || o->type == OBJECT_BARE || o->type == OBJECT_FREE) {
+            continue;
+        }
+        /* Floating Time Gate orbs, portals, and opening sparkles are pure energy and never cast ground shadows. */
+        if (has_time_gate && is_time_gate_object(o)) {
             continue;
         }
         scan_sprite_opaque_bounds(sp, sp->x, sp->y,
@@ -658,22 +691,7 @@ float ls_eval_only_when_weight(const LightingScene *S, const char *cond,
 
 int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX])
 {
-    enum {
-        OBJECT_PERSON_TYPE  = 4,
-        TIME_GATE_OPEN_KIND = 0x57,
-        TIME_GATE_ORB_KIND  = 0x97
-    };
-
-    /* Confirm this map carries a Time Gate portal (0x57) before accepting resting 0x97 orbs. */
-    bool map_has_portal = false;
-    for (unsigned oi = 0; oi < object_count && oi < FIELD_OBJECTS; oi++) {
-        const FieldObject *o = &field_objects[oi];
-        if (o->type == OBJECT_PERSON_TYPE && o->kind == TIME_GATE_OPEN_KIND) {
-            map_has_portal = true;
-            break;
-        }
-    }
-    if (!map_has_portal) {
+    if (!map_has_time_gate_portal()) {
         return 0;
     }
 
@@ -684,14 +702,14 @@ int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX])
     int count = 0;
     for (unsigned oi = 0; oi < object_count && oi < FIELD_OBJECTS; oi++) {
         const FieldObject *o = &field_objects[oi];
-        if (o->type != OBJECT_PERSON_TYPE || o->drawing_state <= 0 || o->in_picture == 0) {
+        if (o->type != LS_OBJECT_PERSON_TYPE || o->drawing_state <= 0 || o->in_picture == 0) {
             continue;
         }
 
         bool expanded = false;
         float wx = 0.0f, wy = 0.0f, px = 0.0f, py = 0.0f, rim_r = 0.0f;
 
-        if (o->kind == TIME_GATE_OPEN_KIND) {
+        if (o->kind == LS_TIME_GATE_OPEN_KIND) {
             /* Open portal: require an active SHAPE_HOLE circle matching this gate so effects
                track cleanly down to 4px and vanish completely when FF 91 finishes closing it. */
             if (live_circle_r < 4.0f) {
@@ -712,7 +730,7 @@ int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX])
             py = circle_py;
             rim_r = live_circle_r;
             expanded = true;
-        } else if (o->kind == TIME_GATE_ORB_KIND) {
+        } else if (o->kind == LS_TIME_GATE_ORB_KIND) {
             /* Resting 14x15 floating Time Gate orb (measured center offset: -0.5, -7.5). */
             wx = (float)o->x / 16.0f - 0.5f;
             wy = (float)o->y / 16.0f - 7.5f;
