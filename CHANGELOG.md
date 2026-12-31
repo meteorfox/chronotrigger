@@ -5,14 +5,6 @@ All notable changes to **Project Luminaire: Chrono Trigger Remaster** are docume
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Versioning & Release Policy
-
-- **Git tags are the source of truth:** Releases are tagged as `vX.Y.Z` (for example, `v0.4.0`). Pre-releases use ordered SemVer identifiers such as `v0.5.0-rc.1`.
-- **Traceable test & CI builds:** Android APKs and CI artifacts append the short commit hash as SemVer build metadata (for example, `0.5.0+g4f9a2c`) so screenshots, golden diffs, and crash logs trace back to an exact commit.
-- **Decoupled config schema:** Lighting TOML configs carry their own independent `schema_version = "1.0"` field in `native/ct/lighting/global.toml`. App releases increment independently so newer versions continue loading `1.0` lighting files cleanly without forced migrations.
-- **Breaking changes:** Any incompatible config, CLI, or save-format change is prefixed with `**Breaking:**` at the top of `Changed` or `Removed`.
-- **Visual showcases:** This file stays lightweight Markdown. Before/after screenshots and clips belong in GitHub Release notes.
-
 ## [Unreleased]
 
 ### Added
@@ -34,5 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PowerVR Missing Tile Layers (Pixel 10 Pro XL):** Consolidated `tiles_frag.glsl` to a single exit in companion `nativeshvc` so all tile layers render cleanly at 60 FPS on PowerVR D-Series GPUs without losing sprite or CRT output.
 - **Floating Time Gate Ground Shadows:** Excluded floating Time Gate objects from ground shadow casters so idle and opening portals no longer cast dark oval shadows underneath them.
 - **Battle Spell Light & Trail Filtering:** Prevented non-magic physical attacks, enemy throws, and Layer-3 full-screen battle effects from spawning unintended spell lights or fixed-center particle trails.
+
+---
+
+## Versioning & Release Policy
+
+- **Keep `[Unreleased]` at the top:** Collect incoming user-facing changes under `[Unreleased]`. When cutting a release, promote it to a dated version header (`## [X.Y.Z] - YYYY-MM-DD`), start a fresh empty `## [Unreleased]` section above it, and update the comparison links at the bottom.
+- **Git tags are the source of truth:** Releases are tagged as `vX.Y.Z` (for example, `v0.4.0`). Pre-releases use ordered SemVer identifiers such as `v0.5.0-rc.1`.
+- **Traceable test & CI builds:** Android APKs and CI artifacts append the short commit hash as SemVer build metadata (for example, `0.5.0+g4f9a2c`) so screenshots, golden diffs, and crash logs trace back to an exact commit.
+- **Decoupled config schema:** Lighting TOML configs carry their own independent `schema_version = "1.0"` field in `native/ct/lighting/global.toml`. App releases increment independently so newer versions continue loading `1.0` lighting files cleanly without forced migrations.
+- **Breaking changes:** Any incompatible config, CLI, or save-format change is prefixed with `**Breaking:**` at the top of `Changed` or `Removed`.
+- **Visual showcases:** This file stays lightweight Markdown. Before/after screenshots and clips belong in GitHub Release notes.
 
 [Unreleased]: https://github.com/meteorfox/chronotrigger/compare/v1.5...HEAD
