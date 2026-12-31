@@ -28,6 +28,9 @@ typedef struct Made {
     u32 width, height;
     u32 last_used;
     nshvc_image image;
+    nshvc_image coloured;               /* a plane in its colours, for when it is seen from afar (in_colours); 0 until it was */
+    nshvc_draw_list colouring;
+    u64 colours;                        /* a sum of those it has there; 0 with new dots */
 } Made;
 
 static Made *made;
@@ -62,11 +65,12 @@ static Made *made_for(const TileSet *tiles, const TileMap *map, u32 first_colour
             abort();
         }
         old = &made[made_count++];
-        old->image = nshvc_image_create(width, height, NSHVC_IMAGE_INDEXED);
+        *old = (Made){ .image = nshvc_image_create(width, height, NSHVC_IMAGE_INDEXED) };
     }
     *old = (Made){
         .tiles = tiles, .map = map, .first_colour = first_colour, .width = width, .height = height, .last_used = uses,
-        .tiles_version = tiles->version, .map_version = map != NULL ? map->version : 0, .image = old->image
+        .tiles_version = tiles->version, .map_version = map != NULL ? map->version : 0, .image = old->image,
+        .coloured = old->coloured, .colouring = old->colouring
     };
     *fresh = true;
     return old;
@@ -101,7 +105,7 @@ static void put_tile(u8 *to, u32 width, const Tile *tile, u32 first_colour, bool
     }
 }
 
-static const Made *plane_image(const TileSet *tiles, const TileMap *map)
+static Made *plane_image(const TileSet *tiles, const TileMap *map)
 {
     u32 width = map->width * (u32)TILE_DOTS, height = map->height * (u32)TILE_DOTS;
     bool fresh;
@@ -121,6 +125,50 @@ static const Made *plane_image(const TileSet *tiles, const TileMap *map)
         nshvc_image_write(plane->image, dots);
     }
     return plane;
+}
+
+/* Two triangles between the corners upper left, upper right, lower left and lower right. */
+static void put_quad(nshvc_vertex *to, const nshvc_vertex corner[4])
+{
+    static const u8 order[CORNERS_OF_TWO] = { 0, 1, 2, 2, 1, 3 };
+
+    for (unsigned i = 0; i < CORNERS_OF_TWO; i++) {
+        to[i] = corner[order[i]];
+    }
+}
+
+/* A plane seen from afar has many of its dots under each pixel. To look each one's colour up again for every pixel of every
+   picture is half the work of it, so there is a copy of the plane in its colours. The graphics chip draws it, and again
+   only when the plane or a colour is another. */
+static nshvc_image in_colours(Made *plane)
+{
+    enum { DOTS_MOST = 2048 * 2048, SIDE_MOST = 4096 };
+    u64 colours = 1469598103934665603u;
+    float width = (float)plane->width, height = (float)plane->height;
+    const nshvc_vertex corner[4] = {
+        { 0 }, { .x = width, .u = width }, { .y = height, .v = height }, { .x = width, .y = height, .u = width, .v = height }
+    };
+    nshvc_vertex corners[CORNERS_OF_TWO];
+
+    if (plane->width > SIDE_MOST || plane->height > SIDE_MOST || (size_t)plane->width * plane->height > DOTS_MOST) {
+        return plane->image;
+    }
+    for (u32 i = 0; i < COUNT(picture.colours); i++) {
+        colours = (colours ^ picture.colours[i]) * 1099511628211u;
+    }
+    if (plane->coloured.id == 0) {
+        plane->coloured = nshvc_image_create(plane->width, plane->height, NSHVC_IMAGE_RGBA);
+        plane->colouring = nshvc_draw_list_create();
+        nshvc_draw_samples(plane->colouring, 1);
+    } else if (plane->colours == colours) {
+        return plane->coloured;
+    }
+    put_quad(corners, corner);
+    nshvc_draw_list_clear(plane->colouring, plane->width, plane->height);
+    nshvc_draw_tris(plane->colouring, corners, CORNERS_OF_TWO, &(nshvc_material){ .image = plane->image });
+    nshvc_draw_list_to_image(plane->colouring, plane->coloured);
+    plane->colours = colours;
+    return plane->coloured;
 }
 
 static const Made *sheet_image(const TileSet *tiles, u32 first_colour)
@@ -147,27 +195,20 @@ static const Made *sheet_image(const TileSet *tiles, u32 first_colour)
 
 /* ---- the drawing ---- */
 
+static nshvc_shader turned;
+
+/* Before the first picture: the graphics chip makes a shader ready the first time it is used, and a picture would wait for it. */
+void picture_ground_start(void)
+{
+    turned = nshvc_shader_load("turned");
+}
+
 /* What turned.shade is told: what is past the edges, and the part of the image that is the art. */
 static nshvc_material material_of(const Made *art, GroundOutside outside, float x, float y, float width, float height)
 {
-    static nshvc_shader shader;
-
-    if (shader.id == 0) {
-        shader = nshvc_shader_load("turned");
-    }
     return (nshvc_material){
-        .image = art->image, .shader = shader, .inputs = { (float)outside, x, y, width, height }
+        .image = art->image, .shader = turned, .inputs = { (float)outside, x, y, width, height }
     };
-}
-
-/* Two triangles between the corners upper left, upper right, lower left and lower right. */
-static void put_quad(nshvc_vertex *to, const nshvc_vertex corner[4])
-{
-    static const u8 order[CORNERS_OF_TWO] = { 0, 1, 2, 2, 1, 3 };
-
-    for (unsigned i = 0; i < CORNERS_OF_TWO; i++) {
-        to[i] = corner[order[i]];
-    }
 }
 
 /* One end of an edge. Where the next column is twice as far on, the ground is twice as far away: with that as the depth
@@ -206,9 +247,10 @@ static void draw_ground(nshvc_draw_list list)
     const GroundEdge *edges = ground_edges + MARGIN_ROWS_MOST;
     int first = -picture_rows_above(), end = SCREEN_LINES + picture_rows_below(), count = 0;
     int quads = 0, left = -view.margin, right = SCREEN_WIDTH + view.margin;
-    const Made *plane = plane_image(ground->tiles, ground->map);
+    const float afar = 3.0f;            /* dots of the plane to one of the screen's */
+    Made *plane = plane_image(ground->tiles, ground->map);
     float width = (float)plane->width, height = (float)plane->height;
-    float back_x = 0.0f, back_y = 0.0f;
+    float back_x = 0.0f, back_y = 0.0f, away = 0.0f;
     nshvc_material material = material_of(plane, (GroundOutside)ground->outside, 0.0f, 0.0f, width, height);
 
     first = ground->first > first ? ground->first : first;
@@ -218,6 +260,7 @@ static void draw_ground(nshvc_draw_list list)
     }
     for (int row = first; row < end; row++) {
         quads += parts_of(&edges[row], &edges[row + 1], right - left);
+        away = fmaxf(away, hypotf(edges[row].across_x, edges[row].across_y));
     }
     if (room < quads) {
         room = quads;
@@ -225,6 +268,10 @@ static void draw_ground(nshvc_draw_list list)
         if (corners == NULL) {
             abort();
         }
+    }
+    if (away >= afar) {
+        material.image = in_colours(plane);
+        material.inputs[5] = material.image.id != plane->image.id;
     }
     if (ground->outside == GROUND_REPEATS) {    /* small numbers have the finest fractions */
         back_x = width * floorf(edges[end].x / width);

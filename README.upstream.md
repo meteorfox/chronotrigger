@@ -114,6 +114,8 @@ assembly includes it from your ROM when you build.
 
 ## Chrono Trigger Remastered
 
+https://github.com/user-attachments/assets/f2f3782e-b47c-46d5-8ce7-91759e677161
+
 ![The Millennial Fair in a 32:9 window](docs/ct/native/shots/ultrawide-fair.png)
 
 This is my native port of the game, written in C from the finished

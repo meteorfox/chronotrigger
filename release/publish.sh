@@ -67,6 +67,11 @@ A native build of **Chrono Trigger** (Super NES, 1995): the whole game as C, com
 
 The download is the finished game. The first time you start it, it asks for your own copies of the game, checks them by MD5 and makes its data from them in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
+### New in 1.5
+- **Phones and tablets run at an even 60 pictures a second**, whatever the screen can do, so motion stays smooth from the first picture to the last.
+- **The game takes a lot less of the graphics chip**, with the Cathode Ray filter on or off, and most of all on the overworld.
+- **The Cathode Ray filter on 120 Hz displays:** on a computer it draws the picture from the top down as a television's beam does, which keeps motion sharper, and it no longer flashes when a picture comes late. The game checks as it starts whether your computer can do it. To choose for yourself, change \`beam=auto\` to \`on\` or \`off\` in \`settings.txt\`, in the folder with your saves.
+
 ### New in 1.4
 - **Google Pixel 10 and 11:** the game draws its tiles in another way on these phones, which should end the colored squares, the slowdown and the lockups ([#24]($REPO/issues/24)). It has not been tried on one yet, so please say there how it runs. It installs over a test build and keeps your saves.
 - **The Cathode Ray filter is several times faster on phones**, most of all with the touch buttons showing and on the overworld ([#30]($REPO/issues/30)), and its light is steady on 120 Hz displays.

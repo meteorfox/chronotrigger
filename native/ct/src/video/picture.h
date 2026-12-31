@@ -282,6 +282,7 @@ Figure picture_figure(const TileSet *tiles, unsigned tile, unsigned wide, unsign
                       float size, float turn);
 void figure_flip(Figure *figure, bool across, bool down);
 
+void picture_ground_start(void);        /* once, as the game starts */
 void picture_reset(void);               /* everything as at power on: off, no layers, no lines */
 void picture_send(void);                /* at the end of an update: what has changed of the shown tiles and maps */
 void picture_came_back(void);           /* after a quick save took the place of the state: all is sent anew */

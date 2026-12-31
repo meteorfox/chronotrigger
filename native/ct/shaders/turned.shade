@@ -37,15 +37,44 @@ vec4 shade(vec2 uv) {
             }
         }
     } else {
-        /* places spread evenly under the pixel, two for each dot along each way, up to where more would not be seen */
-        int across = int(clamp(ceil(2.0 * length(right)), 2.0, 10.0)), along = int(clamp(ceil(2.0 * length(down)), 2.0, 10.0));
+        float across_far = length(right), along_far = length(down);
+        vec2 size = vec2(nshvc_input(3), nshvc_input(4)), reach = 0.5 * (abs(right) + abs(down)) + 1.0;
+        int outside = int(nshvc_input(0) + 0.5), across, along;
+        bool inside;
 
-        for (int j = 0; j < along; j++) {
-            for (int i = 0; i < across; i++) {
-                vec2 at = uv + right * ((float(i) + 0.5) / float(across) - 0.5) + down * ((float(j) + 0.5) / float(along) - 0.5);
-                vec4 c = dot_at(ivec2(floor(at)));
+        if (outside == 0) {
+            uv -= floor(uv / size) * size;
+        } else if (outside == 1 && (any(lessThan(uv + reach, vec2(0.0))) || any(greaterThan(uv - reach, size)))) {
+            return vec4(0.0);
+        }
+        inside = all(greaterThan(uv - reach, vec2(0.0))) && all(lessThan(uv + reach, size));
 
-                sum += vec4(c.rgb * c.a, c.a);
+        if (inside && nshvc_input(5) > 0.5 && min(across_far, along_far) >= 1.5) {
+            /* the art is in its colours: each place has the four dots round it in one look, so one to a dot is enough, the
+               outermost half a dot in from the pixel's edge, as far as they reach */
+            vec2 first = vec2(nshvc_input(1), nshvc_input(2)) + uv, step_right, step_down;
+
+            across = int(clamp(ceil(across_far), 2.0, 10.0));
+            along = int(clamp(ceil(along_far), 2.0, 10.0));
+            step_right = right * ((1.0 - 1.0 / across_far) / float(across - 1));
+            step_down = down * ((1.0 - 1.0 / along_far) / float(along - 1));
+            first -= 0.5 * (step_right * float(across - 1) + step_down * float(along - 1));
+            for (int j = 0; j < along; j++) {
+                for (int i = 0; i < across; i++) {
+                    sum += nshvc_image_between(first + step_right * float(i) + step_down * float(j));
+                }
+            }
+        } else {
+            /* places spread evenly under the pixel, two for each dot along each way, up to where more would not be seen */
+            across = int(clamp(ceil(2.0 * across_far), 2.0, 10.0));
+            along = int(clamp(ceil(2.0 * along_far), 2.0, 10.0));
+            for (int j = 0; j < along; j++) {
+                for (int i = 0; i < across; i++) {
+                    vec2 at = uv + right * ((float(i) + 0.5) / float(across) - 0.5) + down * ((float(j) + 0.5) / float(along) - 0.5);
+                    vec4 c = dot_at(ivec2(floor(at)));
+
+                    sum += vec4(c.rgb * c.a, c.a);
+                }
             }
         }
         sum /= float(across * along);
