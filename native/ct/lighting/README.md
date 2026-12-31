@@ -40,6 +40,17 @@ Ice techs coat struck enemy sprites in frost and rime, trigger a brief micro-sha
 
 - **[Watch / Download Battle Ice Residue Clip (`battle-ice-residue.mp4`)](../../../docs/ct/native/lighting/battle-ice-residue.mp4)** *(Marle casting `Ice 2` on Hunting Range `0x111`)*
 
+### Battle Elemental Feedback: Surface-Aware Fire Residue
+
+Fire techs adapt their lingering floor reaction to the physical battleground surface across all 54 Chrono Trigger tile sets: uneven-rate consuming burn, pitch-black char, curling smoke, and buoyant floating embers on grass (`0x111`); tighter long-smoldering coals on wood; contained ash deposits with dusty smoke on dirt and stone; superheated cooling steel cores with bright metallic sparks on metal; blotchy varied-size meltwater pools with soft billowing steam on snow and ice (`0x1A8`); and clean luminous golden-amber ripples with floating embers on ethereal planes:
+
+| Consuming Burn on Grass (`0x111`) | Snow Melt & Steam (`0x1A8`) |
+|---|---|
+| ![Battle Fire uneven consuming scorch, smoke, and floating embers on Hunting Range](../../../docs/ct/native/lighting/battle-fire-residue.png) | ![Battle Fire blotchy meltwater pools and soft steam plumes on snowfield 0x1A8](../../../docs/ct/native/lighting/battle-fire-snow.png) |
+
+- **[Watch / Download Fire Grass Residue Clip (`battle-fire-residue.mp4`)](../../../docs/ct/native/lighting/battle-fire-residue.mp4)** *(Lucca casting `Fire 2` on Hunting Range `0x111`)*
+- **[Watch / Download Fire Snow Melt Clip (`battle-fire-snow.mp4`)](../../../docs/ct/native/lighting/battle-fire-snow.mp4)** *(Lucca casting `Fire 2` on snowfield `0x1A8`)*
+
 ---
 
 ## 1. For Players: Building & Using 2D Lighting

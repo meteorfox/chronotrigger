@@ -90,15 +90,28 @@ typedef struct BattleDustPuff {
 /* Elemental ground residue decals lingering briefly on battle floor tiles after impact. */
 typedef enum BattleResidueKind {
     BATTLE_RESIDUE_NONE = 0,
-    BATTLE_RESIDUE_ICE  = 1
+    BATTLE_RESIDUE_ICE  = 1,
+    BATTLE_RESIDUE_FIRE = 2
 } BattleResidueKind;
+
+/* Physical battleground surface material used to adapt elemental ground reactions. */
+typedef enum BattleSurfaceKind {
+    BATTLE_SURFACE_GRASS    = 0,
+    BATTLE_SURFACE_WOOD     = 1,
+    BATTLE_SURFACE_DIRT     = 2,
+    BATTLE_SURFACE_STONE    = 3,
+    BATTLE_SURFACE_METAL    = 4,
+    BATTLE_SURFACE_ICE_SNOW = 5,
+    BATTLE_SURFACE_ETHEREAL = 6
+} BattleSurfaceKind;
 
 typedef struct BattleGroundResidueDesc {
     float   x, y;               /* ground contact center in picture dots */
     float   rx, ry;             /* footprint semi-axes in picture dots (0 = default) */
     uint8_t kind;               /* BattleResidueKind */
+    uint8_t surface;            /* BattleSurfaceKind */
     float   tier;               /* 0..1 drama weight */
-    float   delay;              /* seconds before flash-freeze ripple reaches this patch */
+    float   delay;              /* seconds before ripple reaches this patch */
     bool    satellite;          /* true: smaller surrounding environmental terrain patch */
 } BattleGroundResidueDesc;
 
@@ -122,6 +135,10 @@ void lighting_particles_battle_residue(const BattleGroundResidueDesc *desc);
 
 /* Spawns slow-drifting lingering environmental frost flakes over a chilled battle zone. */
 void lighting_particles_battle_frost_mist(float x, float y, float rx, float ry, int count);
+
+/* Spawns surface-adapted fire embers, sparks, and smoke/steam wisps over a battle zone. */
+void lighting_particles_battle_fire_embers(float x, float y, float rx, float ry,
+                                           int count, float tier, uint8_t surface);
 
 /* Coats background scenery (cliffs, walls, trees, floor) in crisp 16-bit white frost rime. */
 void lighting_particles_battle_bg_frost(float cx, float cy, float rx, float ry,

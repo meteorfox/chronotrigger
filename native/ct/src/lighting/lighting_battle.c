@@ -29,6 +29,7 @@
 #undef EFFECT_NONE
 
 #include "battle/fighters.h"
+#include "data/field_places_tables.h"
 #include "lighting/lighting_battle.h"
 #include "lighting/lighting_particles.h"
 #include "lighting/lighting_scene_internal.h"
@@ -288,11 +289,14 @@ static bool fighter_residue_footprint(u8 f, float *out_x, float *out_y,
     return false;
 }
 
-/* Distinguishes true Ice techs (Marle/Magus 0x20 & enemy Ice spells) from Frog's Water techs. */
+/* Maps active battle techniques to elemental ground residue decals (Step 6a Ice, Step 6b Fire). */
 static uint8_t active_action_residue_kind(const SpellPalette *pal)
 {
     if (pal == NULL || battle_action.kind != ACTION_TECHNIQUE) {
         return BATTLE_RESIDUE_NONE;
+    }
+    if (pal->kind == SPELL_KIND_FIRE) {
+        return BATTLE_RESIDUE_FIRE;
     }
     if (pal->kind == SPELL_KIND_ICE) {
         if (!is_enemy(battle_action.actor)) {
@@ -569,6 +573,58 @@ static SpellPalette palette_for_kind(int kind, float tier, bool critical)
     default:
         return (SpellPalette){ .kind = SPELL_KIND_NONE };
     }
+}
+
+/* Classifies the physical ground material of the active Chrono Trigger battle stage
+   via exact special-room overrides and the game's 54 active place tile sets. */
+static uint8_t battle_ground_surface(u16 place)
+{
+    /* Special places that share a tile set with another material. */
+    if (place == 0x1D1) {
+        return BATTLE_SURFACE_STONE;    /* Spekkio's room (stone tile floor inside End of Time ts 10) */
+    }
+    if (place == 0x110) {
+        return BATTLE_SURFACE_DIRT;     /* Mystic Mountains rocky dirt trail (shares ts 20) */
+    }
+    if ((place >= 0x141 && place <= 0x147) || (place >= 0x151 && place <= 0x154)) {
+        return BATTLE_SURFACE_ETHEREAL; /* Enhasa / Zeal floating sky halls */
+    }
+
+    if (place_records != NULL && place < PLACES) {
+        u8 ts = place_records[place].tile_set;
+        switch (ts) {
+        /* Lush grass, forests, meadows, canyons, sunlit shrines */
+        case 3:  case 14: case 20: case 45:
+            return BATTLE_SURFACE_GRASS;
+
+        /* Wooden houses, inns, piers, Zenan Bridge, timber scaffolding */
+        case 2:  case 5:  case 13: case 19: case 34: case 38:
+            return BATTLE_SURFACE_WOOD;
+
+        /* Dirt, earth, sand, rubble ruins, caverns, wasteland ridges */
+        case 7:  case 12: case 15: case 22: case 27: case 41: case 48: case 49: case 52:
+            return BATTLE_SURFACE_DIRT;
+
+        /* Metal domes, factory grates, Geno Dome, Blackbird decks & wing, Epoch hangar */
+        case 6:  case 9:  case 24: case 25: case 26: case 31: case 39: case 42: case 43:
+            return BATTLE_SURFACE_METAL;
+
+        /* Snowfields & frozen terrain (12,000 B.C. snowy surface, Death Peak) */
+        case 8:  case 40: case 47:
+            return BATTLE_SURFACE_ICE_SNOW;
+
+        /* End of Time, cloud summits, Black Omen space/astral rift, Lavos Core, Time Warp */
+        case 10: case 21: case 23: case 29: case 46: case 53:
+            return BATTLE_SURFACE_ETHEREAL;
+
+        /* Cobblestone plazas, castles, cathedral, prisons, sewers, temples, ruins */
+        case 0:  case 1:  case 4:  case 11: case 17: case 18: case 28: case 30:
+        case 32: case 33: case 35: case 36: case 37: case 44: case 50: case 51:
+        default:
+            return BATTLE_SURFACE_STONE;
+        }
+    }
+    return BATTLE_SURFACE_STONE;
 }
 
 static int classify_element_bits(u8 elements, bool heals, bool magic_fallback)
@@ -1475,6 +1531,11 @@ void lighting_battle_apply(nshvc_lighting *L,
     if (page_hit && !current_impact_all_missed()) {
         uint8_t rkind = active_action_residue_kind(&pal);
         if (rkind != BATTLE_RESIDUE_NONE) {
+            uint8_t surface = battle_ground_surface(game.arrival.place);
+            float fire_light_dur = (surface == BATTLE_SURFACE_ICE_SNOW) ? 1.15f
+                                 : (surface == BATTLE_SURFACE_ETHEREAL) ? 1.65f
+                                 : (surface == BATTLE_SURFACE_GRASS || surface == BATTLE_SURFACE_WOOD) ? 2.55f
+                                 : 1.75f;
             float prim_x[FIGHTERS], prim_y[FIGHTERS];
             int spawned = 0;
             float sum_x = 0.0f, sum_y = 0.0f;
@@ -1494,6 +1555,7 @@ void lighting_battle_apply(nshvc_lighting *L,
                             .x = gx, .y = gy,
                             .rx = grx * scale, .ry = gry * scale,
                             .kind = rkind,
+                            .surface = surface,
                             .tier = pal.tier,
                             .delay = 0.0f,
                             .satellite = false
@@ -1501,8 +1563,13 @@ void lighting_battle_apply(nshvc_lighting *L,
                         lighting_particles_battle_residue(&rd);
                         if (rkind == BATTLE_RESIDUE_ICE) {
                             lighting_particles_battle_sprite_frost((u8)f, 1.0f, 1.95f, true);
+                        } else if (rkind == BATTLE_RESIDUE_FIRE) {
+                            int embers = 9 + (int)(pal.tier * 5.0f + 0.5f);
+                            lighting_particles_battle_fire_embers(gx, gy, grx * scale, gry * scale,
+                                                                  embers, pal.tier, surface);
                         }
-                        add_residue_light(rkind, gx, gy, grx * 2.5f, 2.20f);
+                        add_residue_light(rkind, gx, gy, grx * 2.5f,
+                                          (rkind == BATTLE_RESIDUE_FIRE) ? fire_light_dur : 2.20f);
                         prim_x[spawned] = gx;
                         prim_y[spawned] = gy;
                         sum_x += gx;
@@ -1522,6 +1589,7 @@ void lighting_battle_apply(nshvc_lighting *L,
                         .x = gx, .y = gy,
                         .rx = grx, .ry = gry,
                         .kind = rkind,
+                        .surface = surface,
                         .tier = pal.tier,
                         .delay = 0.0f,
                         .satellite = false
@@ -1529,8 +1597,12 @@ void lighting_battle_apply(nshvc_lighting *L,
                     lighting_particles_battle_residue(&rd);
                     if (rkind == BATTLE_RESIDUE_ICE) {
                         lighting_particles_battle_sprite_frost(battle_action.main_target, 1.0f, 1.95f, true);
+                    } else if (rkind == BATTLE_RESIDUE_FIRE) {
+                        int embers = 9 + (int)(pal.tier * 5.0f + 0.5f);
+                        lighting_particles_battle_fire_embers(gx, gy, grx, gry, embers, pal.tier, surface);
                     }
-                    add_residue_light(rkind, gx, gy, grx * 2.5f, 2.20f);
+                    add_residue_light(rkind, gx, gy, grx * 2.5f,
+                                      (rkind == BATTLE_RESIDUE_FIRE) ? fire_light_dur : 2.20f);
                     prim_x[0] = gx;
                     prim_y[0] = gy;
                     sum_x = min_x = max_x = gx;
@@ -1627,6 +1699,69 @@ void lighting_battle_apply(nshvc_lighting *L,
 
                 lighting_particles_battle_frost_mist(cx, cy, spread_x * 1.05f, spread_y * 1.05f,
                                                      wide_blast ? 16 : 9);
+            } else if (spawned > 0 && rkind == BATTLE_RESIDUE_FIRE) {
+                /* On AoE / high-tier Fire, adapt satellite reach & density to the ground surface:
+                   grass catches broadly; wood stays tighter; dirt/stone/metal/snow only get
+                   compact secondary ash/thaw spots; ethereal keeps zero ground soot patches. */
+                const float ns = 0.48f;
+                float sat_rad = (surface == BATTLE_SURFACE_GRASS)    ? 34.0f
+                              : (surface == BATTLE_SURFACE_ICE_SNOW) ? 32.0f
+                              : (surface == BATTLE_SURFACE_WOOD)     ? 24.0f : 20.0f;
+                int sat_count = (surface == BATTLE_SURFACE_GRASS || surface == BATTLE_SURFACE_ICE_SNOW) ? 4
+                              : (surface == BATTLE_SURFACE_WOOD)     ? 3
+                              : (surface == BATTLE_SURFACE_ETHEREAL) ? 0 : 2;
+                float cx = sum_x / (float)spawned;
+                float cy = sum_y / (float)spawned;
+                bool wide_blast = (spawned >= 2) || (pal.tier >= 0.45f);
+                if (wide_blast) {
+                    float spread_x = ls_clampf(0.5f * (max_x - min_x) + sat_rad, 16.0f, 96.0f);
+                    float spread_y = spread_x * ns;
+                    static const float f_dx[4] = { -0.78f,  0.68f, -0.36f,  0.84f };
+                    static const float f_dy[4] = { -0.46f,  0.62f,  0.72f, -0.40f };
+                    static const float f_sz[4] = {  1.00f,  0.88f,  1.06f,  0.82f };
+                    static const float snow_sz[4] = { 1.24f, 0.58f, 0.92f, 0.68f };
+
+                    float floor_x0 = bl_pic_x(26.0f);
+                    float floor_x1 = bl_pic_x(234.0f);
+                    float floor_y0 = bl_pic_y(38.0f);
+                    float floor_y1 = bl_pic_y(134.0f);
+                    float min_sep = 17.0f;
+
+                    for (int s = 0; s < sat_count; s++) {
+                        float sx = ls_clampf(cx + f_dx[s] * spread_x, floor_x0, floor_x1);
+                        float sy = ls_clampf(cy + f_dy[s] * spread_y, floor_y0, floor_y1);
+                        for (int p = 0; p < spawned; p++) {
+                            float dx = sx - prim_x[p];
+                            float dz = (sy - prim_y[p]) / ns;
+                            float d2 = dx * dx + dz * dz;
+                            if (d2 < min_sep * min_sep) {
+                                float d = sqrtf(d2);
+                                float nx = (d > 0.5f) ? (dx / d) : f_dx[s];
+                                float nz = (d > 0.5f) ? (dz / d) : f_dy[s];
+                                sx = ls_clampf(prim_x[p] + nx * (min_sep + 2.0f), floor_x0, floor_x1);
+                                sy = ls_clampf(prim_y[p] + nz * (min_sep + 2.0f) * ns, floor_y0, floor_y1);
+                            }
+                        }
+                        float dist = hypotf(sx - cx, (sy - cy) / ns);
+                        float delay = ls_clampf(0.02f + dist * 0.0014f, 0.02f, 0.12f);
+                        float srx = 9.5f * ((surface == BATTLE_SURFACE_ICE_SNOW) ? snow_sz[s] : f_sz[s]);
+                        BattleGroundResidueDesc sd = {
+                            .x = sx, .y = sy,
+                            .rx = srx, .ry = srx * ns,
+                            .kind = BATTLE_RESIDUE_FIRE,
+                            .surface = surface,
+                            .tier = pal.tier,
+                            .delay = delay,
+                            .satellite = true
+                        };
+                        lighting_particles_battle_residue(&sd);
+                    }
+                    add_residue_light(BATTLE_RESIDUE_FIRE, cx, cy, spread_x * 1.15f, fire_light_dur);
+                    int wide_embers = (surface == BATTLE_SURFACE_ETHEREAL) ? 22
+                                    : (surface == BATTLE_SURFACE_ICE_SNOW) ? 10 : 16;
+                    lighting_particles_battle_fire_embers(cx, cy, spread_x * 0.95f, spread_y * 0.95f,
+                                                          wide_embers, pal.tier, surface);
+                }
             }
         }
     }
@@ -1958,16 +2093,22 @@ void lighting_battle_apply(nshvc_lighting *L,
             rl->active = false;
             continue;
         }
-        if (*light_count < NSHVC_LIGHTS_MAX && rl->kind == BATTLE_RESIDUE_ICE) {
+        if (*light_count < NSHVC_LIGHTS_MAX
+            && (rl->kind == BATTLE_RESIDUE_ICE || rl->kind == BATTLE_RESIDUE_FIRE)) {
             float u = ls_clampf(rl->timer / rl->duration, 0.0f, 1.0f);
             float env = (1.0f - u) * (1.0f - u);
             if (env > 0.03f) {
+                bool is_fire = (rl->kind == BATTLE_RESIDUE_FIRE);
+                float flick = is_fire ? (0.84f + 0.16f * sinf((float)t * 15.0f + rl->x * 0.15f)) : 1.0f;
+                float r_grow = is_fire ? (0.45f + 0.55f * ls_clampf(rl->timer / 0.72f, 0.0f, 1.0f)) : 1.0f;
                 lights[(*light_count)++] = (nshvc_point_light){
                     .x = rl->x, .y = rl->y,
-                    .radius = rl->radius,
+                    .radius = rl->radius * r_grow,
                     .inner_radius = 4.0f,
-                    .r = 0.70f, .g = 0.86f, .b = 1.00f,
-                    .intensity = 0.22f * env * light_mul,
+                    .r = is_fire ? 1.00f : 0.70f,
+                    .g = is_fire ? 0.44f : 0.86f,
+                    .b = is_fire ? 0.12f : 1.00f,
+                    .intensity = (is_fire ? 0.34f : 0.22f) * env * flick * light_mul,
                     .falloff = 2.1f,
                     .casts_shadows = 0,
                     .flags = 0,

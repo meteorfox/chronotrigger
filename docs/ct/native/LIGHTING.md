@@ -8,6 +8,7 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 
 - **1080p Showcase Clip (OFF vs ON walkthrough + `[F9]` editor):** [lighting/lighting-showcase.mp4](lighting/lighting-showcase.mp4)
 - **Battle Ice Residue & 2.5D Shatter Clip (`Ice 2` on Hunting Range `0x111`):** [lighting/battle-ice-residue.mp4](lighting/battle-ice-residue.mp4) (frost coating on struck enemies, HP-loss micro-shake, 2.5D oblique-projected falling ice shards, and melting floor frost patches)
+- **Battle Fire Surface-Aware Residue Clips (`Fire 2`):** [lighting/battle-fire-residue.mp4](lighting/battle-fire-residue.mp4) (uneven-rate consuming burn, blackened char, curling smoke, and lingering floating embers on Hunting Range `0x111`) and [lighting/battle-fire-snow.mp4](lighting/battle-fire-snow.mp4) (blotchy varied-size meltwater pools and rising steam plumes on snowfield `0x1A8`)
 
 | Campfire & Sprite Shadows (OFF vs ON) | Live `[[states]]` Curtain Transition |
 |---|---|
@@ -24,6 +25,10 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 | In-Game `[F9]` Editor & `[F10]` Debug Guides | Battle Ice Frost & 2.5D Shatter (`Ice 2`) |
 |---|---|
 | ![In-game F9 Dev Lighting Editor](lighting/dev-lighting-editor.png) | ![Battle Ice frost patches and 2.5D broken ice shards on Hunting Range](lighting/battle-ice-residue.png) |
+
+| Battle Fire Consuming Burn on Grass (`0x111`) | Battle Fire Snow Melt & Steam (`0x1A8`) |
+|---|---|
+| ![Battle Fire uneven consuming scorch, smoke, and floating embers on Hunting Range](lighting/battle-fire-residue.png) | ![Battle Fire blotchy meltwater pools and soft steam plumes on snowfield 0x1A8](lighting/battle-fire-snow.png) |
 
 ---
 
@@ -57,8 +62,8 @@ For player usage, the `[F9]` editor guide, and the complete TOML authoring schem
 | `src/lighting/lighting_scene_internal.h` | `CT_LIGHTING=ON` | Private declarations shared between the runtime lighting director and game-state collector. |
 | `src/lighting/lighting_scene_collect.c` | `CT_LIGHTING=ON` | Reads live field/world/battle state for coordinate transforms, actor shadow casters, unlit UI rects, and `[[states]]` trigger evaluation. |
 | `src/lighting/lighting_particles.{h,c}` | `CT_LIGHTING=ON` | Deterministic `NOT_STATE` 2D atmospheric particle simulator (`[[particles]]` scene emitters + screen-space burst API) feeding `nshvc_particles_set()`. |
-| `src/lighting/lighting_battle.c` | `CT_LIGHTING=ON` | Battle lighting director: elemental impact lights, tiered caster auras, enemy HP-loss micro-shake, and lingering elemental floor residue. |
-| `src/lighting/particles_battle.c` | `CT_LIGHTING=ON` | Battle combat VFX particles: impact sparks, footwork dust puffs, Ice sprite frost overlays, 2.5D oblique-projected falling ice chunks, and melting ground frost patches. |
+| `src/lighting/lighting_battle.c` | `CT_LIGHTING=ON` | Battle lighting director: elemental impact lights, tiered caster auras, 7-surface ground material classification, enemy HP-loss micro-shake, and lingering elemental floor residue. |
+| `src/lighting/particles_battle.c` | `CT_LIGHTING=ON` | Battle combat VFX particles: impact sparks, footwork dust puffs, Ice sprite frost overlays and 2.5D falling ice chunks, and surface-adapted Fire ground reactions (grass/wood consuming burn, dirt/stone ash, superheated metal, snow/ice melt + steam, and ethereal ripples). |
 | `src/lighting/picture_lighting.c` | `CT_LIGHTING=ON` | Per-frame lighting director: fire flicker/shimmer math, mood blending, light/shadow frame assembly, editor hooks, particle submission, and `nshvc_lighting_set()`. |
 | `src/lighting/dev_lighting_ui.{h,c}` | `CT_LIGHTING_EDITOR=ON` | Interactive 4-tab `[F9]` editor HUD lifecycle, hit-testing, input controller, and `lighting.h` editor facade. |
 | `src/lighting/dev_ui_internal.h` | `CT_LIGHTING_EDITOR=ON` | Private shared state (`DevUiState`), `DevCanvas`, and layout constants across the editor modules. |
