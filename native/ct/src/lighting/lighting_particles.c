@@ -224,6 +224,7 @@ static void reset_all(bool seed_timers)
     lp_sanctum_reset(seed_timers);
     lp_gates_reset();
     lp_era_reset(seed_timers);
+    lp_battle_reset();
 }
 
 void lighting_particles_reset(void)
@@ -340,9 +341,10 @@ static void step_pool(const ParticleStepCtx *ctx)
         }
     }
 
-    /* 2. Automatic outdoor Era Ambient & live Time Gate drivers. */
+    /* 2. Automatic outdoor Era Ambient, live Time Gate drivers, and battle ground residues. */
     lp_era_step_auto(ctx);
     lp_gates_step_auto(ctx);
+    lp_battle_step(ctx);
 
     /* 3. Integrate dense active pool with O(1) swap-remove on despawn. */
     for (int i = 0; i < pool_count; ) {
@@ -449,6 +451,11 @@ void lighting_particles_update_and_submit(const LightingScene *S,
     ParticleRenderCtx rctx = { .world = world };
     nshvc_particle out[NSHVC_PARTICLES_MAX];
     uint32_t out_count = 0;
+
+    /* Emit battle floor residue decals first so sparks, auras, and dust layer cleanly on top. */
+    if (battle) {
+        lp_battle_emit_residues(out, &out_count, NSHVC_PARTICLES_MAX, shake_x, shake_y);
+    }
 
     for (int i = 0; i < pool_count && out_count < NSHVC_PARTICLES_MAX; i++) {
         const SimParticle *pt = &pool[i];

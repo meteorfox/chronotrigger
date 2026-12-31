@@ -203,5 +203,9 @@ void lp_era_reset(bool seed_timers);
 void lp_era_step_auto(const ParticleStepCtx *ctx);
 
 extern const ParticleKindOps lp_ops_battle;
+void lp_battle_reset(void);
+void lp_battle_step(const ParticleStepCtx *ctx);
+void lp_battle_emit_residues(nshvc_particle *out, uint32_t *out_count, uint32_t max_count,
+                             int shake_x, int shake_y);
 
 #endif

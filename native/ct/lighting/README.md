@@ -32,6 +32,14 @@ Watch the full 1080p walkthrough clip toggling Lighting OFF and ON across Crono'
 |---|---|
 | ![Magus's Castle Gate moonlit torches and spire window](../../../docs/ct/native/lighting/magus-gate.png) | ![Magus's Inner Sanctum dynamic blue flames, statue fire, candelabras, and sigil glow](../../../docs/ct/native/lighting/magus-sanctum.png) |
 
+### Battle Elemental Feedback: Ice Frost & 2.5D Break-Off
+
+Ice techs coat struck enemy sprites in frost and rime, trigger a brief micro-shake on HP loss, break off 2.5D oblique-projected ice chunks with ground shadows that tumble and settle nearby, and leave cool frost patches on the battle floor that melt away smoothly:
+
+![Battle Ice frost patches and 2.5D broken ice shards on Hunting Range](../../../docs/ct/native/lighting/battle-ice-residue.png)
+
+- **[Watch / Download Battle Ice Residue Clip (`battle-ice-residue.mp4`)](../../../docs/ct/native/lighting/battle-ice-residue.mp4)** *(Marle casting `Ice 2` on Hunting Range `0x111`)*
+
 ---
 
 ## 1. For Players: Building & Using 2D Lighting

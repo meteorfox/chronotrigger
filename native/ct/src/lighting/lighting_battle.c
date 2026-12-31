@@ -38,6 +38,7 @@
 
 enum {
     BATTLE_ANCHORS_MAX = 4,
+    BATTLE_RESIDUE_LIGHTS_MAX = 4,
     SPELL_KIND_NONE = 0,
     SPELL_KIND_FIRE,
     SPELL_KIND_LIGHTNING,
@@ -74,6 +75,15 @@ typedef struct SpellAnchor {
     bool  is_impact;           /* target-area peak vs projectile/hand charge */
     bool  is_windup;           /* pre-cast hand-charge glow before live effect spawns */
 } SpellAnchor;
+
+typedef struct BattleResidueLight {
+    bool    active;
+    uint8_t kind;
+    float   x, y;
+    float   radius;
+    float   timer;
+    float   duration;
+} BattleResidueLight;
 
 typedef struct BattleLightState {
     double       last_t;
@@ -129,6 +139,8 @@ typedef struct BattleLightState {
     float        ag_timer;
     float        ag_duration;
     SpellPalette ag_pal;
+    /* Subtle lingering floor bounce tints for active elemental ground residues. */
+    BattleResidueLight res_lights[BATTLE_RESIDUE_LIGHTS_MAX];
 } BattleLightState;
 
 static BattleLightState bstate;
@@ -244,6 +256,103 @@ static bool fighter_base_pic(u8 f, float *out_x, float *out_y)
     *out_x = bl_pic_x(sx);
     *out_y = bl_pic_y(sy);
     return true;
+}
+
+/* Returns the ground-contact center and footprint semi-axes of a fighter for elemental residues. */
+static bool fighter_residue_footprint(u8 f, float *out_x, float *out_y,
+                                      float *out_rx, float *out_ry)
+{
+    if (f >= FIGHTERS || !figures[f].present || figures[f].hiding != FIGURE_SEEN) {
+        return false;
+    }
+    int min_x = 0, max_x = 0, min_y = 0, max_y = 0;
+    if (ls_battle_figure_bounds(f, &min_x, &max_x, &min_y, &max_y)) {
+        float cx = 0.5f * (float)(min_x + max_x + 1);
+        float fy = (float)(max_y + 1 - figures[f].shift_y);
+        float w = (float)(max_x - min_x + 1);
+        float rx = ls_clampf(w * 0.64f, 14.0f, 25.0f);
+        *out_x = bl_pic_x(cx);
+        *out_y = bl_pic_y(fy) - 0.5f;
+        *out_rx = rx;
+        *out_ry = rx * 0.43f;
+        return true;
+    }
+    float bx = 0.0f, by = 0.0f;
+    if (fighter_base_pic(f, &bx, &by)) {
+        *out_x = bx;
+        *out_y = by - 2.0f;
+        *out_rx = 16.0f;
+        *out_ry = 6.5f;
+        return true;
+    }
+    return false;
+}
+
+/* Distinguishes true Ice techs (Marle/Magus 0x20 & enemy Ice spells) from Frog's Water techs. */
+static uint8_t active_action_residue_kind(const SpellPalette *pal)
+{
+    if (pal == NULL || battle_action.kind != ACTION_TECHNIQUE) {
+        return BATTLE_RESIDUE_NONE;
+    }
+    if (pal->kind == SPELL_KIND_ICE) {
+        if (!is_enemy(battle_action.actor)) {
+            if (battle_action.number > 0 && battle_action.number < TECHNIQUE_RECORDS
+                && technique_records != NULL) {
+                const TechniqueRecord *tr = &technique_records[battle_action.number];
+                for (int i = 0; i < STEPS; i++) {
+                    if (tr->characters[i] == MARLE || tr->characters[i] == MAGUS) {
+                        return BATTLE_RESIDUE_ICE;
+                    }
+                }
+            }
+            /* Frog's Water / Water 2 / Spire (without Marle) are Water, not Ice. */
+            return BATTLE_RESIDUE_NONE;
+        }
+        return BATTLE_RESIDUE_ICE;
+    }
+    return BATTLE_RESIDUE_NONE;
+}
+
+static void add_residue_light(uint8_t kind, float x, float y, float radius, float duration)
+{
+    int slot = -1;
+    for (int i = 0; i < BATTLE_RESIDUE_LIGHTS_MAX; i++) {
+        if (bstate.res_lights[i].active && bstate.res_lights[i].kind == kind) {
+            float dx = bstate.res_lights[i].x - x;
+            float dy = bstate.res_lights[i].y - y;
+            if (dx * dx + dy * dy <= 18.0f * 18.0f) {
+                slot = i;
+                break;
+            }
+        }
+    }
+    if (slot < 0) {
+        for (int i = 0; i < BATTLE_RESIDUE_LIGHTS_MAX; i++) {
+            if (!bstate.res_lights[i].active) {
+                slot = i;
+                break;
+            }
+        }
+    }
+    if (slot < 0) {
+        float oldest = -1.0f;
+        slot = 0;
+        for (int i = 0; i < BATTLE_RESIDUE_LIGHTS_MAX; i++) {
+            if (bstate.res_lights[i].timer > oldest) {
+                oldest = bstate.res_lights[i].timer;
+                slot = i;
+            }
+        }
+    }
+    bstate.res_lights[slot] = (BattleResidueLight){
+        .active = true,
+        .kind = kind,
+        .x = x,
+        .y = y,
+        .radius = radius,
+        .timer = 0.0f,
+        .duration = duration
+    };
 }
 
 /* Computes a smooth 0..1 drama tier from native party TechniqueRecord data. */
@@ -1354,6 +1463,168 @@ void lighting_battle_apply(nshvc_lighting *L,
                     && (!bstate.prev_numbers
                         || action_show.number_page != bstate.prev_page
                         || action_show.number_step < bstate.prev_step);
+
+    /* Elemental ground residue decals (Step 6a: Ice frost cracks + surrounding environmental
+       terrain frosting, tiny crystal spires, and drifting frost specks). */
+    if (page_hit && !current_impact_all_missed()) {
+        uint8_t rkind = active_action_residue_kind(&pal);
+        if (rkind != BATTLE_RESIDUE_NONE) {
+            float prim_x[FIGHTERS], prim_y[FIGHTERS];
+            int spawned = 0;
+            float sum_x = 0.0f, sum_y = 0.0f;
+            float min_x = 1e6f, max_x = -1e6f, min_y = 1e6f, max_y = -1e6f;
+
+            unsigned page = action_show.number_page;
+            if (page < SHOWN_PAGES) {
+                for (unsigned f = 0; f < FIGHTERS; f++) {
+                    u8 pk = shown_points[page][f].kind;
+                    if (pk == POINTS_NONE || pk == POINTS_MISS) {
+                        continue;
+                    }
+                    float gx = 0.0f, gy = 0.0f, grx = 0.0f, gry = 0.0f;
+                    if (fighter_residue_footprint((u8)f, &gx, &gy, &grx, &gry)) {
+                        float scale = 0.94f + 0.16f * pal.tier;
+                        BattleGroundResidueDesc rd = {
+                            .x = gx, .y = gy,
+                            .rx = grx * scale, .ry = gry * scale,
+                            .kind = rkind,
+                            .tier = pal.tier,
+                            .delay = 0.0f,
+                            .satellite = false
+                        };
+                        lighting_particles_battle_residue(&rd);
+                        if (rkind == BATTLE_RESIDUE_ICE) {
+                            lighting_particles_battle_sprite_frost((u8)f, 1.0f, 1.95f, true);
+                        }
+                        add_residue_light(rkind, gx, gy, grx * 2.5f, 2.20f);
+                        prim_x[spawned] = gx;
+                        prim_y[spawned] = gy;
+                        sum_x += gx;
+                        sum_y += gy;
+                        if (gx < min_x) min_x = gx;
+                        if (gx > max_x) max_x = gx;
+                        if (gy < min_y) min_y = gy;
+                        if (gy > max_y) max_y = gy;
+                        spawned++;
+                    }
+                }
+            }
+            if (spawned == 0) {
+                float gx = 0.0f, gy = 0.0f, grx = 0.0f, gry = 0.0f;
+                if (fighter_residue_footprint(battle_action.main_target, &gx, &gy, &grx, &gry)) {
+                    BattleGroundResidueDesc rd = {
+                        .x = gx, .y = gy,
+                        .rx = grx, .ry = gry,
+                        .kind = rkind,
+                        .tier = pal.tier,
+                        .delay = 0.0f,
+                        .satellite = false
+                    };
+                    lighting_particles_battle_residue(&rd);
+                    if (rkind == BATTLE_RESIDUE_ICE) {
+                        lighting_particles_battle_sprite_frost(battle_action.main_target, 1.0f, 1.95f, true);
+                    }
+                    add_residue_light(rkind, gx, gy, grx * 2.5f, 2.20f);
+                    prim_x[0] = gx;
+                    prim_y[0] = gy;
+                    sum_x = min_x = max_x = gx;
+                    sum_y = min_y = max_y = gy;
+                    spawned = 1;
+                }
+            }
+
+            /* Spread secondary rime patches, tiny crystal spires, and drifting frost specks
+               across the surrounding battle terrain (wider blast zone on AoE / high-tier Ice). */
+            if (spawned > 0 && rkind == BATTLE_RESIDUE_ICE) {
+                const float ns = 0.48f;
+                const float sat_rad = 42.0f;
+                float cx = sum_x / (float)spawned;
+                float cy = sum_y / (float)spawned;
+                bool wide_blast = (spawned >= 2) || (pal.tier >= 0.45f);
+                int sat_n = wide_blast ? 6 : 4;
+                float cluster_rx = 0.5f * (max_x - min_x);
+                float spread_x = ls_clampf(cluster_rx + sat_rad, 12.0f, 110.0f);
+                float spread_y = spread_x * ns;
+
+                static const float sat_dx[6] = { -0.82f,  0.62f, -0.34f,  0.88f, -1.05f,  0.14f };
+                static const float sat_dy[6] = { -0.52f,  0.66f,  0.74f, -0.44f,  0.18f, -0.82f };
+                static const float sat_sz[6] = {  1.05f,  0.90f,  1.15f,  0.82f,  0.95f,  0.78f };
+
+                float floor_x0 = bl_pic_x(26.0f);
+                float floor_x1 = bl_pic_x(234.0f);
+                float floor_y0 = bl_pic_y(38.0f);
+                float floor_y1 = bl_pic_y(134.0f);
+                float min_sep = fminf(18.0f, 9.0f + sat_rad * 0.35f);
+
+                for (int s = 0; s < sat_n; s++) {
+                    float sx = ls_clampf(cx + sat_dx[s] * spread_x, floor_x0, floor_x1);
+                    float sy = ls_clampf(cy + sat_dy[s] * spread_y, floor_y0, floor_y1);
+
+                    /* Nudge away in isometric ground-plane space if overlapping a primary patch. */
+                    for (int p = 0; p < spawned; p++) {
+                        float dx = sx - prim_x[p];
+                        float dz = (sy - prim_y[p]) / ns;
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 < min_sep * min_sep) {
+                            float d = sqrtf(d2);
+                            float nx = (d > 0.5f) ? (dx / d) : sat_dx[s];
+                            float nz = (d > 0.5f) ? (dz / d) : sat_dy[s];
+                            sx = ls_clampf(prim_x[p] + nx * (min_sep + 2.0f), floor_x0, floor_x1);
+                            sy = ls_clampf(prim_y[p] + nz * (min_sep + 2.0f) * ns, floor_y0, floor_y1);
+                        }
+                    }
+
+                    float dist = hypotf(sx - cx, (sy - cy) / ns);
+                    float delay = ls_clampf(0.03f + dist * 0.0016f, 0.03f, 0.16f);
+                    float srx = (wide_blast ? 10.5f : 8.5f) * sat_sz[s];
+                    float sry = srx * ns;
+
+                    BattleGroundResidueDesc sd = {
+                        .x = sx, .y = sy,
+                        .rx = srx, .ry = sry,
+                        .kind = BATTLE_RESIDUE_ICE,
+                        .tier = pal.tier,
+                        .delay = delay,
+                        .satellite = true
+                    };
+                    lighting_particles_battle_residue(&sd);
+                }
+
+                if (wide_blast) {
+                    add_residue_light(BATTLE_RESIDUE_ICE, cx, cy, spread_x * 1.15f, 2.05f);
+                }
+
+                /* Coat surrounding background scenery (rocks, cliffs, walls, trees) in crisp white frost,
+                   anchored to the enemy cluster and scaled with the isometric blast zone. */
+                float bg_rx = ls_clampf(spread_x * 1.15f, 26.0f, 106.0f);
+                float bg_ry = ls_clampf(spread_y * 1.25f, 18.0f, 58.0f);
+                float bg_cx = cx;
+                float bg_cy = cy - 8.0f;
+                lighting_particles_battle_bg_frost(bg_cx, bg_cy, bg_rx, bg_ry, pal.tier, wide_blast);
+
+                /* Lightly frost nearby surrounding sprites caught in the freezing wind. */
+                float chill_r = wide_blast ? 140.0f : 64.0f;
+                for (unsigned f = 0; f < FIGHTERS; f++) {
+                    float fx = 0.0f, fy = 0.0f;
+                    if (!fighter_body_pic((u8)f, &fx, &fy)) {
+                        continue;
+                    }
+                    float dx = fx - cx;
+                    float dy = fy - cy;
+                    float dist = sqrtf(dx * dx + dy * dy);
+                    if (dist <= chill_r) {
+                        float falloff = 1.0f - ls_clampf(dist / chill_r, 0.0f, 1.0f);
+                        float str = 0.24f + 0.30f * falloff;
+                        lighting_particles_battle_sprite_frost((u8)f, str, 1.25f, false);
+                    }
+                }
+
+                lighting_particles_battle_frost_mist(cx, cy, spread_x * 1.05f, spread_y * 1.05f,
+                                                     wide_blast ? 16 : 9);
+            }
+        }
+    }
+
     bool skip_late_burst = (is_phys && bstate.action_had_contact)
                            || (!is_phys && pal.kind != SPELL_KIND_HEAL && bstate.action_had_visual);
     bool impact_now = page_hit && pal.kind != SPELL_KIND_NONE
@@ -1667,6 +1938,37 @@ void lighting_battle_apply(nshvc_lighting *L,
             push_spell_light(lights, light_count, &hpal,
                              bstate.hit_x, bstate.hit_y,
                              1.0f + 0.10f * u, light_mul * env, false, t);
+        }
+    }
+
+    /* Subtle lingering cool/elemental floor bounce lights for active ground residues. */
+    for (int i = 0; i < BATTLE_RESIDUE_LIGHTS_MAX; i++) {
+        BattleResidueLight *rl = &bstate.res_lights[i];
+        if (!rl->active) {
+            continue;
+        }
+        rl->timer += (float)dt;
+        if (rl->timer >= rl->duration) {
+            rl->active = false;
+            continue;
+        }
+        if (*light_count < NSHVC_LIGHTS_MAX && rl->kind == BATTLE_RESIDUE_ICE) {
+            float u = ls_clampf(rl->timer / rl->duration, 0.0f, 1.0f);
+            float env = (1.0f - u) * (1.0f - u);
+            if (env > 0.03f) {
+                lights[(*light_count)++] = (nshvc_point_light){
+                    .x = rl->x, .y = rl->y,
+                    .radius = rl->radius,
+                    .inner_radius = 4.0f,
+                    .r = 0.70f, .g = 0.86f, .b = 1.00f,
+                    .intensity = 0.22f * env * light_mul,
+                    .falloff = 2.1f,
+                    .casts_shadows = 0,
+                    .flags = 0,
+                    .shape = NSHVC_LIGHT_POINT,
+                    .shimmer = 1.0f
+                };
+            }
         }
     }
 

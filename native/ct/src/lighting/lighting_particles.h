@@ -87,6 +87,21 @@ typedef struct BattleDustPuff {
     uint8_t kind;               /* BattleDustKind */
 } BattleDustPuff;
 
+/* Elemental ground residue decals lingering briefly on battle floor tiles after impact. */
+typedef enum BattleResidueKind {
+    BATTLE_RESIDUE_NONE = 0,
+    BATTLE_RESIDUE_ICE  = 1
+} BattleResidueKind;
+
+typedef struct BattleGroundResidueDesc {
+    float   x, y;               /* ground contact center in picture dots */
+    float   rx, ry;             /* footprint semi-axes in picture dots (0 = default) */
+    uint8_t kind;               /* BattleResidueKind */
+    float   tier;               /* 0..1 drama weight */
+    float   delay;              /* seconds before flash-freeze ripple reaches this patch */
+    bool    satellite;          /* true: smaller surrounding environmental terrain patch */
+} BattleGroundResidueDesc;
+
 /* Clears all active simulated particles (e.g. on scene change or lighting toggle off). */
 void lighting_particles_reset(void);
 
@@ -101,6 +116,23 @@ void lighting_particles_battle_aura(const BattleCasterAura *aura);
 
 /* Spawns subtle battle footwork dust puffs at a fighter's boots. */
 void lighting_particles_battle_dust(const BattleDustPuff *dust);
+
+/* Spawns or refreshes an elemental ground residue patch beneath a struck battle target. */
+void lighting_particles_battle_residue(const BattleGroundResidueDesc *desc);
+
+/* Spawns slow-drifting lingering environmental frost flakes over a chilled battle zone. */
+void lighting_particles_battle_frost_mist(float x, float y, float rx, float ry, int count);
+
+/* Coats background scenery (cliffs, walls, trees, floor) in crisp 16-bit white frost rime. */
+void lighting_particles_battle_bg_frost(float cx, float cy, float rx, float ry,
+                                        float tier, bool wide);
+
+/* Coats a battle fighter's live sprite silhouette (OBJ-masked) in crisp white frost/ice.
+   When encased is true, the fighter micro-shakes briefly before ice chunks break off them. */
+void lighting_particles_battle_sprite_frost(uint8_t fighter, float strength, float life, bool encased);
+
+/* Applies transient visual-only micro-shake offsets to frosted battle fighter sprites. */
+void lighting_particles_battle_adjust_sprites(nshvc_sprite *list, uint32_t count);
 
 /* Advances scene emitters and active particles by frame dt and submits them to nativeshvc. */
 void lighting_particles_update_and_submit(const LightingScene *S,

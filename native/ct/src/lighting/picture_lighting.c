@@ -611,6 +611,14 @@ static void build_scene_lighting(nshvc_lighting *L,
     }
 }
 
+void lighting_adjust_sprites(nshvc_sprite *list, uint32_t count)
+{
+    if (list == NULL || count == 0 || settings_lighting() == LIGHTING_OFF || !ls_in_battle()) {
+        return;
+    }
+    lighting_particles_battle_adjust_sprites(list, count);
+}
+
 void lighting_draw_scene(void)
 {
     bool field = ls_in_field();

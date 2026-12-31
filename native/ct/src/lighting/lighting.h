@@ -14,11 +14,13 @@
 #ifdef CT_LIGHTING
 void lighting_parse_args(int *argc, char **argv);
 void lighting_init(void);
+void lighting_adjust_sprites(nshvc_sprite *list, uint32_t count);
 void lighting_draw_scene(void);
 bool lighting_editor_mode_requested(void);
 #else
 static inline void lighting_parse_args(int *argc, char **argv) { (void)argc; (void)argv; }
 static inline void lighting_init(void) {}
+static inline void lighting_adjust_sprites(nshvc_sprite *list, uint32_t count) { (void)list; (void)count; }
 static inline void lighting_draw_scene(void) {}
 static inline bool lighting_editor_mode_requested(void) { return false; }
 #endif

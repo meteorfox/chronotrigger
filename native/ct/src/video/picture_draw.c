@@ -242,6 +242,7 @@ static void draw_sprites(void)
             list[count++] = sprite_send(&picture.side_sprites[i]);
         }
     }
+    lighting_adjust_sprites(list, count);
     nshvc_sprites_set(list, count, 0);
 }
 
