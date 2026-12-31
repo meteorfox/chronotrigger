@@ -51,6 +51,18 @@ Fire techs adapt their lingering floor reaction to the physical battleground sur
 - **[Watch / Download Fire Grass Residue Clip (`battle-fire-residue.mp4`)](../../../docs/ct/native/lighting/battle-fire-residue.mp4)** *(Lucca casting `Fire 2` on Hunting Range `0x111`)*
 - **[Watch / Download Fire Snow Melt Clip (`battle-fire-snow.mp4`)](../../../docs/ct/native/lighting/battle-fire-snow.mp4)** *(Lucca casting `Fire 2` on snowfield `0x1A8`)*
 
+### Battle Elemental Feedback: Surface-Aware Lightning Discharge
+
+Lightning techs propagate outward from struck enemy epicenters as rapid multi-level branching discharges that flash and dissipate cleanly, paired with electrocution micro-shake on shocked enemies, ballistic projectile sparks accented with burning-nitrogen violet-magenta plasma, drifting embers, and a calm ionized after-glow. Surface conductivity shapes the arc behavior: grounding dendritic forks and faint charred strike roots on grass (`0x111`), wood, and dirt (`0x117`); wide conductive chains bridging enemies on metal (`0x07E`) and ethereal planes; upward deflecting branches on stone; and high-contrast cobalt-backed arcs on snow and ice:
+
+| Grass (`0x111`) | Metal (`0x07E`) | Dirt (`0x117`) |
+|---|---|---|
+| ![Battle Lightning branching discharge and burning-nitrogen sparks on Hunting Range](../../../docs/ct/native/lighting/battle-lightning-grass.png) | ![Battle Lightning wide conductive arc chains on factory metal grating 0x07E](../../../docs/ct/native/lighting/battle-lightning-metal.png) | ![Battle Lightning grounding forks and floating embers on sandy dirt 0x117](../../../docs/ct/native/lighting/battle-lightning-dirt.png) |
+
+- **[Watch / Download Lightning Grass Clip (`battle-lightning-grass.mp4`)](../../../docs/ct/native/lighting/battle-lightning-grass.mp4)** *(Crono casting `Lightning 2` on Hunting Range `0x111`)*
+- **[Watch / Download Lightning Metal Clip (`battle-lightning-metal.mp4`)](../../../docs/ct/native/lighting/battle-lightning-metal.mp4)** *(Crono casting `Lightning 2` on factory metal grating `0x07E`)*
+- **[Watch / Download Lightning Dirt Clip (`battle-lightning-dirt.mp4`)](../../../docs/ct/native/lighting/battle-lightning-dirt.mp4)** *(Crono casting `Lightning 2` on Ioka sandy clearing `0x117`)*
+
 ---
 
 ## 1. For Players: Building & Using 2D Lighting

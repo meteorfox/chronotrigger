@@ -289,7 +289,7 @@ static bool fighter_residue_footprint(u8 f, float *out_x, float *out_y,
     return false;
 }
 
-/* Maps active battle techniques to elemental ground residue decals (Step 6a Ice, Step 6b Fire). */
+/* Maps active battle techniques to elemental ground residue decals (Ice, Fire, Lightning). */
 static uint8_t active_action_residue_kind(const SpellPalette *pal)
 {
     if (pal == NULL || battle_action.kind != ACTION_TECHNIQUE) {
@@ -297,6 +297,9 @@ static uint8_t active_action_residue_kind(const SpellPalette *pal)
     }
     if (pal->kind == SPELL_KIND_FIRE) {
         return BATTLE_RESIDUE_FIRE;
+    }
+    if (pal->kind == SPELL_KIND_LIGHTNING) {
+        return BATTLE_RESIDUE_LIGHTNING;
     }
     if (pal->kind == SPELL_KIND_ICE) {
         if (!is_enemy(battle_action.actor)) {
@@ -1536,6 +1539,11 @@ void lighting_battle_apply(nshvc_lighting *L,
                                  : (surface == BATTLE_SURFACE_ETHEREAL) ? 1.65f
                                  : (surface == BATTLE_SURFACE_GRASS || surface == BATTLE_SURFACE_WOOD) ? 2.55f
                                  : 1.75f;
+            float lgt_light_dur = (surface == BATTLE_SURFACE_METAL
+                                || surface == BATTLE_SURFACE_ETHEREAL) ? 1.35f : 1.15f;
+            float res_light_dur = (rkind == BATTLE_RESIDUE_FIRE)      ? fire_light_dur
+                                : (rkind == BATTLE_RESIDUE_LIGHTNING) ? lgt_light_dur
+                                : 2.20f;
             float prim_x[FIGHTERS], prim_y[FIGHTERS];
             int spawned = 0;
             float sum_x = 0.0f, sum_y = 0.0f;
@@ -1567,9 +1575,14 @@ void lighting_battle_apply(nshvc_lighting *L,
                             int embers = 9 + (int)(pal.tier * 5.0f + 0.5f);
                             lighting_particles_battle_fire_embers(gx, gy, grx * scale, gry * scale,
                                                                   embers, pal.tier, surface);
+                        } else if (rkind == BATTLE_RESIDUE_LIGHTNING) {
+                            lighting_particles_battle_sprite_static((u8)f, 0.96f,
+                                                                    0.40f + 0.08f * pal.tier, surface);
+                            int sparks = 10 + (int)(pal.tier * 6.0f + 0.5f);
+                            lighting_particles_battle_lightning_sparks(gx, gy, grx * scale, gry * scale,
+                                                                       sparks, pal.tier, surface);
                         }
-                        add_residue_light(rkind, gx, gy, grx * 2.5f,
-                                          (rkind == BATTLE_RESIDUE_FIRE) ? fire_light_dur : 2.20f);
+                        add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                         prim_x[spawned] = gx;
                         prim_y[spawned] = gy;
                         sum_x += gx;
@@ -1600,9 +1613,14 @@ void lighting_battle_apply(nshvc_lighting *L,
                     } else if (rkind == BATTLE_RESIDUE_FIRE) {
                         int embers = 9 + (int)(pal.tier * 5.0f + 0.5f);
                         lighting_particles_battle_fire_embers(gx, gy, grx, gry, embers, pal.tier, surface);
+                    } else if (rkind == BATTLE_RESIDUE_LIGHTNING) {
+                        lighting_particles_battle_sprite_static(battle_action.main_target,
+                                                                0.96f,
+                                                                0.40f + 0.08f * pal.tier, surface);
+                        int sparks = 10 + (int)(pal.tier * 6.0f + 0.5f);
+                        lighting_particles_battle_lightning_sparks(gx, gy, grx, gry, sparks, pal.tier, surface);
                     }
-                    add_residue_light(rkind, gx, gy, grx * 2.5f,
-                                      (rkind == BATTLE_RESIDUE_FIRE) ? fire_light_dur : 2.20f);
+                    add_residue_light(rkind, gx, gy, grx * 2.5f, res_light_dur);
                     prim_x[0] = gx;
                     prim_y[0] = gy;
                     sum_x = min_x = max_x = gx;
@@ -1762,6 +1780,16 @@ void lighting_battle_apply(nshvc_lighting *L,
                     lighting_particles_battle_fire_embers(cx, cy, spread_x * 0.95f, spread_y * 0.95f,
                                                           wide_embers, pal.tier, surface);
                 }
+            } else if (spawned > 0 && rkind == BATTLE_RESIDUE_LIGHTNING) {
+                /* Lightning propagates directly outward from each struck epicenter in connected
+                   branching trees (no disconnected floating satellite patches). Add a unified
+                   cluster discharge light + subtle ionized after-glow across the struck zone. */
+                float cx = sum_x / (float)spawned;
+                float cy = sum_y / (float)spawned;
+                float span_r = ls_clampf(0.5f * (max_x - min_x)
+                                         + ((surface == BATTLE_SURFACE_METAL) ? 48.0f : 34.0f),
+                                         28.0f, 112.0f);
+                add_residue_light(BATTLE_RESIDUE_LIGHTNING, cx, cy, span_r * 1.15f, lgt_light_dur);
             }
         }
     }
@@ -2094,22 +2122,42 @@ void lighting_battle_apply(nshvc_lighting *L,
             continue;
         }
         if (*light_count < NSHVC_LIGHTS_MAX
-            && (rl->kind == BATTLE_RESIDUE_ICE || rl->kind == BATTLE_RESIDUE_FIRE)) {
+            && (rl->kind == BATTLE_RESIDUE_ICE
+                || rl->kind == BATTLE_RESIDUE_FIRE
+                || rl->kind == BATTLE_RESIDUE_LIGHTNING)) {
             float u = ls_clampf(rl->timer / rl->duration, 0.0f, 1.0f);
             float env = (1.0f - u) * (1.0f - u);
             if (env > 0.03f) {
                 bool is_fire = (rl->kind == BATTLE_RESIDUE_FIRE);
-                float flick = is_fire ? (0.84f + 0.16f * sinf((float)t * 15.0f + rl->x * 0.15f)) : 1.0f;
-                float r_grow = is_fire ? (0.45f + 0.55f * ls_clampf(rl->timer / 0.72f, 0.0f, 1.0f)) : 1.0f;
+                bool is_lgt  = (rl->kind == BATTLE_RESIDUE_LIGHTNING);
+                float flick = 1.0f;
+                if (is_fire) {
+                    flick = 0.84f + 0.16f * sinf((float)t * 15.0f + rl->x * 0.15f);
+                } else if (is_lgt) {
+                    /* Two-phase light: bright crackling discharge surge during propagation (0..0.38s),
+                       then settles into a calm, subtle ionized cyan-blue after-glow fading out smoothly. */
+                    if (rl->timer < 0.38f) {
+                        int lt = (int)floor(t * 24.0);
+                        float surge = 1.0f - ls_clampf(rl->timer / 0.38f, 0.0f, 1.0f);
+                        flick = (((lt & 1) == 0) ? 1.15f : 0.78f) * (0.45f + 0.85f * surge);
+                    } else {
+                        flick = 0.44f + 0.06f * sinf((float)t * 6.0f + rl->x * 0.1f);
+                    }
+                }
+                float r_grow = is_fire ? (0.45f + 0.55f * ls_clampf(rl->timer / 0.72f, 0.0f, 1.0f))
+                             : is_lgt  ? (0.52f + 0.58f * ls_clampf(rl->timer / 0.22f, 0.0f, 1.0f))
+                             : 1.0f;
+                float lr = is_fire ? 1.00f : (is_lgt ? 0.58f : 0.70f);
+                float lg = is_fire ? 0.44f : (is_lgt ? 0.86f : 0.86f);
+                float lb = is_fire ? 0.12f : 1.00f;
+                float base_i = is_fire ? 0.34f : (is_lgt ? 0.42f : 0.22f);
                 lights[(*light_count)++] = (nshvc_point_light){
                     .x = rl->x, .y = rl->y,
                     .radius = rl->radius * r_grow,
                     .inner_radius = 4.0f,
-                    .r = is_fire ? 1.00f : 0.70f,
-                    .g = is_fire ? 0.44f : 0.86f,
-                    .b = is_fire ? 0.12f : 1.00f,
-                    .intensity = (is_fire ? 0.34f : 0.22f) * env * flick * light_mul,
-                    .falloff = 2.1f,
+                    .r = lr, .g = lg, .b = lb,
+                    .intensity = base_i * env * flick * light_mul,
+                    .falloff = is_lgt ? 1.95f : 2.1f,
                     .casts_shadows = 0,
                     .flags = 0,
                     .shape = NSHVC_LIGHT_POINT,

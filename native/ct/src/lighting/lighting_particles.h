@@ -89,9 +89,10 @@ typedef struct BattleDustPuff {
 
 /* Elemental ground residue decals lingering briefly on battle floor tiles after impact. */
 typedef enum BattleResidueKind {
-    BATTLE_RESIDUE_NONE = 0,
-    BATTLE_RESIDUE_ICE  = 1,
-    BATTLE_RESIDUE_FIRE = 2
+    BATTLE_RESIDUE_NONE      = 0,
+    BATTLE_RESIDUE_ICE       = 1,
+    BATTLE_RESIDUE_FIRE      = 2,
+    BATTLE_RESIDUE_LIGHTNING = 3
 } BattleResidueKind;
 
 /* Physical battleground surface material used to adapt elemental ground reactions. */
@@ -139,6 +140,14 @@ void lighting_particles_battle_frost_mist(float x, float y, float rx, float ry, 
 /* Spawns surface-adapted fire embers, sparks, and smoke/steam wisps over a battle zone. */
 void lighting_particles_battle_fire_embers(float x, float y, float rx, float ry,
                                            int count, float tier, uint8_t surface);
+
+/* Spawns surface-adapted residual lightning static sparks and brief ozone wisps. */
+void lighting_particles_battle_lightning_sparks(float x, float y, float rx, float ry,
+                                                int count, float tier, uint8_t surface);
+
+/* Attaches transient crackling static arcs across a struck battle fighter's live sprite. */
+void lighting_particles_battle_sprite_static(uint8_t fighter, float strength, float life,
+                                             uint8_t surface);
 
 /* Coats background scenery (cliffs, walls, trees, floor) in crisp 16-bit white frost rime. */
 void lighting_particles_battle_bg_frost(float cx, float cy, float rx, float ry,

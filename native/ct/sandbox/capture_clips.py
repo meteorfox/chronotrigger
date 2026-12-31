@@ -113,6 +113,48 @@ CLIPS: Dict[str, ClipSpec] = {
         hero_frame=662,
         description="Lucca casting Fire 2 on open snowfield (0x1A8): blotchy meltwater pools and steam",
     ),
+    "lightning-grass": ClipSpec(
+        name="lightning-grass",
+        out_stem="battle-lightning-grass",
+        stage="0x111",
+        party="marle,crono,lucca",  # Crono opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=4,                # Lightning 2
+        updates=735,
+        clip_start=425,
+        clip_end=730,
+        hero_frame=623,
+        description="Crono casting Lightning 2 on Hunting Range (0x111): branching forks, shock shake, sparks, nitrogen motes",
+    ),
+    "lightning-metal": ClipSpec(
+        name="lightning-metal",
+        out_stem="battle-lightning-metal",
+        stage="0x07E",
+        party="marle,crono,lucca",  # Crono opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=4,                # Lightning 2
+        updates=735,
+        clip_start=425,
+        clip_end=730,
+        hero_frame=613,
+        description="Crono casting Lightning 2 on Factory Metal (0x07E): conductive enemy chains, wide branching forks, afterglow",
+    ),
+    "lightning-dirt": ClipSpec(
+        name="lightning-dirt",
+        out_stem="battle-lightning-dirt",
+        stage="0x117",
+        party="marle,crono,lucca",  # Crono opens menu first
+        enemy="truce_squad",
+        enemy_count=3,
+        tech_slot=4,                # Lightning 2
+        updates=735,
+        clip_start=425,
+        clip_end=730,
+        hero_frame=623,
+        description="Crono casting Lightning 2 on Ioka Dirt (0x117): grounding forks, Lichtenberg roots, sparks, nitrogen motes",
+    ),
 }
 
 
