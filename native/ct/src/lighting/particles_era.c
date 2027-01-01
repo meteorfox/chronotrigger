@@ -141,6 +141,16 @@ static void spawn_era_particle(const ParticleStepCtx *ctx, int em_idx, const Par
         }
         break;
     }
+    case PARTICLE_ERA_SNOW: {
+        /* 12,000 B.C. Dark Ages drifting glacial snow flurries (1x1 or wind-sheared 2x1). */
+        pt->variant = (lp_rand01() < 0.22f) ? 1 : 0;
+        pt->vx = -lp_rand_range(0.18f, 0.36f) * 60.0f * sp;
+        pt->vy = lp_rand_range(0.22f, 0.44f) * 60.0f * sp;
+        pt->life = lp_rand_range(2.8f, 4.4f);
+        pt->u.mote.glint_start = lp_rand_range(0.20f, 0.72f);
+        pt->u.mote.jitter_timer = lp_rand_range(16.0f, 32.0f);
+        break;
+    }
     default:
         break;
     }
@@ -400,6 +410,19 @@ static bool era_render_particle(const ParticleRenderCtx *ctx, const SimParticle 
             r = 228.0f / 255.0f; g = 204.0f / 255.0f; b = 255.0f / 255.0f;
         } else {
             r = 104.0f / 255.0f; g = 168.0f / 255.0f; b = 248.0f / 255.0f;
+        }
+    } else if (pt->kind == PARTICLE_ERA_SNOW) {
+        bool glint = (step_frac >= pt->u.mote.glint_start && step_frac <= pt->u.mote.glint_start + 0.14f);
+        if (step_frac >= 0.85f && (tick & 1) != 0) {
+            return false;
+        }
+        pw = (pt->variant == 1) ? 2.0f : 1.0f;
+        if (glint) {
+            r = 1.0f; g = 1.0f; b = 1.0f;
+        } else if (step_frac < 0.62f) {
+            r = 216.0f / 255.0f; g = 236.0f / 255.0f; b = 255.0f / 255.0f;
+        } else {
+            r = 152.0f / 255.0f; g = 184.0f / 255.0f; b = 224.0f / 255.0f;
         }
     } else { /* PARTICLE_ERA_VOLCANIC */
         if (pt->variant == 1) {

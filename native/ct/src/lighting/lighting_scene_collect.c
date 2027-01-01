@@ -766,3 +766,62 @@ int ls_collect_time_gates(LiveTimeGate out[LS_TIME_GATES_MAX])
     }
     return count;
 }
+
+void ls_collect_light_blockers(const LightingScene *S, const float smooth_w[LIGHT_STATES_MAX],
+                               bool world, nshvc_light_blocker *out, uint32_t *out_count)
+{
+    if (S == NULL || out == NULL || out_count == NULL) {
+        return;
+    }
+    uint32_t n = 0;
+    for (int i = 0; i < S->blocker_count && n < NSHVC_BLOCKERS_MAX; i++) {
+        const LightBlocker *bl = &S->blockers[i];
+        float w = ls_eval_only_when_weight(S, bl->only_when, smooth_w);
+        float op = bl->opacity * w;
+        if (op <= 0.005f) {
+            continue;
+        }
+        out[n++] = (nshvc_light_blocker){
+            .x0 = ls_scene_world_to_pic_x(world, bl->x0),
+            .y0 = ls_scene_world_to_pic_y(world, bl->y0),
+            .x1 = ls_scene_world_to_pic_x(world, bl->x1),
+            .y1 = ls_scene_world_to_pic_y(world, bl->y1),
+            .opacity = ls_clampf(op, 0.0f, 1.0f),
+            .softness = ls_clampf(bl->softness, 0.5f, 32.0f)
+        };
+    }
+    *out_count = n;
+}
+
+bool ls_point_blocked_by_wall(const LightingScene *S, const float smooth_w[LIGHT_STATES_MAX],
+                              float lx, float ly, float px, float py)
+{
+    if (S == NULL || S->blocker_count <= 0) {
+        return false;
+    }
+    for (int i = 0; i < S->blocker_count; i++) {
+        const LightBlocker *bl = &S->blockers[i];
+        if (bl->opacity * ls_eval_only_when_weight(S, bl->only_when, smooth_w) <= 0.25f) {
+            continue;
+        }
+        float sx = bl->x1 - bl->x0;
+        float sy = bl->y1 - bl->y0;
+        float slen2 = sx * sx + sy * sy;
+        if (slen2 < 0.25f) {
+            continue;
+        }
+        float side_l = (lx - bl->x0) * sy - (ly - bl->y0) * sx;
+        float side_p = (px - bl->x0) * sy - (py - bl->y0) * sx;
+        if (side_l * side_p >= 0.0f || fabsf(side_l) < 0.001f) {
+            continue;
+        }
+        float u = side_l / (side_l - side_p);
+        float hx = lx + (px - lx) * u;
+        float hy = ly + (py - ly) * u;
+        float v = ((hx - bl->x0) * sx + (hy - bl->y0) * sy) / slen2;
+        if (v >= 0.0f && v <= 1.0f) {
+            return true;
+        }
+    }
+    return false;
+}

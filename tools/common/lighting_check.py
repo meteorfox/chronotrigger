@@ -27,12 +27,13 @@ from pathlib import Path
 from typing import Any
 
 # Engine hard caps from native/ct/src/lighting/lighting_config.h
-CAP_PRESETS = 16
-CAP_TEMPLATES = 64
+CAP_PRESETS = 32
+CAP_TEMPLATES = 96
 CAP_SOURCES = 16
 CAP_LIGHTS = 32
 CAP_TILE_RULES = 12
 CAP_PROP_SHADOWS = 24
+CAP_BLOCKERS = 24
 CAP_STATES = 8
 CAP_EMITTERS = 12
 
@@ -74,6 +75,8 @@ VALID_PARTICLE_KINDS = {
     "future_grit", "era_future",
     "zeal_updraft", "era_zeal",
     "volcanic_ash", "era_volcanic",
+    "glimmer", "glimmers",
+    "snow_flurries", "era_snow", "snow",
 }
 VALID_Z_LAYERS = {"auto", "behind", "bg2", "floor", "under", "front", "over"}
 
@@ -168,6 +171,10 @@ def validate_presets(path: Path, errors: list[str]) -> set[str]:
             check_rgb(block["dir_color"], f"presets.toml [preset.{pid}].dir_color", errors)
         if "shadow_style" in block and str(block["shadow_style"]).lower() not in VALID_SHADOW_STYLES:
             errors.append(f"presets.toml [preset.{pid}].shadow_style: invalid value {block['shadow_style']!r}")
+        if "indoor" in block and not isinstance(block["indoor"], bool):
+            errors.append(f"presets.toml [preset.{pid}].indoor: expected boolean")
+        if "canopy_dapple" in block:
+            check_num(block["canopy_dapple"], 0.0, 1.0, f"presets.toml [preset.{pid}].canopy_dapple", errors)
     return ids
 
 
@@ -204,6 +211,24 @@ def validate_light_presets(path: Path, errors: list[str]) -> set[str]:
             check_num(block["radius"], 4.0, 320.0, f"light_presets.toml [light.{lid}].radius", errors)
         if "intensity" in block:
             check_num(block["intensity"], 0.0, 4.0, f"light_presets.toml [light.{lid}].intensity", errors)
+        if "shaft" in block:
+            check_num(block["shaft"], 0.0, 1.0, f"light_presets.toml [light.{lid}].shaft", errors)
+        if "shaft_contrast" in block:
+            check_num(block["shaft_contrast"], 0.0, 1.0, f"light_presets.toml [light.{lid}].shaft_contrast", errors)
+        if "shaft_streaks" in block:
+            check_num(block["shaft_streaks"], 2.0, 10.0, f"light_presets.toml [light.{lid}].shaft_streaks", errors)
+        if "particles" in block:
+            pk = str(block["particles"]).lower()
+            if pk not in ("", "none", "off") and pk not in VALID_PARTICLE_KINDS:
+                errors.append(f"light_presets.toml [light.{lid}].particles: unknown kind {pk!r}")
+        if "particle_rate" in block:
+            check_num(block["particle_rate"], 0.0, 20.0, f"light_presets.toml [light.{lid}].particle_rate", errors)
+        if "particle_alpha" in block:
+            check_num(block["particle_alpha"], 0.0, 1.0, f"light_presets.toml [light.{lid}].particle_alpha", errors)
+        if "particle_swirl" in block:
+            check_num(block["particle_swirl"], 0.0, 2.5, f"light_presets.toml [light.{lid}].particle_swirl", errors)
+        if "particle_pulse" in block:
+            check_num(block["particle_pulse"], 0.0, 1.0, f"light_presets.toml [light.{lid}].particle_pulse", errors)
     return ids
 
 
@@ -312,6 +337,7 @@ def validate_scene_file(
         ("contact_ao", (0.0, 1.0)),
         ("cloud_shadow", (0.0, 1.0)),
         ("water_shimmer", (0.0, 1.0)),
+        ("canopy_dapple", (0.0, 1.0)),
     ):
         if num_key in scene:
             check_num(scene[num_key], lo, hi, f"scenes/{fname} [scene].{num_key}", errors)
@@ -384,9 +410,20 @@ def validate_scene_file(
             ("angle", (-720.0, 720.0)),
             ("cone", (5.0, 88.0)),
             ("width", (0.0, 160.0)),
+            ("shaft", (0.0, 1.0)),
+            ("shaft_contrast", (0.0, 1.0)),
+            ("shaft_streaks", (2.0, 10.0)),
+            ("particle_rate", (0.0, 20.0)),
+            ("particle_alpha", (0.0, 1.0)),
+            ("particle_swirl", (0.0, 2.5)),
+            ("particle_pulse", (0.0, 1.0)),
         ):
             if num_key in src:
                 check_num(src[num_key], lo, hi, f"{ctx}.{num_key}", errors)
+        if "particles" in src:
+            pk = str(src["particles"]).lower()
+            if pk not in ("", "none", "off") and pk not in VALID_PARTICLE_KINDS:
+                errors.append(f"{ctx}.particles: unknown kind {pk!r}")
 
     # [[lights]]
     lights = data.get("lights", [])
@@ -408,6 +445,8 @@ def validate_scene_file(
             errors.append(f"{ctx}.source: {ref!r} not defined in [[sources]]")
         if pl.get("casts_shadows", True):
             shadow_lights += 1
+        if "angle" in pl:
+            check_num(pl["angle"], -720.0, 720.0, f"{ctx}.angle", errors)
         validate_only_when(pl.get("only_when"), state_ids, ctx, errors)
 
     # [[tile_lights]]
@@ -436,6 +475,30 @@ def validate_scene_file(
         if tr.get("casts_shadows", True):
             shadow_lights += 1
         validate_only_when(tr.get("only_when"), state_ids, ctx, errors)
+
+    # [[blockers]]
+    blockers = data.get("blockers", [])
+    if not isinstance(blockers, list):
+        errors.append(f"scenes/{fname}: [[blockers]] must be an array of tables")
+        blockers = []
+    if len(blockers) > CAP_BLOCKERS:
+        errors.append(f"scenes/{fname}: {len(blockers)} blockers exceeds engine cap {CAP_BLOCKERS}")
+    for idx, bl in enumerate(blockers):
+        ctx = f"scenes/{fname} [[blockers]][{idx}]"
+        if not isinstance(bl, dict):
+            errors.append(f"{ctx}: expected table")
+            continue
+        for num_key, (lo, hi) in (
+            ("x0", (-512.0, 4096.0)),
+            ("y0", (-512.0, 4096.0)),
+            ("x1", (-512.0, 4096.0)),
+            ("y1", (-512.0, 4096.0)),
+            ("opacity", (0.0, 1.0)),
+            ("softness", (0.5, 32.0)),
+        ):
+            if num_key in bl:
+                check_num(bl[num_key], lo, hi, f"{ctx}.{num_key}", errors)
+        validate_only_when(bl.get("only_when"), state_ids, ctx, errors)
 
     # [[prop_shadows]]
     props = data.get("prop_shadows", [])

@@ -11,6 +11,7 @@
 #include "system/types.h"
 
 enum {
+    DEV_INSPECTOR_OVERLAY_ID = NSHVC_OVERLAYS - 4,
     DEV_GIZMO_OVERLAY_ID = NSHVC_OVERLAYS - 3,
     DEV_OVERLAY_ID = NSHVC_OVERLAYS - 2,
     DEV_FPS_OVERLAY_ID = NSHVC_OVERLAYS - 1,
@@ -23,9 +24,10 @@ enum {
     TAB_GLOBAL = 0,
     TAB_SCENE = 1,
     TAB_LIGHT = 2,
-    TAB_SPRITE = 3,
-    TAB_FX = 4,
-    TAB_COUNT = 5,
+    TAB_BLK = 3,
+    TAB_SPRITE = 4,
+    TAB_FX = 5,
+    TAB_COUNT = 6,
 
     FPS_W = 152,
     FPS_H = 18,
@@ -60,11 +62,13 @@ enum {
     ACT_DEL_W = 47,
     CP_H = 16,
     CP_COPY_X = 8,
-    CP_COPY_W = 62,
-    CP_PASTE_NEW_X = 74,
-    CP_PASTE_NEW_W = 90,
-    CP_PASTE_ON_X = 168,
-    CP_PASTE_ON_W = 88,
+    CP_COPY_W = 44,
+    CP_PASTE_NEW_X = 55,
+    CP_PASTE_NEW_W = 54,
+    CP_PASTE_ON_X = 112,
+    CP_PASTE_ON_W = 50,
+    CP_MOTES_X = 165,
+    CP_MOTES_W = 91,
     PRS_H = 16,
     PRS_ERA_X = 8,
     PRS_ERA_W = 48,
@@ -136,7 +140,28 @@ enum {
     HOVER_FX_EXCL = 42,
     HOVER_FX_CEIL = 43,
     HOVER_FX_DLG = 44,
-    HOVER_FX_PARTY = 45
+    HOVER_FX_PARTY = 45,
+    HOVER_TAB_BLK = 46,
+    HOVER_LIGHT_MOTES = 47,
+    HOVER_BLK_ADD = 48,
+    HOVER_BLK_DRAW = 49,
+    HOVER_BLK_SNAP = 50,
+    HOVER_BLK_DEL = 51,
+    HOVER_BLK_WHEN = 52,
+    HOVER_SCENE_ATMOS = 53
+};
+
+enum {
+    INSP_NONE = 0,
+    INSP_LIGHT_BEAM = 1,
+    INSP_SCENE_ATMOS = 2
+};
+
+enum {
+    BLK_DRAG_NONE = 0,
+    BLK_DRAG_P0   = 1,
+    BLK_DRAG_P1   = 2,
+    BLK_DRAG_MOVE = 3
 };
 
 enum {
@@ -178,6 +203,8 @@ typedef struct LightClipboard {
     LightSourceTuning source;
     float radius_scale;
     float intensity_scale;
+    bool has_angle;
+    float dir_angle;
     bool casts_shadows;
     bool jitter;
     char only_when[32];
@@ -192,6 +219,7 @@ typedef struct DevCanvas {
 typedef struct DevUiState {
     bool initialized;
     bool open;
+    bool quick_hidden;
     bool guides_on;
     bool dirty;
     bool overlay_shown;
@@ -229,6 +257,14 @@ typedef struct DevUiState {
     bool last_particles;
     bool last_src_active;
 
+    /* Live 2D Wall Light Blocker tab & canvas drag state */
+    int selected_blocker;
+    bool blocker_draw_mode;
+    bool blocker_snap_hv;
+    int blocker_drag_mode;
+    float blocker_drag_wx;
+    float blocker_drag_wy;
+
     /* Live FX (Particles + Water Glints) tab & direct canvas gizmo state */
     int selected_emitter;
     int stamp_kind;         /* -1 = idle, else PARTICLE_* kind ready to drop on map */
@@ -242,10 +278,15 @@ typedef struct DevUiState {
     bool dummy_party_placed;
     float dummy_wx[3];
     float dummy_wy[3];
-    bool space_bypass;
     bool hover_in_pic;
     float hover_pic_x;
     float hover_pic_y;
+
+    /* Reusable right-side secondary inspector drawer */
+    int inspector_kind;
+    int inspector_active_slider;
+    int inspector_hover_slider;
+    int inspector_hover_ctrl;
 } DevUiState;
 
 extern DevUiState dev_ui;
@@ -285,6 +326,10 @@ static inline int dev_ui_sliders_y(void)
     if (dev_ui.current_tab == TAB_LIGHT) {
         return dev_ui_show_state_bar() ? (dev_ui_when_y() + WHEN_H + 4) : (dev_ui_prs_y() + PRS_H + 4);
     }
+    if (dev_ui.current_tab == TAB_BLK) {
+        int base = dev_ui_act_y() + ACT_H + 3;
+        return dev_ui_show_state_bar() ? (base + WHEN_H + 4) : (base + 2);
+    }
     if (dev_ui.current_tab == TAB_FX) {
         return dev_ui_fx_tool_y() + FX_BAR_H + 5;
     }
@@ -293,7 +338,13 @@ static inline int dev_ui_sliders_y(void)
 
 static inline int dev_ui_row_h(void)
 {
-    return (dev_ui.current_tab == TAB_LIGHT || dev_ui.current_tab == TAB_FX) ? ROW_H_LIGHT : ROW_H_STD;
+    if (dev_ui.current_tab == TAB_LIGHT) {
+        return (dev_ui.live_scene.source_count > 0 &&
+                dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count &&
+                dev_ui.live_scene.sources[dev_ui.selected_source].shape == NSHVC_LIGHT_AREA)
+             ? 13 : ROW_H_LIGHT;
+    }
+    return (dev_ui.current_tab == TAB_FX) ? ROW_H_LIGHT : ROW_H_STD;
 }
 
 /* ---- dev_ui_canvas.c ---- */
@@ -313,6 +364,7 @@ bool dev_ui_slider_is_state_overridden(const SliderDef *s);
 float dev_ui_slider_get(int idx);
 float dev_ui_slider_get_saved(int idx, bool *out_has_baseline);
 void dev_ui_slider_set(int idx, float val);
+void dev_ui_set_selected_light_angle(float deg);
 void dev_ui_capture_saved_baseline(void);
 void dev_ui_set_flash(int kind);
 void dev_ui_set_status_flash(const char *msg);
@@ -346,6 +398,21 @@ void dev_ui_cycle_scene_preset(int delta);
 
 /* ---- dev_ui_render.c ---- */
 void dev_ui_render_panel(DevCanvas *c);
+
+/* ---- dev_ui_blockers.c ---- */
+void dev_ui_blockers_sliders(const SliderDef **out_defs, int *out_count);
+void dev_ui_blockers_render_bars(DevCanvas *c);
+int dev_ui_blockers_hit_test_panel(float lx, float ly);
+bool dev_ui_blockers_handle_panel_click(int hover_ctrl);
+bool dev_ui_blockers_handle_world(const nshvc_input *input, bool pressed, bool down, bool rdown, bool inside_panel);
+
+/* ---- dev_ui_inspector.c ---- */
+void dev_ui_inspector_toggle(int kind);
+void dev_ui_inspector_sync_tab(int tab);
+bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float left_y, float scale,
+                                   bool pressed, bool down, bool rpressed);
+void dev_ui_inspector_draw(float left_x, float left_y, float scale);
+void dev_ui_inspector_hide(void);
 
 /* ---- dev_ui_fx.c ---- */
 const char *dev_ui_fx_kind_label(int kind);

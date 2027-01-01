@@ -9,7 +9,101 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <nshvc/nshvc.h>
+
 #include "lighting/lighting_config_internal.h"
+
+/* ---- Cross-Platform TOML Reader (Disk Priority + Bundled Asset Fallback) ---- */
+
+typedef struct {
+    FILE *fp;
+    char *mem;
+    size_t len;
+    size_t pos;
+} TomlReader;
+
+static bool toml_reader_open(TomlReader *r, const char *disk_path, const char *asset_rel)
+{
+    memset(r, 0, sizeof *r);
+    if (disk_path != NULL && disk_path[0] != '\0') {
+        r->fp = fopen(disk_path, "r");
+        if (r->fp != NULL) {
+            return true;
+        }
+    }
+    if (asset_rel != NULL && asset_rel[0] != '\0' && !lc_has_dir_override()) {
+        nshvc_asset a = nshvc_asset_open(asset_rel);
+        if (a.id != 0) {
+            size_t cap = 4096;
+            char *buf = (char *)malloc(cap);
+            if (buf != NULL) {
+                size_t len = 0;
+                for (;;) {
+                    if (len + 1024 >= cap) {
+                        size_t ncap = cap * 2;
+                        if (ncap > 512 * 1024) {
+                            break;
+                        }
+                        char *nb = (char *)realloc(buf, ncap);
+                        if (nb == NULL) {
+                            free(buf);
+                            buf = NULL;
+                            break;
+                        }
+                        buf = nb;
+                        cap = ncap;
+                    }
+                    uint32_t got = nshvc_asset_read(a, buf + len, (uint32_t)(cap - len - 1));
+                    if (got == 0) {
+                        break;
+                    }
+                    len += got;
+                }
+                if (buf != NULL) {
+                    buf[len] = '\0';
+                    r->mem = buf;
+                    r->len = len;
+                }
+            }
+            nshvc_asset_close(a);
+            if (r->mem != NULL) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static char *toml_reader_gets(TomlReader *r, char *out, int cap)
+{
+    if (r->fp != NULL) {
+        return fgets(out, cap, r->fp);
+    }
+    if (r->mem == NULL || r->pos >= r->len || cap <= 1) {
+        return NULL;
+    }
+    int i = 0;
+    while (r->pos < r->len && i < cap - 1) {
+        char c = r->mem[r->pos++];
+        out[i++] = c;
+        if (c == '\n') {
+            break;
+        }
+    }
+    out[i] = '\0';
+    return out;
+}
+
+static void toml_reader_close(TomlReader *r)
+{
+    if (r->fp != NULL) {
+        fclose(r->fp);
+    }
+    if (r->mem != NULL) {
+        free(r->mem);
+    }
+    memset(r, 0, sizeof *r);
+}
 
 /* ---- TOML Lexical & Value Parsers ---- */
 
@@ -240,6 +334,8 @@ static int parse_particle_kind(const char *val, int fallback)
     if (lc_str_ieq(buf, "future_grit") || lc_str_ieq(buf, "era_future")) return PARTICLE_ERA_FUTURE;
     if (lc_str_ieq(buf, "zeal_updraft") || lc_str_ieq(buf, "era_zeal")) return PARTICLE_ERA_ZEAL;
     if (lc_str_ieq(buf, "volcanic_ash") || lc_str_ieq(buf, "era_volcanic")) return PARTICLE_ERA_VOLCANIC;
+    if (lc_str_ieq(buf, "glimmer") || lc_str_ieq(buf, "glimmers")) return PARTICLE_GLIMMER;
+    if (lc_str_ieq(buf, "snow_flurries") || lc_str_ieq(buf, "era_snow") || lc_str_ieq(buf, "snow")) return PARTICLE_ERA_SNOW;
     return fallback;
 }
 
@@ -261,6 +357,8 @@ static const char *particle_kind_name(int kind)
     case PARTICLE_ERA_FUTURE:   return "future_grit";
     case PARTICLE_ERA_ZEAL:     return "zeal_updraft";
     case PARTICLE_ERA_VOLCANIC: return "volcanic_ash";
+    case PARTICLE_GLIMMER:      return "glimmer";
+    case PARTICLE_ERA_SNOW:     return "snow_flurries";
     default:                    return "embers";
     }
 }
@@ -283,7 +381,11 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
         break;
     case PARTICLE_DUST:
         em->r = 1.00f; em->g = 0.94f; em->b = 0.76f;
-        em->rate = 5.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.8f; em->alpha = 0.50f;
+        em->rate = 4.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.2f; em->alpha = 0.85f;
+        break;
+    case PARTICLE_GLIMMER:
+        em->r = 0.88f; em->g = 0.96f; em->b = 1.00f;
+        em->rate = 3.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 1.2f; em->alpha = 0.95f;
         break;
     case PARTICLE_CANOPY:
         em->r = 0.169f; em->g = 0.231f; em->b = 0.361f; /* #2B3B5C */
@@ -329,6 +431,10 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
         em->r = 0.612f; em->g = 0.557f; em->b = 0.494f; /* #9C8E7E */
         em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.2f; em->alpha = 0.85f;
         break;
+    case PARTICLE_ERA_SNOW:
+        em->r = 0.860f; em->g = 0.930f; em->b = 1.000f; /* #DBEDFF */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.6f; em->alpha = 0.90f;
+        break;
     default: /* PARTICLE_EMBERS */
         em->r = 1.000f; em->g = 0.647f; em->b = 0.255f; /* #FFA541 */
         em->rate = 5.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 1.15f; em->alpha = 1.0f;
@@ -343,15 +449,15 @@ void lc_load_global_toml(void)
     lc_store.live_global = *lc_factory_global();
     char path[1100];
     snprintf(path, sizeof path, "%s/global.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/global.toml")) {
         return;
     }
 
     char line[512];
     bool in_global = true;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -384,7 +490,7 @@ void lc_load_global_toml(void)
             parse_string(v, lc_store.live_global.default_preset, sizeof lc_store.live_global.default_preset);
         }
     }
-    fclose(f);
+    toml_reader_close(&tr);
     lc_sanitize_global(&lc_store.live_global);
 }
 
@@ -435,6 +541,13 @@ static void apply_preset_kv(LightingPreset *p, const char *k, const char *v)
         p->body_shade = fv;
     } else if (lc_str_ieq(k, "contact_ao") && parse_float(v, &fv)) {
         p->contact_ao = fv;
+    } else if (lc_str_ieq(k, "indoor")) {
+        bool bv = false;
+        if (parse_bool(v, &bv)) {
+            p->indoor = bv;
+        }
+    } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+        p->canopy_dapple = fv;
     }
 }
 
@@ -443,8 +556,8 @@ void lc_load_presets_toml(void)
     load_factory_presets();
     char path[1100];
     snprintf(path, sizeof path, "%s/presets.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/presets.toml")) {
         return;
     }
 
@@ -452,7 +565,7 @@ void lc_load_presets_toml(void)
     char line[512];
     LightingPreset *cur = NULL;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -484,7 +597,7 @@ void lc_load_presets_toml(void)
         *eq = '\0';
         apply_preset_kv(cur, trim_ws(s), trim_ws(eq + 1));
     }
-    fclose(f);
+    toml_reader_close(&tr);
     for (int i = 0; i < lc_store.preset_count; i++) {
         lc_sanitize_preset(&lc_store.presets[i]);
     }
@@ -540,6 +653,37 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->cone_deg = fv;
     } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
         src->width = fv;
+    } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
+        src->shaft_strength = fv;
+    } else if (lc_str_ieq(k, "shaft_contrast") && parse_float(v, &fv)) {
+        src->shaft_contrast = fv;
+    } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
+        src->shaft_streaks = fv;
+    } else if (lc_str_ieq(k, "particles")) {
+        char pb[32];
+        if (parse_string(v, pb, sizeof pb)) {
+            if (pb[0] == '\0' || lc_str_ieq(pb, "none") || lc_str_ieq(pb, "off")) {
+                src->has_particles = false;
+            } else {
+                int pk = parse_particle_kind(v, -1);
+                if (pk >= 0) {
+                    src->has_particles = true;
+                    src->particle_kind = pk;
+                    if (src->particle_rate <= 0.0f) src->particle_rate = 2.4f;
+                    if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.72f;
+                    if (src->particle_swirl <= 0.0f) src->particle_swirl = 1.00f;
+                    if (src->particle_pulse <= 0.0f) src->particle_pulse = 0.75f;
+                }
+            }
+        }
+    } else if (lc_str_ieq(k, "particle_rate") && parse_float(v, &fv)) {
+        src->particle_rate = fv;
+    } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
+        src->particle_alpha = fv;
+    } else if (lc_str_ieq(k, "particle_swirl") && parse_float(v, &fv)) {
+        src->particle_swirl = fv;
+    } else if (lc_str_ieq(k, "particle_pulse") && parse_float(v, &fv)) {
+        src->particle_pulse = fv;
     } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
         src->floor_up = bv;
     } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
@@ -558,8 +702,8 @@ void lc_load_light_presets_toml(void)
     load_factory_light_templates();
     char path[1100];
     snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/light_presets.toml")) {
         return;
     }
 
@@ -567,7 +711,7 @@ void lc_load_light_presets_toml(void)
     char line[512];
     LightTemplate *cur = NULL;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -605,7 +749,7 @@ void lc_load_light_presets_toml(void)
         *eq = '\0';
         apply_light_template_kv(cur, trim_ws(s), trim_ws(eq + 1));
     }
-    fclose(f);
+    toml_reader_close(&tr);
     for (int i = 0; i < lc_store.light_template_count; i++) {
         lc_sanitize_light_template(&lc_store.light_templates[i]);
     }
@@ -621,19 +765,54 @@ enum {
     SEC_TILE_LIGHT = 4,
     SEC_PROP_SHADOW = 5,
     SEC_STATE = 6,
-    SEC_PARTICLE = 7
+    SEC_PARTICLE = 7,
+    SEC_BLOCKER = 8
 };
+
+static bool find_bundled_scene_asset(u16 place, char *out_rel, size_t cap)
+{
+    if (lc_has_dir_override()) {
+        return false;
+    }
+    TomlReader idx;
+    if (!toml_reader_open(&idx, NULL, "lighting/scenes/index.txt")) {
+        return false;
+    }
+    char prefix[8];
+    snprintf(prefix, sizeof prefix, "0x%03x", (unsigned)place);
+    char line[256];
+    bool found = false;
+    while (toml_reader_gets(&idx, line, sizeof line) != NULL) {
+        char *s = trim_ws(line);
+        if (strlen(s) >= 10 &&
+            tolower((unsigned char)s[0]) == prefix[0] &&
+            tolower((unsigned char)s[1]) == prefix[1] &&
+            tolower((unsigned char)s[2]) == prefix[2] &&
+            tolower((unsigned char)s[3]) == prefix[3] &&
+            tolower((unsigned char)s[4]) == prefix[4] &&
+            (s[5] == '_' || s[5] == '.')) {
+            snprintf(out_rel, cap, "lighting/scenes/%s", s);
+            found = true;
+            break;
+        }
+    }
+    toml_reader_close(&idx);
+    return found;
+}
 
 void lighting_config_load_scene(u16 place, LightingScene *out)
 {
     lighting_config_factory_scene(place, out);
 
     char path[1200];
-    if (!lc_find_scene_file(place, path, sizeof path)) {
-        return;
+    char asset_rel[256];
+    const char *disk_path = lc_find_scene_file(place, path, sizeof path) ? path : NULL;
+    const char *asset_path = NULL;
+    if (disk_path == NULL && find_bundled_scene_asset(place, asset_rel, sizeof asset_rel)) {
+        asset_path = asset_rel;
     }
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, disk_path, asset_path)) {
         return;
     }
 
@@ -650,6 +829,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     bool cleared_lights = false;
     bool cleared_tile_rules = false;
     bool cleared_props = false;
+    bool cleared_blockers = false;
     bool cleared_states = false;
     bool cleared_emitters = false;
     u32 em_set_mask[LIGHT_EMITTERS_MAX];
@@ -657,7 +837,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     bool first_line = true;
     char line[512];
 
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -728,6 +908,23 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                     PropShadow *dst = &out->prop_shadows[out->prop_shadow_count++];
                     *dst = (PropShadow){ 128.0f, 128.0f, 10.0f, 5.0f, 28.0f, 0.85f, "" };
                     sec = SEC_PROP_SHADOW;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[blockers]]")) {
+                if (!cleared_blockers) {
+                    out->blocker_count = 0;
+                    cleared_blockers = true;
+                }
+                if (out->blocker_count < LIGHT_BLOCKERS_MAX) {
+                    LightBlocker *dst = &out->blockers[out->blocker_count++];
+                    memset(dst, 0, sizeof *dst);
+                    snprintf(dst->name, sizeof dst->name, "WALL %d", out->blocker_count);
+                    dst->x0 = 112.0f; dst->y0 = 64.0f;
+                    dst->x1 = 112.0f; dst->y1 = 144.0f;
+                    dst->opacity = 1.0f;
+                    dst->softness = 6.0f;
+                    sec = SEC_BLOCKER;
                 } else {
                     sec = SEC_ROOT;
                 }
@@ -829,6 +1026,8 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 out->cloud_shadow = fv;
             } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
                 out->water_shimmer = fv;
+            } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+                out->canopy_dapple = fv;
             }
         } else if (sec == SEC_SOURCE && out->source_count > 0) {
             int si = out->source_count - 1;
@@ -865,6 +1064,17 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1u << 12))) src->dir_angle = t->dir_angle;
                         if (!(m & (1u << 13))) src->cone_deg = t->cone_deg;
                         if (!(m & (1u << 14))) src->width = t->width;
+                        if (!(m & (1u << 15))) src->shaft_strength = t->shaft_strength;
+                        if (!(m & (1u << 19))) src->shaft_contrast = t->shaft_contrast;
+                        if (!(m & (1u << 20))) src->shaft_streaks = t->shaft_streaks;
+                        if (!(m & (1u << 16))) {
+                            src->has_particles = t->has_particles;
+                            src->particle_kind = t->particle_kind;
+                        }
+                        if (!(m & (1u << 17))) src->particle_rate = t->particle_rate;
+                        if (!(m & (1u << 18))) src->particle_alpha = t->particle_alpha;
+                        if (!(m & (1u << 21))) src->particle_swirl = t->particle_swirl;
+                        if (!(m & (1u << 22))) src->particle_pulse = t->particle_pulse;
                     } else {
                         fprintf(stderr, "lighting: unknown light preset '%s' in place 0x%03X\n",
                                 pid, (unsigned)place);
@@ -906,6 +1116,46 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
                 src->width = fv;
                 src_set_mask[si] |= (1u << 14);
+            } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
+                src->shaft_strength = fv;
+                src_set_mask[si] |= (1u << 15);
+            } else if (lc_str_ieq(k, "shaft_contrast") && parse_float(v, &fv)) {
+                src->shaft_contrast = fv;
+                src_set_mask[si] |= (1u << 19);
+            } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
+                src->shaft_streaks = fv;
+                src_set_mask[si] |= (1u << 20);
+            } else if (lc_str_ieq(k, "particles")) {
+                char pb[32];
+                if (parse_string(v, pb, sizeof pb)) {
+                    if (pb[0] == '\0' || lc_str_ieq(pb, "none") || lc_str_ieq(pb, "off")) {
+                        src->has_particles = false;
+                        src_set_mask[si] |= (1u << 16);
+                    } else {
+                        int pk = parse_particle_kind(v, -1);
+                        if (pk >= 0) {
+                            src->has_particles = true;
+                            src->particle_kind = pk;
+                            if (src->particle_rate <= 0.0f) src->particle_rate = 2.4f;
+                            if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.72f;
+                            if (src->particle_swirl <= 0.0f) src->particle_swirl = 1.00f;
+                            if (src->particle_pulse <= 0.0f) src->particle_pulse = 0.75f;
+                            src_set_mask[si] |= (1u << 16);
+                        }
+                    }
+                }
+            } else if (lc_str_ieq(k, "particle_rate") && parse_float(v, &fv)) {
+                src->particle_rate = fv;
+                src_set_mask[si] |= (1u << 17);
+            } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
+                src->particle_alpha = fv;
+                src_set_mask[si] |= (1u << 18);
+            } else if (lc_str_ieq(k, "particle_swirl") && parse_float(v, &fv)) {
+                src->particle_swirl = fv;
+                src_set_mask[si] |= (1u << 21);
+            } else if (lc_str_ieq(k, "particle_pulse") && parse_float(v, &fv)) {
+                src->particle_pulse = fv;
+                src_set_mask[si] |= (1u << 22);
             } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
                 src->floor_up = bv;
                 src_set_mask[si] |= (1u << 8);
@@ -932,6 +1182,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 pl->intensity_scale = fv;
             } else if (lc_str_ieq(k, "phase") && parse_float(v, &fv)) {
                 pl->phase = fv;
+            } else if (lc_str_ieq(k, "angle") && parse_float(v, &fv)) {
+                pl->has_angle = true;
+                pl->dir_angle = fv;
             } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
                 pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
             } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
@@ -979,6 +1232,29 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 ps->opacity_scale = fv;
             } else if (lc_str_ieq(k, "only_when")) {
                 parse_string(v, ps->only_when, sizeof ps->only_when);
+            }
+        } else if (sec == SEC_BLOCKER && out->blocker_count > 0) {
+            LightBlocker *bl = &out->blockers[out->blocker_count - 1];
+            if (lc_str_ieq(k, "name") || lc_str_ieq(k, "label")) {
+                parse_string(v, bl->name, sizeof bl->name);
+            } else if (lc_str_ieq(k, "x0") && parse_float(v, &fv)) {
+                bl->x0 = fv;
+            } else if (lc_str_ieq(k, "y0") && parse_float(v, &fv)) {
+                bl->y0 = fv;
+            } else if (lc_str_ieq(k, "x1") && parse_float(v, &fv)) {
+                bl->x1 = fv;
+            } else if (lc_str_ieq(k, "y1") && parse_float(v, &fv)) {
+                bl->y1 = fv;
+            } else if (lc_str_ieq(k, "p0") && parse_float_array(v, arr, 2) == 2) {
+                bl->x0 = arr[0]; bl->y0 = arr[1];
+            } else if (lc_str_ieq(k, "p1") && parse_float_array(v, arr, 2) == 2) {
+                bl->x1 = arr[0]; bl->y1 = arr[1];
+            } else if (lc_str_ieq(k, "opacity") && parse_float(v, &fv)) {
+                bl->opacity = fv;
+            } else if (lc_str_ieq(k, "softness") && parse_float(v, &fv)) {
+                bl->softness = fv;
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, bl->only_when, sizeof bl->only_when);
             }
         } else if (sec == SEC_STATE && out->state_count > 0) {
             LightingState *st = &out->states[out->state_count - 1];
@@ -1094,6 +1370,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
                 st->water_shimmer = fv;
                 st->mood_mask |= LIGHT_MOOD_WATER_SHIMMER;
+            } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+                st->canopy_dapple = fv;
+                st->mood_mask |= LIGHT_MOOD_CANOPY_DAPPLE;
             }
         } else if (sec == SEC_PARTICLE && out->emitter_count > 0) {
             int ei = out->emitter_count - 1;
@@ -1156,7 +1435,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             }
         }
     }
-    fclose(f);
+    toml_reader_close(&tr);
 
     /* Graceful forward-compat fallback: for any parsed [[sources]] entry that matches a built-in
        source name, any key omitted by an older TOML silently inherits its factory default. */
@@ -1183,6 +1462,17 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 12))) ds->dir_angle = fs->dir_angle;
             if (!(m & (1u << 13))) ds->cone_deg = fs->cone_deg;
             if (!(m & (1u << 14))) ds->width = fs->width;
+            if (!(m & (1u << 15))) ds->shaft_strength = fs->shaft_strength;
+            if (!(m & (1u << 19))) ds->shaft_contrast = fs->shaft_contrast;
+            if (!(m & (1u << 20))) ds->shaft_streaks = fs->shaft_streaks;
+            if (!(m & (1u << 16))) {
+                ds->has_particles = fs->has_particles;
+                ds->particle_kind = fs->particle_kind;
+            }
+            if (!(m & (1u << 17))) ds->particle_rate = fs->particle_rate;
+            if (!(m & (1u << 18))) ds->particle_alpha = fs->particle_alpha;
+            if (!(m & (1u << 21))) ds->particle_swirl = fs->particle_swirl;
+            if (!(m & (1u << 22))) ds->particle_pulse = fs->particle_pulse;
         }
     }
     for (int i = 0; i < out->source_count; i++) {
@@ -1357,9 +1647,13 @@ bool lighting_config_save_scene(const LightingScene *in)
             "[scene]\n"
             "name = \"%s\"\n"
             "preset = \"%s\"\n",
-            sc.name, sc.preset_id[0] ? sc.preset_id : "daylight");
-    if (sc.indoor) {
-        fprintf(f, "indoor = true\n");
+            sc.name, sc.preset_id[0] ? sc.preset_id : "1000ad_outdoor");
+    {
+        int pidx = lighting_config_find_preset(sc.preset_id);
+        const LightingPreset *pp = pidx >= 0 ? lighting_config_preset_at(pidx) : NULL;
+        if (sc.indoor || (pp != NULL && pp->indoor != sc.indoor)) {
+            fprintf(f, "indoor = %s\n", sc.indoor ? "true" : "false");
+        }
     }
     if (sc.shadow_bg2_only) {
         fprintf(f, "shadow_layers = \"bg2\"\n");
@@ -1389,6 +1683,9 @@ bool lighting_config_save_scene(const LightingScene *in)
     }
     if (sc.water_shimmer > 0.005f) {
         fprintf(f, "water_shimmer = %.2f\n", nz(sc.water_shimmer));
+    }
+    if (sc.canopy_dapple > 0.005f) {
+        fprintf(f, "canopy_dapple = %.2f\n", nz(sc.canopy_dapple));
     }
 
     for (int i = 0; i < sc.state_count; i++) {
@@ -1488,6 +1785,9 @@ bool lighting_config_save_scene(const LightingScene *in)
         if (st->mood_mask & LIGHT_MOOD_WATER_SHIMMER) {
             fprintf(f, "water_shimmer = %.2f\n", st->water_shimmer);
         }
+        if (st->mood_mask & LIGHT_MOOD_CANOPY_DAPPLE) {
+            fprintf(f, "canopy_dapple = %.2f\n", st->canopy_dapple);
+        }
     }
 
     for (int i = 0; i < sc.source_count; i++) {
@@ -1523,6 +1823,16 @@ bool lighting_config_save_scene(const LightingScene *in)
             if (s->shape == NSHVC_LIGHT_AREA) {
                 fprintf(f, "width = %.1f\n", nz(s->width));
             }
+            if (s->shaft_strength > 0.005f) {
+                fprintf(f, "shaft = %.2f\nshaft_contrast = %.2f\nshaft_streaks = %.1f\n",
+                        nz(s->shaft_strength), nz(s->shaft_contrast), nz(s->shaft_streaks));
+            }
+        }
+        if (s->has_particles) {
+            fprintf(f, "particles = \"%s\"\nparticle_rate = %.1f\nparticle_alpha = %.2f\n"
+                       "particle_swirl = %.2f\nparticle_pulse = %.2f\n",
+                    particle_kind_name(s->particle_kind), nz(s->particle_rate), nz(s->particle_alpha),
+                    nz(s->particle_swirl), nz(s->particle_pulse));
         }
         if (s->floor_up)   fprintf(f, "floor_up = true\n");
         if (s->sigil_glow) fprintf(f, "sigil_glow = true\n");
@@ -1546,6 +1856,9 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
         if (pl->phase > 0.005f) {
             fprintf(f, "phase = %.2f\n", pl->phase);
+        }
+        if (pl->has_angle) {
+            fprintf(f, "angle = %.1f\n", nz(pl->dir_angle));
         }
         if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);
@@ -1590,6 +1903,27 @@ bool lighting_config_save_scene(const LightingScene *in)
                 ps->wx, ps->wy, ps->rx, ps->ry, ps->height, ps->opacity_scale);
         if (ps->only_when[0] != '\0') {
             fprintf(f, "only_when = \"%s\"\n", ps->only_when);
+        }
+    }
+
+    for (int i = 0; i < sc.blocker_count; i++) {
+        const LightBlocker *bl = &sc.blockers[i];
+        fprintf(f,
+                "\n[[blockers]]\n"
+                "name = \"%s\"\n"
+                "x0 = %.1f\n"
+                "y0 = %.1f\n"
+                "x1 = %.1f\n"
+                "y1 = %.1f\n",
+                bl->name, nz(bl->x0), nz(bl->y0), nz(bl->x1), nz(bl->y1));
+        if (fabsf(bl->opacity - 1.0f) > 0.005f) {
+            fprintf(f, "opacity = %.2f\n", nz(bl->opacity));
+        }
+        if (fabsf(bl->softness - 6.0f) > 0.05f) {
+            fprintf(f, "softness = %.1f\n", nz(bl->softness));
+        }
+        if (bl->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", bl->only_when);
         }
     }
 

@@ -17,14 +17,15 @@
 #include "system/types.h"
 
 enum {
-    LIGHT_PRESETS_MAX      = 16,
+    LIGHT_PRESETS_MAX      = 32,
     LIGHT_GROUPS_MAX       = 16,
     LIGHT_PLACED_MAX       = 32,
     LIGHT_TILE_RULES_MAX   = 12,
     LIGHT_PROP_SHADOWS_MAX = 24,
     LIGHT_STATES_MAX       = 8,
     LIGHT_EMITTERS_MAX     = 12,
-    LIGHT_TEMPLATES_MAX    = 64
+    LIGHT_BLOCKERS_MAX     = 24,
+    LIGHT_TEMPLATES_MAX    = 96
 };
 
 /* Atmospheric 2D particle emitter kinds ([[particles]] in scene TOMLs). */
@@ -44,7 +45,9 @@ enum {
     PARTICLE_ERA_WOODS    = 12, /* 600 A.D. cool woodland mist & rare 2-frame ground dew/rain splashes */
     PARTICLE_ERA_FUTURE   = 13, /* 2300 A.D. windswept wasteland grit & rare failing electrical spark pops */
     PARTICLE_ERA_ZEAL     = 14, /* 12,000 B.C. ethereal upward-drifting luminous sky-updraft motes */
-    PARTICLE_ERA_VOLCANIC = 15  /* 65,000,000 B.C. drifting volcanic ash flakes & rare rising thermal embers */
+    PARTICLE_ERA_VOLCANIC = 15, /* 65,000,000 B.C. drifting volcanic ash flakes & rare rising thermal embers */
+    PARTICLE_GLIMMER      = 16, /* crisp 16-bit twinkle cross-glints over water, crystals, snow & glass */
+    PARTICLE_ERA_SNOW     = 17  /* 12,000 B.C. Dark Ages drifting glacial snow flurries */
 };
 
 /* Plain-English Z-layer placement for [[particles]] emitters. */
@@ -83,7 +86,8 @@ enum {
     LIGHT_MOOD_BODY_SHADE      = 1u << 11,
     LIGHT_MOOD_CONTACT_AO      = 1u << 12,
     LIGHT_MOOD_CLOUD_SHADOW    = 1u << 13,
-    LIGHT_MOOD_WATER_SHIMMER   = 1u << 14
+    LIGHT_MOOD_WATER_SHIMMER   = 1u << 14,
+    LIGHT_MOOD_CANOPY_DAPPLE   = 1u << 15
 };
 
 /* Lighting TOML config schema version (decoupled from app SemVer tags). */
@@ -119,6 +123,15 @@ typedef struct LightSourceTuning {
     bool floor_up;          /* NSHVC_PLIGHT_FLOOR_UP: floor-level up-lighting on sprites */
     bool sigil_glow;        /* NSHVC_PLIGHT_SIGIL_GLOW: LED-style emissive floor rune glow */
     bool bg_only;           /* NSHVC_PLIGHT_BG_ONLY: illuminates floor/BG only, keeping silhouettes sharp */
+    float shaft_strength;   /* 0..1 volumetric god-ray light shaft strength (SPOT/AREA) */
+    float shaft_contrast;   /* 0..1 darker shadow-streak depth inside the shaft (default 0.72) */
+    float shaft_streaks;    /* 2..10 fluted ray/streak count across the beam (default 4.0) */
+    bool has_particles;     /* true: auto-spawn beam-aligned atmospheric particles for this source */
+    int particle_kind;      /* PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, etc. */
+    float particle_rate;    /* attached particle spawn rate per second (0.3..15.0, calm default 2.4) */
+    float particle_alpha;   /* attached particle peak opacity (0.1..1.0) */
+    float particle_swirl;   /* 0..2.5 soft turbulent circling/floating speed (default 1.0) */
+    float particle_pulse;   /* 0..1.0 pop-in / pop-out visibility modulation depth (default 0.75) */
 } LightSourceTuning;
 
 /* World-space placed point light belonging to a scene. */
@@ -133,6 +146,8 @@ typedef struct PlacedLight {
     bool casts_shadows;
     bool jitter;
     char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+    bool has_angle;         /* true: override source dir_angle for this placed light (keeps live [P] preset) */
+    float dir_angle;        /* per-placed-light SPOT/AREA emit direction in degrees when has_angle is true */
 } PlacedLight;
 
 /* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */
@@ -197,7 +212,18 @@ typedef struct LightingState {
     float contact_ao;
     float cloud_shadow;
     float water_shimmer;
+    float canopy_dapple;
 } LightingState;
+
+/* World-space 2D wall segment that masks/occludes local lights & shafts ([[blockers]]). */
+typedef struct LightBlocker {
+    char name[20];
+    float x0, y0;           /* world-space segment start (dots) */
+    float x1, y1;           /* world-space segment end (dots) */
+    float opacity;          /* 0.0 .. 1.0 shadow opacity (default 1.0) */
+    float softness;         /* 0.5 .. 32.0 penumbra softness in dots (default 6.0) */
+    char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+} LightBlocker;
 
 /* World-space prop/tree/pillar/landmark shadow caster belonging to a scene. */
 typedef struct PropShadow {
@@ -242,6 +268,7 @@ typedef struct LightTemplate {
 typedef struct LightingPreset {
     char id[32];
     char label[24];
+    bool indoor;
     float ambient_r, ambient_g, ambient_b;
     float dir_r, dir_g, dir_b;
     float dir_intensity;
@@ -255,6 +282,7 @@ typedef struct LightingPreset {
     float rim_strength;
     float body_shade;
     float contact_ao;
+    float canopy_dapple;
 } LightingPreset;
 
 /* Complete live lighting configuration for a scene (place 0x000..0x1FF). */
@@ -281,8 +309,9 @@ typedef struct LightingScene {
     float contact_ao;
     float cloud_shadow;     /* 0.0 .. 1.0 drifting soft cloud shadow density (overworld) */
     float water_shimmer;    /* 0.0 .. 1.0 subtle sunlit specular shimmer on ocean tiles (overworld) */
+    float canopy_dapple;    /* 0.0 .. 1.0 world-space swaying forest canopy dapple (komorebi) */
 
-    /* Light sources, placed world lights, tile rules, prop shadows, and conditional scene states */
+    /* Light sources, placed world lights, tile rules, prop shadows, blockers, states & emitters */
     int source_count;
     LightSourceTuning sources[LIGHT_GROUPS_MAX];
     int light_count;
@@ -291,6 +320,8 @@ typedef struct LightingScene {
     TileLightRule tile_rules[LIGHT_TILE_RULES_MAX];
     int prop_shadow_count;
     PropShadow prop_shadows[LIGHT_PROP_SHADOWS_MAX];
+    int blocker_count;
+    LightBlocker blockers[LIGHT_BLOCKERS_MAX];
     int state_count;
     LightingState states[LIGHT_STATES_MAX];
     int emitter_count;

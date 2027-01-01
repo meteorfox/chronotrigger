@@ -49,18 +49,38 @@ static const StampRecipe stamp_recipes[7] = {
     { "BRAZIER", "COLD BRAZIER",    PARTICLE_BRAZIER,      4.0f,  4.0f, 0.55f, 0.91f, 1.00f,  8.0f, 1.0f, 1.0f, 0.8f, 0.96f, PARTICLE_Z_FRONT,  26.0f,  0.0f },
     { "FIREFLY", "DIST FIREFLIES",  PARTICLE_FIREFLIES,   84.0f, 62.0f, 0.62f, 0.77f, 0.42f,  4.0f, 1.0f, 1.0f, 4.0f, 0.92f, PARTICLE_Z_BEHIND,  0.0f, 68.0f },
     { "WIND",    "FLOOR WIND GUST", PARTICLE_BLACK_WIND,  96.0f, 44.0f, 0.29f, 0.24f, 0.43f,  5.0f, 1.0f, 1.0f, 0.4f, 0.92f, PARTICLE_Z_FLOOR,   0.0f,  0.0f },
-    { "CANOPY",  "CANOPY MOTES",    PARTICLE_CANOPY,      96.0f, 64.0f, 0.17f, 0.23f, 0.36f,  4.0f, 1.0f, 1.0f, 6.0f, 0.92f, PARTICLE_Z_BEHIND,  0.0f, 68.0f },
+    { "MOTES",   "SUNLIT DUST",     PARTICLE_DUST,        48.0f, 36.0f, 1.00f, 0.94f, 0.76f,  4.5f, 1.0f, 1.0f, 4.2f, 0.85f, PARTICLE_Z_FRONT,   0.0f,  0.0f },
     { "GATE",    "TIME GATE RING",  PARTICLE_TIME_GATE,   16.0f, 16.0f, 0.29f, 0.81f, 1.00f,  7.0f, 1.0f, 1.0f, 0.9f, 1.00f, PARTICLE_Z_FLOOR,   0.0f,  0.0f },
     { "ERA FX",  "ERA AMBIENT",     PARTICLE_ERA_FAIR,   112.0f, 92.0f, 1.00f, 0.96f, 0.80f,  6.0f, 1.0f, 1.0f, 3.6f, 0.85f, PARTICLE_Z_FLOOR,   0.0f,  0.0f }
 };
 
-static const int era_kinds[5] = {
+static const int mote_kinds[4] = {
+    PARTICLE_DUST,
+    PARTICLE_GLIMMER,
+    PARTICLE_CANOPY,
+    PARTICLE_SPORES
+};
+
+static const int era_kinds[6] = {
     PARTICLE_ERA_FAIR,
     PARTICLE_ERA_WOODS,
     PARTICLE_ERA_FUTURE,
     PARTICLE_ERA_ZEAL,
-    PARTICLE_ERA_VOLCANIC
+    PARTICLE_ERA_VOLCANIC,
+    PARTICLE_ERA_SNOW
 };
+
+static bool is_mote_stamp_kind(int kind)
+{
+    return kind == PARTICLE_DUST || kind == PARTICLE_GLIMMER
+        || kind == PARTICLE_CANOPY || kind == PARTICLE_SPORES;
+}
+
+static bool is_era_stamp_kind(int kind)
+{
+    return (kind >= PARTICLE_ERA_FAIR && kind <= PARTICLE_ERA_VOLCANIC)
+        || kind == PARTICLE_ERA_SNOW;
+}
 
 const char *dev_ui_fx_kind_label(int kind)
 {
@@ -70,6 +90,7 @@ const char *dev_ui_fx_kind_label(int kind)
     case PARTICLE_SPORES:       return "FOREST SPORES";
     case PARTICLE_SPARKS:       return "RISING SPARKS";
     case PARTICLE_DUST:         return "SUNLIT DUST";
+    case PARTICLE_GLIMMER:      return "TWINKLE GLIMMER";
     case PARTICLE_CANOPY:       return "CANOPY MOTES";
     case PARTICLE_BRAZIER:      return "COLD BRAZIER";
     case PARTICLE_BLACK_WIND:   return "FLOOR WIND GUST";
@@ -81,6 +102,7 @@ const char *dev_ui_fx_kind_label(int kind)
     case PARTICLE_ERA_FUTURE:   return "2300AD GRIT";
     case PARTICLE_ERA_ZEAL:     return "12KBC ZEAL";
     case PARTICLE_ERA_VOLCANIC: return "65MBC ASH";
+    case PARTICLE_ERA_SNOW:     return "12KBC SNOW";
     default:                    return "PARTICLES";
     }
 }
@@ -129,8 +151,10 @@ static ParticleEmitter make_emitter_from_kind(int kind, float wx, float wy)
             break;
         }
     }
-    if (kind >= PARTICLE_ERA_FAIR && kind <= PARTICLE_ERA_VOLCANIC) {
+    if (is_era_stamp_kind(kind)) {
         rec = &stamp_recipes[6];
+    } else if (is_mote_stamp_kind(kind)) {
+        rec = &stamp_recipes[4];
     }
 
     ParticleEmitter em;
@@ -160,7 +184,27 @@ static ParticleEmitter make_emitter_from_kind(int kind, float wx, float wy)
         }
         em.excl_r = rec->excl_r;
     }
-    if (kind == PARTICLE_ERA_WOODS) {
+    if (kind == PARTICLE_GLIMMER) {
+        em.spread_x = 56.0f; em.spread_y = 32.0f;
+        em.r = 0.88f; em.g = 0.96f; em.b = 1.00f;
+        em.rate = 3.5f; em.life = 1.2f; em.alpha = 0.95f;
+    } else if (kind == PARTICLE_CANOPY) {
+        em.spread_x = 96.0f; em.spread_y = 64.0f;
+        em.r = 0.17f; em.g = 0.23f; em.b = 0.36f;
+        em.rate = 4.0f; em.life = 6.0f; em.alpha = 0.92f;
+        if (dev_ui.live_scene.light_count > 0) {
+            em.excl_x = dev_ui.live_scene.lights[0].wx;
+            em.excl_y = dev_ui.live_scene.lights[0].wy;
+        } else {
+            em.excl_x = em.wx;
+            em.excl_y = em.wy;
+        }
+        em.excl_r = 68.0f;
+    } else if (kind == PARTICLE_SPORES) {
+        em.spread_x = 72.0f; em.spread_y = 48.0f;
+        em.r = 0.52f; em.g = 0.78f; em.b = 1.00f;
+        em.rate = 5.0f; em.life = 4.6f; em.alpha = 0.80f;
+    } else if (kind == PARTICLE_ERA_WOODS) {
         em.r = 0.66f; em.g = 0.78f; em.b = 0.91f; em.rate = 6.0f;
     } else if (kind == PARTICLE_ERA_FUTURE) {
         em.r = 0.60f; em.g = 0.55f; em.b = 0.49f; em.rate = 7.0f; em.life = 2.2f;
@@ -168,6 +212,8 @@ static ParticleEmitter make_emitter_from_kind(int kind, float wx, float wy)
         em.r = 0.72f; em.g = 0.89f; em.b = 1.00f; em.rate = 7.0f; em.alpha = 0.90f;
     } else if (kind == PARTICLE_ERA_VOLCANIC) {
         em.r = 0.66f; em.g = 0.60f; em.b = 0.53f; em.rate = 7.0f;
+    } else if (kind == PARTICLE_ERA_SNOW) {
+        em.r = 0.86f; em.g = 0.93f; em.b = 1.00f; em.rate = 7.0f; em.alpha = 0.90f;
     }
     return em;
 }
@@ -243,7 +289,9 @@ void dev_ui_fx_render_bars(DevCanvas *c)
         bool armed = false;
         if (!is_del && dev_ui.stamp_kind >= 0) {
             if (i == 6) {
-                armed = (dev_ui.stamp_kind >= PARTICLE_ERA_FAIR && dev_ui.stamp_kind <= PARTICLE_ERA_VOLCANIC);
+                armed = is_era_stamp_kind(dev_ui.stamp_kind);
+            } else if (i == 4) {
+                armed = is_mote_stamp_kind(dev_ui.stamp_kind);
             } else {
                 armed = (dev_ui.stamp_kind == stamp_recipes[i].kind);
             }
@@ -301,9 +349,7 @@ void dev_ui_fx_render_bars(DevCanvas *c)
     int info_y = dev_ui_sliders_y() + 6 * ROW_H_LIGHT + 6;
     if (info_y + 34 < HINT_Y) {
         dev_canvas_fill(c, PAD_X, info_y, PANEL_W - 2 * PAD_X, 1, border);
-        if (dev_ui.space_bypass) {
-            dev_canvas_text_centered(c, PAD_X, info_y + 6, PANEL_W - 2 * PAD_X, "SPACE HELD: ORIGINAL ART A/B", col_hot);
-        } else if (dev_ui.stamp_kind >= 0) {
+        if (dev_ui.stamp_kind >= 0) {
             char sb[42];
             snprintf(sb, sizeof sb, "CLICK MAP: DROP %s", dev_ui_fx_kind_label(dev_ui.stamp_kind));
             sb[40] = '\0';
@@ -316,7 +362,7 @@ void dev_ui_fx_render_bars(DevCanvas *c)
         } else {
             dev_canvas_text_centered(c, PAD_X, info_y + 6, PANEL_W - 2 * PAD_X, "CLICK A STAMP TO PLACE ON MAP", txt_dim);
         }
-        dev_canvas_text_centered(c, PAD_X, info_y + 18, PANEL_W - 2 * PAD_X, "DRAG BOX/RING/CEIL | HOLD SPACE: A/B", col_cyan);
+        dev_canvas_text_centered(c, PAD_X, info_y + 18, PANEL_W - 2 * PAD_X, "DRAG BOX/RING | F7:FX | SPC:HIDE", col_cyan);
     }
 }
 
@@ -418,17 +464,30 @@ bool dev_ui_fx_handle_panel_click(int hc)
         }
         int target_kind;
         if (idx == 6) {
-            if (dev_ui.stamp_kind >= PARTICLE_ERA_FAIR && dev_ui.stamp_kind <= PARTICLE_ERA_VOLCANIC) {
-                dev_ui.era_stamp_cycle = (dev_ui.era_stamp_cycle + 1) % 5;
+            if (is_era_stamp_kind(dev_ui.stamp_kind)) {
+                dev_ui.era_stamp_cycle = (dev_ui.era_stamp_cycle + 1) % 6;
                 target_kind = era_kinds[dev_ui.era_stamp_cycle];
             } else {
                 target_kind = default_era_kind_for_place(dev_ui.current_place);
-                for (int e = 0; e < 5; e++) {
+                for (int e = 0; e < 6; e++) {
                     if (era_kinds[e] == target_kind) {
                         dev_ui.era_stamp_cycle = e;
                         break;
                     }
                 }
+            }
+        } else if (idx == 4) {
+            if (is_mote_stamp_kind(dev_ui.stamp_kind)) {
+                int cur = 0;
+                for (int m = 0; m < 4; m++) {
+                    if (mote_kinds[m] == dev_ui.stamp_kind) {
+                        cur = m;
+                        break;
+                    }
+                }
+                target_kind = mote_kinds[(cur + 1) % 4];
+            } else {
+                target_kind = mote_kinds[0];
             }
         } else {
             target_kind = stamp_recipes[idx].kind;
@@ -846,7 +905,7 @@ void dev_ui_fx_hide_gizmos(void)
 void dev_ui_fx_draw_gizmos(void)
 {
     bool show_fx_zones = (dev_ui.current_tab == TAB_FX);
-    bool any = !dev_ui.space_bypass && dev_ui.open && dev_ui_in_editable_scene() &&
+    bool any = !dev_ui.quick_hidden && dev_ui.open && dev_ui_in_editable_scene() &&
                (show_fx_zones || dev_ui.dlg_ghost_on || dev_ui.dummy_party_on);
     if (!any) {
         dev_ui_fx_hide_gizmos();

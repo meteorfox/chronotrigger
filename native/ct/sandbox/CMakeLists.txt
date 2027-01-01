@@ -38,9 +38,11 @@ if(CT_LIGHTING)
     target_compile_definitions(ct_sandbox PRIVATE CT_LIGHTING_EDITOR)
   endif()
   add_custom_command(TARGET ct_sandbox POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-      "${CMAKE_CURRENT_SOURCE_DIR}/lighting" "$<TARGET_FILE_DIR:ct_sandbox>/lighting"
-    COMMENT "Copying lighting configuration files for ct_sandbox")
+    COMMAND ${CMAKE_COMMAND}
+      "-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/lighting"
+      "-DDST=$<TARGET_FILE_DIR:ct_sandbox>/lighting"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lighting.cmake"
+    COMMENT "Syncing lighting configuration files for ct_sandbox")
 endif()
 
 target_include_directories(ct_sandbox PRIVATE src sandbox)

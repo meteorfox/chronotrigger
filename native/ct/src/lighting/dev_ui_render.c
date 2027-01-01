@@ -141,14 +141,16 @@ static void render_header_and_tabs(DevCanvas *c, const UiPalette *p, int esi, in
     dev_canvas_stroke(c, BAR_GUIDE_X, BAR_Y, BAR_GUIDE_W, BAR_H, dev_ui.guides_on ? p->tab_border : p->border);
     dev_canvas_text_centered(c, BAR_GUIDE_X, BAR_Y + 5, BAR_GUIDE_W, gname, dev_ui.guides_on ? p->track_hot : p->txt_dim);
 
-    /* 5 Category Tabs: GLOBAL | SCENE | LIGHT | SPRITE | FX */
-    static const char *tab_names[TAB_COUNT] = { "GLOBAL", "SCENE", "LIGHT", "SPRITE", "FX" };
+    /* 6 Category Tabs: GLB | SCN | LGT | BLK | SPR | FX */
+    static const char *tab_names[TAB_COUNT] = { "GLB", "SCN", "LGT", "BLK", "SPR", "FX" };
+    static const int tab_hover_ids[TAB_COUNT] = {
+        HOVER_TAB_GLOBAL, HOVER_TAB_SCENE, HOVER_TAB_LIGHT, HOVER_TAB_BLK, HOVER_TAB_SPRITE, HOVER_TAB_FX
+    };
     int tab_w = (PANEL_W - 2 * PAD_X - (TAB_COUNT - 1) * 2) / TAB_COUNT;
     for (int t = 0; t < TAB_COUNT; t++) {
         int tx = PAD_X + t * (tab_w + 2);
         bool active = (t == dev_ui.current_tab);
-        int tab_hover_id = (t == TAB_FX) ? HOVER_TAB_FX : (HOVER_TAB_GLOBAL + t);
-        bool hot = (dev_ui.hover_ctrl == tab_hover_id);
+        bool hot = (dev_ui.hover_ctrl == tab_hover_ids[t]);
         dev_canvas_fill(c, tx, TABS_Y, tab_w, TABS_H, active ? p->tab_active : hot ? p->btn_hot : p->btn_bg);
         dev_canvas_stroke(c, tx, TABS_Y, tab_w, TABS_H, active ? p->tab_border : p->border);
         dev_canvas_text_centered(c, tx, TABS_Y + 5, tab_w, tab_names[t], active ? p->txt : p->txt_dim);
@@ -230,7 +232,7 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     dev_canvas_stroke(c, ACT_DEL_X, act_y, ACT_DEL_W, ACT_H, p->border);
     dev_canvas_text_centered(c, ACT_DEL_X, act_y + 5, ACT_DEL_W, "DEL", has_src ? p->track_red : p->txt_dim);
 
-    /* Copy/Paste bar: [COPY] [PASTE NEW] [PASTE ON] */
+    /* Copy/Paste + Attached Beam Motes bar: [COPY] [P.NEW] [P.ON] [MOTE:...] */
     dev_canvas_fill(c, CP_COPY_X, cp_y, CP_COPY_W, CP_H,
                     (has_src && dev_ui.hover_ctrl == HOVER_LIGHT_COPY) ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, CP_COPY_X, cp_y, CP_COPY_W, CP_H, p->border);
@@ -240,15 +242,30 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     dev_canvas_fill(c, CP_PASTE_NEW_X, cp_y, CP_PASTE_NEW_W, CP_H,
                     (can_paste_new && dev_ui.hover_ctrl == HOVER_LIGHT_PASTE_NEW) ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, CP_PASTE_NEW_X, cp_y, CP_PASTE_NEW_W, CP_H, can_paste_new ? p->track_green : p->border);
-    dev_canvas_text_centered(c, CP_PASTE_NEW_X, cp_y + 5, CP_PASTE_NEW_W, "PASTE NEW",
+    dev_canvas_text_centered(c, CP_PASTE_NEW_X, cp_y + 5, CP_PASTE_NEW_W, "P.NEW",
                              can_paste_new ? p->track_green : p->txt_dim);
 
     bool can_paste_on = dev_ui.clipboard.valid && has_src;
     dev_canvas_fill(c, CP_PASTE_ON_X, cp_y, CP_PASTE_ON_W, CP_H,
                     (can_paste_on && dev_ui.hover_ctrl == HOVER_LIGHT_PASTE_ON) ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, CP_PASTE_ON_X, cp_y, CP_PASTE_ON_W, CP_H, can_paste_on ? p->track_cyan : p->border);
-    dev_canvas_text_centered(c, CP_PASTE_ON_X, cp_y + 5, CP_PASTE_ON_W, "PASTE ON",
+    dev_canvas_text_centered(c, CP_PASTE_ON_X, cp_y + 5, CP_PASTE_ON_W, "P.ON",
                              can_paste_on ? p->track_cyan : p->txt_dim);
+
+    bool has_beam_fx = has_src && (dev_ui.live_scene.sources[src].shaft_strength > 0.005f ||
+                                   dev_ui.live_scene.sources[src].has_particles);
+    bool insp_open = (dev_ui.inspector_kind == INSP_LIGHT_BEAM);
+    const char *mote_lbl = !has_src ? "BEAM/FX"
+                         : insp_open ? "BEAM/FX <"
+                         : has_beam_fx ? "BEAM:ON >"
+                         : "BEAM/FX >";
+    dev_canvas_fill(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H,
+                    insp_open ? p->tab_active
+                    : (has_src && dev_ui.hover_ctrl == HOVER_LIGHT_MOTES) ? p->btn_hot : p->btn_bg);
+    dev_canvas_stroke(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H,
+                      (insp_open || has_beam_fx) ? p->track_hot : p->border);
+    dev_canvas_text_centered(c, CP_MOTES_X, cp_y + 5, CP_MOTES_W, mote_lbl,
+                             (insp_open || has_beam_fx) ? p->track_hot : (has_src ? p->txt : p->txt_dim));
 
     /* Era Light Presets bar: [ERA] [<] [PRESET NAME] [>] [+] [=] */
     int era_n = dev_ui_count_templates_in_era(dev_ui.preset_era);
@@ -372,6 +389,8 @@ static void render_tab_sub_header(DevCanvas *c, const UiPalette *p, int esi, int
                         HOVER_SUB_PREV, HOVER_SUB_NEXT, p->track_hot, p->header_bg, p->border);
     } else if (dev_ui.current_tab == TAB_LIGHT) {
         render_light_tab_bars(c, p, src);
+    } else if (dev_ui.current_tab == TAB_BLK) {
+        dev_ui_blockers_render_bars(c);
     } else if (dev_ui.current_tab == TAB_FX) {
         dev_ui_fx_render_bars(c);
     } else {
@@ -450,6 +469,23 @@ static void render_sliders(DevCanvas *c, const UiPalette *p)
         dev_canvas_text(c, VAL_X, ry + 3, vbuf, modified ? p->track_hot : p->txt);
     }
 
+    if (dev_ui.current_tab == TAB_SCENE) {
+        int by = sy0 + scount * rh + 10;
+        bool open_atmos = (dev_ui.inspector_kind == INSP_SCENE_ATMOS);
+        bool any_atmos = dev_ui.live_scene.warmth_lift > 0.005f
+                      || dev_ui.live_scene.cloud_shadow > 0.005f
+                      || dev_ui.live_scene.water_shimmer > 0.005f
+                      || dev_ui.live_scene.canopy_dapple > 0.005f;
+        dev_canvas_fill(c, PAD_X, by, PANEL_W - 2 * PAD_X, 18,
+                        open_atmos ? p->tab_active
+                        : (dev_ui.hover_ctrl == HOVER_SCENE_ATMOS ? p->btn_hot : p->btn_bg));
+        dev_canvas_stroke(c, PAD_X, by, PANEL_W - 2 * PAD_X, 18,
+                          (open_atmos || any_atmos) ? p->track_cyan : p->border);
+        dev_canvas_text_centered(c, PAD_X, by + 6, PANEL_W - 2 * PAD_X,
+                                 open_atmos ? "ATMOSPHERE & CANOPY  <" : "ATMOSPHERE & CANOPY  >",
+                                 (open_atmos || any_atmos) ? p->track_cyan : p->txt);
+    }
+
     if (dev_ui.current_tab == TAB_GLOBAL) {
         int iy = sy0 + scount * rh + 8;
         dev_canvas_fill(c, PAD_X, iy, PANEL_W - 2 * PAD_X, 1, p->border);
@@ -526,12 +562,10 @@ static void render_footer(DevCanvas *c, const UiPalette *p, int esi, int src)
     } else if (dev_ui.hover_slider >= 0) {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TICK=SAVED/DEF | R-CLICK: SNAP", p->txt_dim);
     } else if (dev_ui.current_tab == TAB_FX) {
-        if (dev_ui.space_bypass) {
-            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "SPACE HELD: FX HIDDEN (ORIGINAL)", p->track_hot);
-        } else if (dev_ui.stamp_kind >= 0) {
+        if (dev_ui.stamp_kind >= 0) {
             dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "CLICK MAP: DROP | R-CLICK: CANCEL", p->track_green);
         } else {
-            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "DRAG HANDLES ON MAP | SPACE: A/B", p->track_cyan);
+            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "DRAG HANDLES | F7:FX | SPACE: HIDE", p->track_cyan);
         }
     } else if (dev_ui.current_tab == TAB_LIGHT) {
         if (dev_ui.live_scene.source_count <= 0) {

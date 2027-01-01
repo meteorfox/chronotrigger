@@ -26,6 +26,7 @@
 static SimParticle pool[SIM_PARTICLES_MAX];
 static int pool_count;
 static float emit_timer[LIGHT_EMITTERS_MAX];
+static float light_emit_timer[LIGHT_PLACED_MAX];
 static float last_cam_x, last_cam_y;
 static bool cam_valid;
 static u16 last_place = 0xFFFF;
@@ -50,7 +51,9 @@ static const ParticleKindOps *const kind_ops[PARTICLE_KIND_COUNT] = {
     [PARTICLE_ERA_WOODS]    = &lp_ops_era,
     [PARTICLE_ERA_FUTURE]   = &lp_ops_era,
     [PARTICLE_ERA_ZEAL]     = &lp_ops_era,
-    [PARTICLE_ERA_VOLCANIC] = &lp_ops_era
+    [PARTICLE_ERA_VOLCANIC] = &lp_ops_era,
+    [PARTICLE_GLIMMER]      = &lp_ops_glimmer,
+    [PARTICLE_ERA_SNOW]     = &lp_ops_era
 };
 
 /* ---- Shared dense pool, RNG & helper functions ---- */
@@ -220,6 +223,7 @@ static void reset_all(bool seed_timers)
 {
     pool_count = 0;
     memset(emit_timer, 0, sizeof emit_timer);
+    memset(light_emit_timer, 0, sizeof light_emit_timer);
     cam_valid = false;
     lp_sanctum_reset(seed_timers);
     lp_gates_reset();
@@ -280,6 +284,46 @@ void lighting_particles_burst(const ParticleBurst *burst)
 
 static bool apply_live_emitter_overrides(const ParticleStepCtx *ctx, SimParticle *pt)
 {
+    /* Light-attached beam particles (emitter_idx = -(16 + light_idx)): cull behind walls or when light turns off. */
+    if (pt->emitter_idx <= -16) {
+        int li = -(int)pt->emitter_idx - 16;
+        if (ctx->scene == NULL || li < 0 || li >= ctx->scene->light_count) {
+            return false;
+        }
+        const PlacedLight *pl = &ctx->scene->lights[li];
+        int si = lighting_scene_find_source(ctx->scene, pl->source_name);
+        if (si < 0 || !ctx->scene->sources[si].has_particles ||
+            (uint8_t)ctx->scene->sources[si].particle_kind != pt->kind) {
+            return false;
+        }
+        if (ls_eval_only_when_weight(ctx->scene, pl->only_when, ctx->smooth_w) <= 0.01f) {
+            return false;
+        }
+        if (ls_point_blocked_by_wall(ctx->scene, ctx->smooth_w, pl->wx, pl->wy, pt->x, pt->y)) {
+            return false;
+        }
+        const LightSourceTuning *src = &ctx->scene->sources[si];
+        if (src->shape != NSHVC_LIGHT_POINT) {
+            float rad = ls_clampf(src->radius * pl->radius_scale, 16.0f, 240.0f);
+            float ang = (pl->has_angle ? pl->dir_angle : src->dir_angle) * 0.01745329252f;
+            float ex = cosf(ang), ey = sinf(ang);
+            float rx = pt->x - pl->wx, ry = pt->y - pl->wy;
+            float fwd = rx * ex + ry * ey;
+            float lat = fabsf(-rx * ey + ry * ex);
+            float half_w = (src->shape == NSHVC_LIGHT_AREA) ? (src->width * pl->radius_scale * 0.5f) : 2.0f;
+            float tan_cone = tanf(ls_clampf(src->cone_deg, 10.0f, 82.0f) * 0.01745329252f);
+            float max_lat = half_w + fmaxf(fwd, 0.0f) * tan_cone * 0.65f + 4.0f;
+            if (fwd < -3.0f || fwd > rad * 0.78f || lat > max_lat) {
+                return false;
+            }
+        }
+        /* Live editor feedback for beam-attached motes */
+        pt->alpha = ls_clampf(src->particle_alpha, 0.05f, 1.0f);
+        if (pt->kind == PARTICLE_DUST) {
+            pt->u.mote.pulse_depth = ls_clampf(src->particle_pulse, 0.0f, 1.0f);
+        }
+        return true;
+    }
     if (pt->emitter_idx < 0 || ctx->scene == NULL || pt->emitter_idx >= ctx->scene->emitter_count) {
         return true;
     }
@@ -317,11 +361,146 @@ static bool apply_live_emitter_overrides(const ParticleStepCtx *ctx, SimParticle
     return true;
 }
 
+/* Spawns beam-aligned atmospheric particles for placed lights whose source/preset defines
+   attached particles (e.g. sunlit window dust motes, Zeal glimmers, brazier embers). */
+static void step_light_attached_emitters(const ParticleStepCtx *ctx)
+{
+    const LightingScene *S = ctx->scene;
+    if (ctx->battle || S == NULL || S->light_count <= 0) {
+        return;
+    }
+    for (int li = 0; li < S->light_count && li < LIGHT_PLACED_MAX; li++) {
+        const PlacedLight *pl = &S->lights[li];
+        int si = lighting_scene_find_source(S, pl->source_name);
+        if (si < 0) {
+            continue;
+        }
+        const LightSourceTuning *src = &S->sources[si];
+        if (!src->has_particles || src->particle_rate <= 0.05f) {
+            light_emit_timer[li] = 0.0f;
+            continue;
+        }
+        float fade = ls_eval_only_when_weight(S, pl->only_when, ctx->smooth_w);
+        if (!ctx->world && pl->fade_scroll_y0 > pl->fade_scroll_y1) {
+            float sf = (pl->fade_scroll_y0 - (float)MapLayerY(&field_map.layers[LAYER_1]))
+                     / (pl->fade_scroll_y0 - pl->fade_scroll_y1);
+            fade *= ls_clampf(sf, 0.0f, 1.0f);
+        }
+        if (fade <= 0.01f) {
+            light_emit_timer[li] = 0.0f;
+            continue;
+        }
+
+        light_emit_timer[li] += src->particle_rate * fade * ctx->dt;
+        int spawns = 0;
+        float rad = ls_clampf(src->radius * pl->radius_scale, 16.0f, 240.0f);
+        float ang = (pl->has_angle ? pl->dir_angle : src->dir_angle) * 0.01745329252f;
+        float ex = cosf(ang), ey = sinf(ang);
+        float tx = -ey, ty = ex;
+        float half_w = (src->shape == NSHVC_LIGHT_AREA) ? (src->width * pl->radius_scale * 0.5f) : 2.0f;
+        float tan_cone = tanf(ls_clampf(src->cone_deg, 10.0f, 82.0f) * 0.01745329252f);
+
+        while (light_emit_timer[li] >= 1.0f && spawns < 3) {
+            light_emit_timer[li] -= 1.0f;
+            spawns++;
+
+            float sx = pl->wx, sy = pl->wy;
+            bool ok = false;
+            for (int attempt = 0; attempt < 4; attempt++) {
+                if (src->shape == NSHVC_LIGHT_POINT) {
+                    float a = lp_rand_range(0.0f, 6.2831853f);
+                    float d = sqrtf(lp_rand01()) * rad * 0.58f;
+                    sx = pl->wx + cosf(a) * d;
+                    sy = pl->wy + sinf(a) * d;
+                } else {
+                    float fwd = lp_rand_range(0.06f, 0.60f) * rad;
+                    float beam_hw = half_w * 0.85f + fwd * tan_cone * 0.42f;
+                    /* Triangular distribution keeps motes concentrated inside the visible sunbeam. */
+                    float lat = (lp_rand01() + lp_rand01() - 1.0f) * beam_hw;
+                    sx = pl->wx + ex * fwd + tx * lat;
+                    sy = pl->wy + ey * fwd + ty * lat;
+                }
+                if (!ls_point_blocked_by_wall(S, ctx->smooth_w, pl->wx, pl->wy, sx, sy)) {
+                    ok = true;
+                    break;
+                }
+            }
+            if (!ok) {
+                continue;
+            }
+
+            SimParticle *pt = lp_alloc();
+            pt->screen_space = false;
+            pt->emitter_idx = (int8_t)(-(16 + li));
+            pt->kind = (uint8_t)src->particle_kind;
+            pt->shape = NSHVC_PARTICLE_PIXEL;
+            pt->layer_mask = NSHVC_LIGHT_ALL;
+            pt->x = sx;
+            pt->y = sy;
+            pt->spawn_x = sx;
+            pt->spawn_y = sy;
+            pt->phase = lp_rand_range(0.0f, 6.2831853f);
+            pt->size = 1.0f;
+            pt->r = ls_clampf(src->r * 0.80f + 0.20f, 0.0f, 1.0f);
+            pt->g = ls_clampf(src->g * 0.80f + 0.20f, 0.0f, 1.0f);
+            pt->b = ls_clampf(src->b * 0.80f + 0.20f, 0.0f, 1.0f);
+            pt->alpha = ls_clampf(src->particle_alpha * fade, 0.05f, 1.0f);
+
+            if (src->particle_kind == PARTICLE_GLIMMER) {
+                pt->life = lp_rand_range(0.9f, 1.5f);
+                pt->vx = lp_rand_range(-0.5f, 0.5f);
+                pt->vy = lp_rand_range(-0.4f, 0.4f);
+            } else if (src->particle_kind == PARTICLE_EMBERS) {
+                pt->life = lp_rand_range(0.85f, 1.45f);
+                pt->vx = lp_rand_range(-3.0f, 3.0f);
+                pt->vy = lp_rand_range(-16.0f, -10.0f);
+                pt->u.ember.vy_end = -5.0f;
+                pt->u.ember.max_rise = 28.0f;
+                pt->u.ember.swirl_amp = lp_rand_range(2.5f, 5.5f);
+                pt->u.ember.swirl_omega = lp_rand_range(2.8f, 4.6f);
+            } else if (src->particle_kind == PARTICLE_SPORES) {
+                pt->life = lp_rand_range(3.2f, 5.2f);
+                pt->vx = lp_rand_range(-3.0f, 3.0f);
+                pt->vy = lp_rand_range(-3.5f, 1.5f);
+                pt->u.burst.drag = 0.65f;
+                pt->u.burst.swirl_amp = lp_rand_range(3.5f, 6.5f);
+                pt->u.burst.swirl_omega = lp_rand_range(1.2f, 2.2f);
+            } else if (src->particle_kind == PARTICLE_SPARKS) {
+                pt->shape = NSHVC_PARTICLE_SPARK;
+                pt->life = lp_rand_range(0.85f, 1.45f);
+                pt->size = lp_rand_range(1.0f, 1.6f);
+                pt->vx = lp_rand_range(-10.0f, 10.0f);
+                pt->vy = lp_rand_range(-24.0f, -10.0f);
+                pt->additivity = 1.0f;
+                pt->softness = 0.45f;
+                pt->u.burst.ay = -4.0f;
+                pt->u.burst.drag = 1.2f;
+                pt->u.burst.swirl_amp = lp_rand_range(4.0f, 9.0f);
+                pt->u.burst.swirl_omega = lp_rand_range(3.2f, 5.4f);
+            } else {
+                /* Default PARTICLE_DUST: sparse, softly turbulent circling motes that pop in/out. */
+                pt->kind = PARTICLE_DUST;
+                pt->life = lp_rand_range(3.8f, 6.2f);
+                float swirl = ls_clampf(src->particle_swirl, 0.0f, 2.5f);
+                float drift = (src->shape == NSHVC_LIGHT_POINT) ? 0.0f : 0.45f;
+                pt->vx = ex * drift + lp_rand_range(-0.55f, 0.55f);
+                pt->vy = ey * drift + lp_rand_range(-0.35f, 0.65f);
+                pt->u.mote.glint_start = lp_rand_range(0.18f, 0.72f);
+                pt->u.mote.swirl_amp = lp_rand_range(2.8f, 6.0f) * swirl;
+                pt->u.mote.swirl_omega = lp_rand_range(0.65f, 1.45f) * (0.45f + 0.55f * swirl)
+                                       * (lp_rand01() < 0.5f ? -1.0f : 1.0f);
+                pt->u.mote.pulse_freq = lp_rand_range(1.20f, 2.40f);
+                pt->u.mote.pulse_depth = ls_clampf(src->particle_pulse, 0.0f, 1.0f);
+            }
+        }
+    }
+}
+
 static void step_pool(const ParticleStepCtx *ctx)
 {
     const LightingScene *S = ctx->scene;
 
-    /* 1. Spawn from TOML / FX-editor emitters. */
+    /* 1. Spawn from TOML / FX-editor emitters and light-attached beam particles. */
     if (!ctx->battle && S != NULL && S->emitter_count > 0) {
         for (int i = 0; i < S->emitter_count && i < LIGHT_EMITTERS_MAX; i++) {
             const ParticleEmitter *em = &S->emitters[i];
@@ -340,6 +519,7 @@ static void step_pool(const ParticleStepCtx *ctx)
             }
         }
     }
+    step_light_attached_emitters(ctx);
 
     /* 2. Automatic outdoor Era Ambient, live Time Gate drivers, and battle ground residues. */
     lp_era_step_auto(ctx);

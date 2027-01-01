@@ -95,7 +95,7 @@ void lc_sanitize_global(LightingGlobal *g)
     g->light_scale = lc_clampf_safe(g->light_scale, 0.0f, 2.0f, 1.0f);
     g->ambient_lift = lc_clampf_safe(g->ambient_lift, -0.25f, 0.50f, 0.0f);
     if (g->default_preset[0] == '\0') {
-        lc_copy_str(g->default_preset, sizeof g->default_preset, "daylight");
+        lc_copy_str(g->default_preset, sizeof g->default_preset, "1000ad_outdoor");
     }
 }
 
@@ -121,6 +121,7 @@ void lc_sanitize_preset(LightingPreset *p)
     p->rim_strength = lc_clampf_safe(p->rim_strength, 0.0f, 1.5f, 0.35f);
     p->body_shade = lc_clampf_safe(p->body_shade, 0.0f, 1.0f, 0.45f);
     p->contact_ao = lc_clampf_safe(p->contact_ao, 0.0f, 1.0f, 0.45f);
+    p->canopy_dapple = lc_clampf_safe(p->canopy_dapple, 0.0f, 1.0f, 0.0f);
 }
 
 void lc_sanitize_source(LightSourceTuning *s)
@@ -151,6 +152,26 @@ void lc_sanitize_source(LightSourceTuning *s)
     }
     s->cone_deg = lc_clampf_safe(s->cone_deg, 10.0f, 85.0f, s->shape == NSHVC_LIGHT_AREA ? 65.0f : 45.0f);
     s->width = lc_clampf_safe(s->width, 4.0f, 120.0f, 28.0f);
+    s->shaft_strength = lc_clampf_safe(s->shaft_strength, 0.0f, 1.0f, 0.0f);
+    s->shaft_contrast = (s->shaft_contrast > 0.0f || s->shaft_strength > 0.0f)
+                      ? lc_clampf_safe(s->shaft_contrast, 0.0f, 1.0f, 0.72f) : 0.72f;
+    s->shaft_streaks = (s->shaft_streaks > 0.5f)
+                     ? lc_clampf_safe(s->shaft_streaks, 2.0f, 10.0f, 4.0f) : 4.0f;
+    if (s->has_particles) {
+        if (s->particle_kind < PARTICLE_EMBERS || s->particle_kind > PARTICLE_ERA_SNOW) {
+            s->particle_kind = PARTICLE_DUST;
+        }
+        s->particle_rate = lc_clampf_safe(s->particle_rate, 0.3f, 20.0f, 2.4f);
+        s->particle_alpha = lc_clampf_safe(s->particle_alpha, 0.08f, 1.0f, 0.72f);
+        s->particle_swirl = lc_clampf_safe(s->particle_swirl, 0.0f, 2.5f, 1.00f);
+        s->particle_pulse = lc_clampf_safe(s->particle_pulse, 0.0f, 1.0f, 0.75f);
+    } else {
+        s->particle_kind = PARTICLE_DUST;
+        s->particle_rate = 0.0f;
+        s->particle_alpha = 0.0f;
+        s->particle_swirl = 1.00f;
+        s->particle_pulse = 0.75f;
+    }
 }
 
 void lc_sanitize_light_template(LightTemplate *lt)
@@ -217,6 +238,7 @@ void lc_sanitize_state(LightingState *st, int index)
     st->contact_ao = lc_clampf_safe(st->contact_ao, 0.0f, 1.0f, 0.45f);
     st->cloud_shadow = lc_clampf_safe(st->cloud_shadow, 0.0f, 1.0f, 0.0f);
     st->water_shimmer = lc_clampf_safe(st->water_shimmer, 0.0f, 1.0f, 0.0f);
+    st->canopy_dapple = lc_clampf_safe(st->canopy_dapple, 0.0f, 1.0f, 0.0f);
 }
 
 void lc_sanitize_scene(LightingScene *sc)
@@ -243,6 +265,7 @@ void lc_sanitize_scene(LightingScene *sc)
     sc->contact_ao = lc_clampf_safe(sc->contact_ao, 0.0f, 1.0f, 0.45f);
     sc->cloud_shadow = lc_clampf_safe(sc->cloud_shadow, 0.0f, 1.0f, 0.0f);
     sc->water_shimmer = lc_clampf_safe(sc->water_shimmer, 0.0f, 1.0f, 0.0f);
+    sc->canopy_dapple = lc_clampf_safe(sc->canopy_dapple, 0.0f, 1.0f, 0.0f);
 
     if (sc->source_count < 0) sc->source_count = 0;
     if (sc->source_count > LIGHT_GROUPS_MAX) sc->source_count = LIGHT_GROUPS_MAX;
@@ -260,6 +283,12 @@ void lc_sanitize_scene(LightingScene *sc)
         pl->phase = lc_clampf_safe(pl->phase, 0.0f, 100.0f, 0.0f);
         pl->fade_scroll_y0 = lc_clampf_safe(pl->fade_scroll_y0, -512.0f, 4096.0f, 0.0f);
         pl->fade_scroll_y1 = lc_clampf_safe(pl->fade_scroll_y1, -512.0f, 4096.0f, 0.0f);
+        if (pl->has_angle) {
+            pl->dir_angle = fmodf(lc_clampf_safe(pl->dir_angle, -720.0f, 720.0f, 90.0f), 360.0f);
+            if (pl->dir_angle < 0.0f) {
+                pl->dir_angle += 360.0f;
+            }
+        }
     }
     if (sc->tile_rule_count < 0) sc->tile_rule_count = 0;
     if (sc->tile_rule_count > LIGHT_TILE_RULES_MAX) sc->tile_rule_count = LIGHT_TILE_RULES_MAX;
@@ -282,6 +311,20 @@ void lc_sanitize_scene(LightingScene *sc)
         ps->height = lc_clampf_safe(ps->height, 4.0f, 96.0f, 28.0f);
         ps->opacity_scale = lc_clampf_safe(ps->opacity_scale, 0.0f, 1.5f, 0.85f);
     }
+    if (sc->blocker_count < 0) sc->blocker_count = 0;
+    if (sc->blocker_count > LIGHT_BLOCKERS_MAX) sc->blocker_count = LIGHT_BLOCKERS_MAX;
+    for (int i = 0; i < sc->blocker_count; i++) {
+        LightBlocker *bl = &sc->blockers[i];
+        if (bl->name[0] == '\0') {
+            snprintf(bl->name, sizeof bl->name, "WALL %d", i + 1);
+        }
+        bl->x0 = lc_clampf_safe(bl->x0, -512.0f, 4096.0f, 112.0f);
+        bl->y0 = lc_clampf_safe(bl->y0, -512.0f, 4096.0f, 64.0f);
+        bl->x1 = lc_clampf_safe(bl->x1, -512.0f, 4096.0f, 112.0f);
+        bl->y1 = lc_clampf_safe(bl->y1, -512.0f, 4096.0f, 144.0f);
+        bl->opacity = lc_clampf_safe(bl->opacity, 0.0f, 1.0f, 1.0f);
+        bl->softness = lc_clampf_safe(bl->softness, 0.5f, 32.0f, 6.0f);
+    }
     if (sc->state_count < 0) sc->state_count = 0;
     if (sc->state_count > LIGHT_STATES_MAX) sc->state_count = LIGHT_STATES_MAX;
     for (int i = 0; i < sc->state_count; i++) {
@@ -291,7 +334,7 @@ void lc_sanitize_scene(LightingScene *sc)
     if (sc->emitter_count > LIGHT_EMITTERS_MAX) sc->emitter_count = LIGHT_EMITTERS_MAX;
     for (int i = 0; i < sc->emitter_count; i++) {
         ParticleEmitter *em = &sc->emitters[i];
-        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_ERA_VOLCANIC) {
+        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_ERA_SNOW) {
             em->kind = PARTICLE_EMBERS;
         }
         em->wx = lc_clampf_safe(em->wx, -512.0f, 4096.0f, 128.0f);
@@ -443,6 +486,15 @@ static void make_dir_one(const char *path)
 #else
     mkdir(path, 0755);
 #endif
+}
+
+bool lc_has_dir_override(void)
+{
+    if (custom_dir[0] != '\0') {
+        return true;
+    }
+    const char *env = getenv("CT_LIGHTING_DIR");
+    return env != NULL && env[0] != '\0';
 }
 
 static void resolve_lighting_dir(void)
@@ -771,12 +823,27 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
         return false;
     }
     if (src->shape != NSHVC_LIGHT_POINT) {
-        if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f) {
+        if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f ||
+            fabsf(src->shaft_strength - b->shaft_strength) >= 1e-3f ||
+            (src->shaft_strength > 0.005f &&
+             (fabsf(src->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
+              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f))) {
             return false;
         }
         if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {
             return false;
         }
+    }
+    if (src->has_particles != b->has_particles) {
+        return false;
+    }
+    if (src->has_particles &&
+        (src->particle_kind != b->particle_kind ||
+         fabsf(src->particle_rate - b->particle_rate) >= 0.05f ||
+         fabsf(src->particle_alpha - b->particle_alpha) >= 1e-3f ||
+         fabsf(src->particle_swirl - b->particle_swirl) >= 1e-2f ||
+         fabsf(src->particle_pulse - b->particle_pulse) >= 1e-2f)) {
+        return false;
     }
     return true;
 }

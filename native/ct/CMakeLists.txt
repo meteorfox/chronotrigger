@@ -129,10 +129,22 @@ if(CT_LIGHTING)
   if(CT_LIGHTING_EDITOR)
     target_compile_definitions(ct PRIVATE CT_LIGHTING_EDITOR)
   endif()
-  add_custom_command(TARGET ct POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-      "${CMAKE_CURRENT_SOURCE_DIR}/lighting" "$<TARGET_FILE_DIR:ct>/lighting"
-    COMMENT "Copying lighting configuration files")
+  if(ANDROID)
+    set(_ct_lighting_dst "${CMAKE_BINARY_DIR}/apk/assets/lighting")
+  elseif(APPLE AND CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(_ct_lighting_dst "$<TARGET_BUNDLE_DIR:ct>/lighting")
+  elseif(APPLE)
+    set(_ct_lighting_dst "$<TARGET_BUNDLE_CONTENT_DIR:ct>/Resources/lighting")
+  else()
+    set(_ct_lighting_dst "$<TARGET_FILE_DIR:ct>/lighting")
+  endif()
+  add_custom_target(ct_sync_lighting ALL
+    COMMAND ${CMAKE_COMMAND}
+      "-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/lighting"
+      "-DDST=${_ct_lighting_dst}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lighting.cmake"
+    COMMENT "Syncing lighting configuration files")
+  add_dependencies(ct ct_sync_lighting)
 endif()
 target_include_directories(ct PRIVATE src)
 target_compile_definitions(ct PRIVATE ${state_definitions})
