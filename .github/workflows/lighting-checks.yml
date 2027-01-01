@@ -5,6 +5,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lighting-checks:
@@ -32,3 +36,61 @@ jobs:
           else
             python3 tools/common/lighting_check.py --all
           fi
+
+  update-badge:
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    needs: lighting-checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: lighting-progress-badge
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate lighting progress badge
+        run: |
+          python3 tools/common/lighting_badge.py \
+            --svg "$RUNNER_TEMP/lighting-progress.svg" \
+            --json "$RUNNER_TEMP/lighting-progress.json"
+
+      - name: Publish badge to orphan badges branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          WORK="$RUNNER_TEMP/badges-branch"
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          REMOTE_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git"
+
+          git -C "$WORK" init -q
+          git -C "$WORK" config user.name "github-actions[bot]"
+          git -C "$WORK" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WORK" remote add origin "$REMOTE_URL"
+
+          if git -C "$WORK" fetch origin badges 2>/dev/null; then
+            git -C "$WORK" checkout -q -B badges FETCH_HEAD
+          else
+            git -C "$WORK" checkout -q --orphan badges
+          fi
+
+          cp "$RUNNER_TEMP/lighting-progress.svg" "$WORK/lighting-progress.svg"
+          cp "$RUNNER_TEMP/lighting-progress.json" "$WORK/lighting-progress.json"
+
+          git -C "$WORK" add lighting-progress.svg lighting-progress.json
+          if git -C "$WORK" diff --cached --quiet; then
+            echo "Badge unchanged; skipping push."
+            exit 0
+          fi
+
+          git -C "$WORK" commit -q -m "chore(lighting): update progress badge"
+          git -C "$WORK" push origin HEAD:refs/heads/badges
