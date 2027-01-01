@@ -1,0 +1,117 @@
+name: Lighting Visual Diff (Self-Hosted Lavapipe)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "native/ct/lighting/*.toml"
+      - "native/ct/lighting/**/*.toml"
+      - "!native/ct/lighting/catalog.toml"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or PR head SHA to render (defaults to current branch)"
+        required: false
+        default: ""
+      base_ref:
+        description: "Base git ref to diff against (default: main)"
+        required: false
+        default: "main"
+      pr_number:
+        description: "Optional PR number to post the visual diff summary comment on"
+        required: false
+        default: ""
+      include_crt:
+        description: "Also render Cathode Ray (CRT) comparison strips"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: lighting-visual-diff-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  visual-diff:
+    # Safe for external forks and machines without an always-on runner:
+    # auto-runs on same-repo PRs only when repo variable ENABLE_SELF_HOSTED_VISUAL_DIFF=true,
+    # or anytime on explicit maintainer workflow_dispatch.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        vars.ENABLE_SELF_HOSTED_VISUAL_DIFF == 'true' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 15
+    env:
+      LUMINAIRE_WORKSPACE: ${{ vars.LUMINAIRE_WORKSPACE || '/home/cltorres/Code/github.com/jeff-strub' }}
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve base ref
+        id: refs
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            PR_NUM="${{ github.event.pull_request.number }}"
+          else
+            BASE="origin/${{ inputs.base_ref || 'main' }}"
+            PR_NUM="${{ inputs.pr_number }}"
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$PR_NUM" >> "$GITHUB_OUTPUT"
+
+      - name: Render deterministic Lavapipe before/after lighting diffs
+        id: diff
+        run: |
+          TESTBENCH="$LUMINAIRE_WORKSPACE/luminaire-testbench"
+          CT_BIN="$LUMINAIRE_WORKSPACE/chronotrigger/native/ct/build/linux/ct"
+          OUT_DIR="$RUNNER_TEMP/lighting-diff"
+          mkdir -p "$OUT_DIR"
+
+          if [ ! -f "$TESTBENCH/bin/lighting_diff.py" ]; then
+            echo "lighting_diff.py not found in $TESTBENCH/bin; skipping render"
+            exit 0
+          fi
+
+          CRT_FLAG=""
+          if [ "${{ inputs.include_crt }}" = "true" ]; then
+            CRT_FLAG="--crt"
+          fi
+
+          python3 "$TESTBENCH/bin/lighting_diff.py" \
+            --ct-repo "$GITHUB_WORKSPACE" \
+            --ct-bin "$CT_BIN" \
+            --base "${{ steps.refs.outputs.base }}" \
+            --out "$OUT_DIR" \
+            $CRT_FLAG \
+            --summary-md "$OUT_DIR/summary.md"
+
+      - name: Upload before/after contact sheets and HTML viewer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighting-visual-diff
+          path: |
+            ${{ runner.temp }}/lighting-diff/report.html
+            ${{ runner.temp }}/lighting-diff/summary.md
+            ${{ runner.temp }}/lighting-diff/**/*.png
+          if-no-files-found: ignore
+
+      - name: Post summary comment on PR
+        if: steps.refs.outputs.pr_number != '' && hashFiles(format('{0}/lighting-diff/summary.md', runner.temp)) != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "${{ steps.refs.outputs.pr_number }}" \
+            --repo "${{ github.repository }}" \
+            --body-file "$RUNNER_TEMP/lighting-diff/summary.md"
