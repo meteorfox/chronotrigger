@@ -488,6 +488,15 @@ static void make_dir_one(const char *path)
 #endif
 }
 
+bool lc_has_dir_override(void)
+{
+    if (custom_dir[0] != '\0') {
+        return true;
+    }
+    const char *env = getenv("CT_LIGHTING_DIR");
+    return env != NULL && env[0] != '\0';
+}
+
 static void resolve_lighting_dir(void)
 {
     if (custom_dir[0] != '\0') {

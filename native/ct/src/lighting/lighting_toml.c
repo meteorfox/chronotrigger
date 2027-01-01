@@ -9,7 +9,101 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <nshvc/nshvc.h>
+
 #include "lighting/lighting_config_internal.h"
+
+/* ---- Cross-Platform TOML Reader (Disk Priority + Bundled Asset Fallback) ---- */
+
+typedef struct {
+    FILE *fp;
+    char *mem;
+    size_t len;
+    size_t pos;
+} TomlReader;
+
+static bool toml_reader_open(TomlReader *r, const char *disk_path, const char *asset_rel)
+{
+    memset(r, 0, sizeof *r);
+    if (disk_path != NULL && disk_path[0] != '\0') {
+        r->fp = fopen(disk_path, "r");
+        if (r->fp != NULL) {
+            return true;
+        }
+    }
+    if (asset_rel != NULL && asset_rel[0] != '\0' && !lc_has_dir_override()) {
+        nshvc_asset a = nshvc_asset_open(asset_rel);
+        if (a.id != 0) {
+            size_t cap = 4096;
+            char *buf = (char *)malloc(cap);
+            if (buf != NULL) {
+                size_t len = 0;
+                for (;;) {
+                    if (len + 1024 >= cap) {
+                        size_t ncap = cap * 2;
+                        if (ncap > 512 * 1024) {
+                            break;
+                        }
+                        char *nb = (char *)realloc(buf, ncap);
+                        if (nb == NULL) {
+                            free(buf);
+                            buf = NULL;
+                            break;
+                        }
+                        buf = nb;
+                        cap = ncap;
+                    }
+                    uint32_t got = nshvc_asset_read(a, buf + len, (uint32_t)(cap - len - 1));
+                    if (got == 0) {
+                        break;
+                    }
+                    len += got;
+                }
+                if (buf != NULL) {
+                    buf[len] = '\0';
+                    r->mem = buf;
+                    r->len = len;
+                }
+            }
+            nshvc_asset_close(a);
+            if (r->mem != NULL) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static char *toml_reader_gets(TomlReader *r, char *out, int cap)
+{
+    if (r->fp != NULL) {
+        return fgets(out, cap, r->fp);
+    }
+    if (r->mem == NULL || r->pos >= r->len || cap <= 1) {
+        return NULL;
+    }
+    int i = 0;
+    while (r->pos < r->len && i < cap - 1) {
+        char c = r->mem[r->pos++];
+        out[i++] = c;
+        if (c == '\n') {
+            break;
+        }
+    }
+    out[i] = '\0';
+    return out;
+}
+
+static void toml_reader_close(TomlReader *r)
+{
+    if (r->fp != NULL) {
+        fclose(r->fp);
+    }
+    if (r->mem != NULL) {
+        free(r->mem);
+    }
+    memset(r, 0, sizeof *r);
+}
 
 /* ---- TOML Lexical & Value Parsers ---- */
 
@@ -355,15 +449,15 @@ void lc_load_global_toml(void)
     lc_store.live_global = *lc_factory_global();
     char path[1100];
     snprintf(path, sizeof path, "%s/global.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/global.toml")) {
         return;
     }
 
     char line[512];
     bool in_global = true;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -396,7 +490,7 @@ void lc_load_global_toml(void)
             parse_string(v, lc_store.live_global.default_preset, sizeof lc_store.live_global.default_preset);
         }
     }
-    fclose(f);
+    toml_reader_close(&tr);
     lc_sanitize_global(&lc_store.live_global);
 }
 
@@ -462,8 +556,8 @@ void lc_load_presets_toml(void)
     load_factory_presets();
     char path[1100];
     snprintf(path, sizeof path, "%s/presets.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/presets.toml")) {
         return;
     }
 
@@ -471,7 +565,7 @@ void lc_load_presets_toml(void)
     char line[512];
     LightingPreset *cur = NULL;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -503,7 +597,7 @@ void lc_load_presets_toml(void)
         *eq = '\0';
         apply_preset_kv(cur, trim_ws(s), trim_ws(eq + 1));
     }
-    fclose(f);
+    toml_reader_close(&tr);
     for (int i = 0; i < lc_store.preset_count; i++) {
         lc_sanitize_preset(&lc_store.presets[i]);
     }
@@ -608,8 +702,8 @@ void lc_load_light_presets_toml(void)
     load_factory_light_templates();
     char path[1100];
     snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/light_presets.toml")) {
         return;
     }
 
@@ -617,7 +711,7 @@ void lc_load_light_presets_toml(void)
     char line[512];
     LightTemplate *cur = NULL;
     bool first_line = true;
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -655,7 +749,7 @@ void lc_load_light_presets_toml(void)
         *eq = '\0';
         apply_light_template_kv(cur, trim_ws(s), trim_ws(eq + 1));
     }
-    fclose(f);
+    toml_reader_close(&tr);
     for (int i = 0; i < lc_store.light_template_count; i++) {
         lc_sanitize_light_template(&lc_store.light_templates[i]);
     }
@@ -675,16 +769,50 @@ enum {
     SEC_BLOCKER = 8
 };
 
+static bool find_bundled_scene_asset(u16 place, char *out_rel, size_t cap)
+{
+    if (lc_has_dir_override()) {
+        return false;
+    }
+    TomlReader idx;
+    if (!toml_reader_open(&idx, NULL, "lighting/scenes/index.txt")) {
+        return false;
+    }
+    char prefix[8];
+    snprintf(prefix, sizeof prefix, "0x%03x", (unsigned)place);
+    char line[256];
+    bool found = false;
+    while (toml_reader_gets(&idx, line, sizeof line) != NULL) {
+        char *s = trim_ws(line);
+        if (strlen(s) >= 10 &&
+            tolower((unsigned char)s[0]) == prefix[0] &&
+            tolower((unsigned char)s[1]) == prefix[1] &&
+            tolower((unsigned char)s[2]) == prefix[2] &&
+            tolower((unsigned char)s[3]) == prefix[3] &&
+            tolower((unsigned char)s[4]) == prefix[4] &&
+            (s[5] == '_' || s[5] == '.')) {
+            snprintf(out_rel, cap, "lighting/scenes/%s", s);
+            found = true;
+            break;
+        }
+    }
+    toml_reader_close(&idx);
+    return found;
+}
+
 void lighting_config_load_scene(u16 place, LightingScene *out)
 {
     lighting_config_factory_scene(place, out);
 
     char path[1200];
-    if (!lc_find_scene_file(place, path, sizeof path)) {
-        return;
+    char asset_rel[256];
+    const char *disk_path = lc_find_scene_file(place, path, sizeof path) ? path : NULL;
+    const char *asset_path = NULL;
+    if (disk_path == NULL && find_bundled_scene_asset(place, asset_rel, sizeof asset_rel)) {
+        asset_path = asset_rel;
     }
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    TomlReader tr;
+    if (!toml_reader_open(&tr, disk_path, asset_path)) {
         return;
     }
 
@@ -709,7 +837,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     bool first_line = true;
     char line[512];
 
-    while (fgets(line, sizeof line, f) != NULL) {
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
         char *p = first_line ? skip_bom(line) : line;
         first_line = false;
         strip_comment(p);
@@ -1307,7 +1435,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             }
         }
     }
-    fclose(f);
+    toml_reader_close(&tr);
 
     /* Graceful forward-compat fallback: for any parsed [[sources]] entry that matches a built-in
        source name, any key omitted by an older TOML silently inherits its factory default. */

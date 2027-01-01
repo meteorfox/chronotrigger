@@ -1,5 +1,6 @@
 # sync_lighting.cmake: copy lighting TOML files from SRC to DST without clobbering
-# newer in-game [SAVE] edits in the build directory.
+# newer in-game [SAVE] edits in the build directory, and write scenes/index.txt for
+# bundled asset platforms (Android, iOS, macOS).
 file(GLOB_RECURSE _files RELATIVE "${SRC}" "${SRC}/*")
 foreach(_rel IN LISTS _files)
   set(_src "${SRC}/${_rel}")
@@ -12,3 +13,19 @@ foreach(_rel IN LISTS _files)
     endif()
   endif()
 endforeach()
+
+file(GLOB _scenes RELATIVE "${SRC}/scenes" "${SRC}/scenes/*.toml")
+list(SORT _scenes)
+string(JOIN "\n" _index_content ${_scenes})
+if(_index_content)
+  string(APPEND _index_content "\n")
+endif()
+file(MAKE_DIRECTORY "${DST}/scenes")
+set(_index_path "${DST}/scenes/index.txt")
+set(_existing_index "")
+if(EXISTS "${_index_path}")
+  file(READ "${_index_path}" _existing_index)
+endif()
+if(NOT _existing_index STREQUAL _index_content)
+  file(WRITE "${_index_path}" "${_index_content}")
+endif()

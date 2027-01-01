@@ -50,6 +50,7 @@ void lc_sanitize_state(LightingState *st, int index);
 void lc_sanitize_scene(LightingScene *sc);
 
 /* Filesystem & directory watcher helpers (lighting_config.c) */
+bool lc_has_dir_override(void);
 void lc_ensure_dirs(void);
 bool lc_find_scene_file(u16 place, char *out_path, size_t cap);
 void lc_refresh_watch_sig(void);
