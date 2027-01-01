@@ -189,11 +189,13 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     bool has_state_bar = dev_ui_show_state_bar();
 
     if (has_src) {
+        bool linked = dev_ui.live_scene.sources[src].preset_id[0] != '\0';
         char sbuf[40];
-        snprintf(sbuf, sizeof sbuf, "%d/%d %s", src + 1, dev_ui.live_scene.source_count,
-                 dev_ui.live_scene.sources[src].name);
+        snprintf(sbuf, sizeof sbuf, "%d/%d %s%s", src + 1, dev_ui.live_scene.source_count,
+                 dev_ui.live_scene.sources[src].name, linked ? " [P]" : "");
         draw_picker_row(c, p, sub_y, SUB_H, sbuf, dev_ui.live_scene.source_count > 1,
-                        HOVER_SUB_PREV, HOVER_SUB_NEXT, p->track_hot, p->header_bg, p->border);
+                        HOVER_SUB_PREV, HOVER_SUB_NEXT,
+                        linked ? p->track_cyan : p->track_hot, p->header_bg, p->border);
     } else {
         draw_picker_row(c, p, sub_y, SUB_H, "NO LIGHTS YET", false,
                         HOVER_SUB_PREV, HOVER_SUB_NEXT, p->txt_dim, p->header_bg, p->border);

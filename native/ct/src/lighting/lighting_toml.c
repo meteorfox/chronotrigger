@@ -639,7 +639,11 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
 
     LightingScene factory_snap = *out;
     u32 src_set_mask[LIGHT_GROUPS_MAX];
+    bool src_has_name[LIGHT_GROUPS_MAX];
+    bool src_has_preset[LIGHT_GROUPS_MAX];
     memset(src_set_mask, 0, sizeof src_set_mask);
+    memset(src_has_name, 0, sizeof src_has_name);
+    memset(src_has_preset, 0, sizeof src_has_preset);
 
     int sec = SEC_ROOT;
     bool cleared_sources = false;
@@ -830,7 +834,42 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             int si = out->source_count - 1;
             LightSourceTuning *src = &out->sources[si];
             if (lc_str_ieq(k, "name")) {
-                parse_string(v, src->name, sizeof src->name);
+                if (parse_string(v, src->name, sizeof src->name)) {
+                    src_has_name[si] = true;
+                }
+            } else if (lc_str_ieq(k, "preset") || lc_str_ieq(k, "template")) {
+                char pid[32];
+                if (parse_string(v, pid, sizeof pid)) {
+                    int ti = lighting_config_find_light_template(pid);
+                    if (ti >= 0) {
+                        const LightTemplate *lt = lighting_config_light_template_at(ti);
+                        const LightSourceTuning *t = &lt->tuning;
+                        u32 m = src_set_mask[si];
+                        lc_copy_str(src->preset_id, sizeof src->preset_id, lt->id);
+                        src_has_preset[si] = true;
+                        if (!src_has_name[si]) {
+                            lc_copy_str(src->name, sizeof src->name, t->name);
+                        }
+                        if (!(m & (1u << 0)))  { src->r = t->r; src->g = t->g; src->b = t->b; }
+                        if (!(m & (1u << 1)))  { src->core_r = t->core_r; src->core_g = t->core_g; src->core_b = t->core_b; }
+                        if (!(m & (1u << 2)))  src->radius = t->radius;
+                        if (!(m & (1u << 3)))  src->inner_radius = t->inner_radius;
+                        if (!(m & (1u << 4)))  src->intensity = t->intensity;
+                        if (!(m & (1u << 5)))  src->falloff = t->falloff;
+                        if (!(m & (1u << 6)))  src->flicker_amt = t->flicker_amt;
+                        if (!(m & (1u << 7)))  src->core_intensity = t->core_intensity;
+                        if (!(m & (1u << 8)))  src->floor_up = t->floor_up;
+                        if (!(m & (1u << 9)))  src->bg_only = t->bg_only;
+                        if (!(m & (1u << 10))) src->sigil_glow = t->sigil_glow;
+                        if (!(m & (1u << 11))) src->shape = t->shape;
+                        if (!(m & (1u << 12))) src->dir_angle = t->dir_angle;
+                        if (!(m & (1u << 13))) src->cone_deg = t->cone_deg;
+                        if (!(m & (1u << 14))) src->width = t->width;
+                    } else {
+                        fprintf(stderr, "lighting: unknown light preset '%s' in place 0x%03X\n",
+                                pid, (unsigned)place);
+                    }
+                }
             } else if (lc_str_ieq(k, "type") || lc_str_ieq(k, "shape")) {
                 src->shape = parse_light_shape(v, src->shape);
                 src_set_mask[si] |= (1u << 11);
@@ -1123,6 +1162,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
        source name, any key omitted by an older TOML silently inherits its factory default. */
     if (cleared_sources) {
         for (int i = 0; i < out->source_count; i++) {
+            if (src_has_preset[i]) continue;
             int fi = lighting_scene_find_source(&factory_snap, out->sources[i].name);
             if (fi < 0) continue;
             const LightSourceTuning *fs = &factory_snap.sources[fi];
@@ -1153,9 +1193,70 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
         }
     }
     lc_sanitize_scene(out);
+    /* Enforce pure-reference or detach: any preset-backed source with manual overrides
+       that diverge from its template cleanly detaches into a standalone custom source. */
+    for (int i = 0; i < out->source_count; i++) {
+        lighting_source_detach_if_modified(&out->sources[i]);
+    }
 }
 
 /* ---- TOML Writers (Clean, Human-Readable, Shareable) ---- */
+
+static float nz(float v)
+{
+    return fabsf(v) < 1e-6f ? 0.0f : v;
+}
+
+/* Preserves leading # comment lines at the top of an existing scene TOML so [SAVE] does
+   not strip hand-written scene descriptions, while keeping save->load->save byte-identical. */
+static bool read_leading_comments(const char *path, char *out, size_t cap)
+{
+    if (path == NULL || out == NULL || cap < 2) {
+        return false;
+    }
+    out[0] = '\0';
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        return false;
+    }
+    size_t used = 0;
+    bool has_comment = false;
+    bool first_line = true;
+    char line[512];
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        const char *t = p;
+        while (*t == ' ' || *t == '\t') {
+            t++;
+        }
+        if (*t == '#') {
+            has_comment = true;
+        } else if (*t != '\n' && *t != '\r' && *t != '\0') {
+            break;
+        }
+        size_t len = strlen(p);
+        while (len > 0 && (p[len - 1] == '\r' || p[len - 1] == '\n')) {
+            len--;
+        }
+        if (used + len + 2 >= cap) {
+            break;
+        }
+        memcpy(out + used, p, len);
+        used += len;
+        out[used++] = '\n';
+        out[used] = '\0';
+    }
+    fclose(f);
+    if (!has_comment) {
+        out[0] = '\0';
+        return false;
+    }
+    while (used > 1 && out[used - 1] == '\n' && out[used - 2] == '\n') {
+        out[--used] = '\0';
+    }
+    return true;
+}
 
 bool lighting_config_save_global(void)
 {
@@ -1183,10 +1284,10 @@ bool lighting_config_save_global(void)
             "default_preset = \"%s\"\n",
             lc_store.live_global.schema_version,
             lc_store.live_global.shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite",
-            lc_store.live_global.shadow_strength,
-            lc_store.live_global.rim_scale,
-            lc_store.live_global.light_scale,
-            lc_store.live_global.ambient_lift,
+            nz(lc_store.live_global.shadow_strength),
+            nz(lc_store.live_global.rim_scale),
+            nz(lc_store.live_global.light_scale),
+            nz(lc_store.live_global.ambient_lift),
             lc_store.live_global.default_preset);
     fclose(f);
     lc_refresh_watch_sig();
@@ -1234,27 +1335,36 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
     }
 
+    char header_comments[2048];
+    bool has_header = read_leading_comments(path, header_comments, sizeof header_comments);
+
     FILE *f = fopen(path, "w");
     if (f == NULL) {
         fprintf(stderr, "lighting: failed to write %s (%s)\n", path, strerror(errno));
         return false;
     }
 
-    fprintf(f,
-            "# Chrono Trigger Lighting Scene - Place 0x%03X (%s)\n"
-            "# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.\n\n"
-            "name = \"%s\"\n"
-            "preset = \"%s\"\n",
-            (unsigned)sc.place, sc.name, sc.name, sc.preset_id[0] ? sc.preset_id : "daylight");
-    if (sc.shadow_bg2_only) {
-        fprintf(f, "shadow_layers = \"bg2\"\n");
-    }
-    if (sc.indoor) {
-        fprintf(f, "indoor = true\n");
+    if (has_header) {
+        fprintf(f, "%s\n", header_comments);
+    } else {
+        fprintf(f,
+                "# Chrono Trigger Lighting Scene - Place 0x%03X (%s)\n"
+                "# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.\n\n",
+                (unsigned)sc.place, sc.name);
     }
 
     fprintf(f,
-            "\n[scene]\n"
+            "[scene]\n"
+            "name = \"%s\"\n"
+            "preset = \"%s\"\n",
+            sc.name, sc.preset_id[0] ? sc.preset_id : "daylight");
+    if (sc.indoor) {
+        fprintf(f, "indoor = true\n");
+    }
+    if (sc.shadow_bg2_only) {
+        fprintf(f, "shadow_layers = \"bg2\"\n");
+    }
+    fprintf(f,
             "ambient = [%.2f, %.2f, %.2f]\n"
             "dir_color = [%.2f, %.2f, %.2f]\n"
             "dir_intensity = %.2f\n"
@@ -1268,17 +1378,17 @@ bool lighting_config_save_scene(const LightingScene *in)
             "rim_strength = %.2f\n"
             "body_shade = %.2f\n"
             "contact_ao = %.2f\n",
-            sc.ambient_r, sc.ambient_g, sc.ambient_b,
-            sc.dir_r, sc.dir_g, sc.dir_b,
-            sc.dir_intensity, sc.dir_angle, sc.dir_shadow_scale, sc.warmth_lift,
+            nz(sc.ambient_r), nz(sc.ambient_g), nz(sc.ambient_b),
+            nz(sc.dir_r), nz(sc.dir_g), nz(sc.dir_b),
+            nz(sc.dir_intensity), nz(sc.dir_angle), nz(sc.dir_shadow_scale), nz(sc.warmth_lift),
             sc.shadow_style == NSHVC_SHADOW_OVAL ? "oval" : "sprite",
-            sc.shadow_opacity, sc.shadow_length, sc.shadow_softness,
-            sc.rim_strength, sc.body_shade, sc.contact_ao);
+            nz(sc.shadow_opacity), nz(sc.shadow_length), nz(sc.shadow_softness),
+            nz(sc.rim_strength), nz(sc.body_shade), nz(sc.contact_ao));
     if (sc.cloud_shadow > 0.005f) {
-        fprintf(f, "cloud_shadow = %.2f\n", sc.cloud_shadow);
+        fprintf(f, "cloud_shadow = %.2f\n", nz(sc.cloud_shadow));
     }
     if (sc.water_shimmer > 0.005f) {
-        fprintf(f, "water_shimmer = %.2f\n", sc.water_shimmer);
+        fprintf(f, "water_shimmer = %.2f\n", nz(sc.water_shimmer));
     }
 
     for (int i = 0; i < sc.state_count; i++) {
@@ -1382,6 +1492,16 @@ bool lighting_config_save_scene(const LightingScene *in)
 
     for (int i = 0; i < sc.source_count; i++) {
         const LightSourceTuning *s = &sc.sources[i];
+        int ti = s->preset_id[0] != '\0' ? lighting_config_find_light_template(s->preset_id) : -1;
+        if (ti >= 0 && lighting_source_matches_template(s, lighting_config_light_template_at(ti))) {
+            const LightTemplate *lt = lighting_config_light_template_at(ti);
+            fprintf(f,
+                    "\n[[sources]]\n"
+                    "name = \"%s\"\n"
+                    "preset = \"%s\"\n",
+                    s->name, lt->id);
+            continue;
+        }
         fprintf(f,
                 "\n[[sources]]\n"
                 "name = \"%s\"\n"
@@ -1394,13 +1514,14 @@ bool lighting_config_save_scene(const LightingScene *in)
                 "falloff = %.2f\n"
                 "flicker_amt = %.2f\n"
                 "core_intensity = %.2f\n",
-                s->name, light_shape_name(s->shape), s->r, s->g, s->b, s->core_r, s->core_g, s->core_b,
-                s->radius, s->inner_radius, s->intensity, s->falloff,
-                s->flicker_amt, s->core_intensity);
+                s->name, light_shape_name(s->shape),
+                nz(s->r), nz(s->g), nz(s->b), nz(s->core_r), nz(s->core_g), nz(s->core_b),
+                nz(s->radius), nz(s->inner_radius), nz(s->intensity), nz(s->falloff),
+                nz(s->flicker_amt), nz(s->core_intensity));
         if (s->shape != NSHVC_LIGHT_POINT) {
-            fprintf(f, "angle = %.1f\ncone = %.1f\n", s->dir_angle, s->cone_deg);
+            fprintf(f, "angle = %.1f\ncone = %.1f\n", nz(s->dir_angle), nz(s->cone_deg));
             if (s->shape == NSHVC_LIGHT_AREA) {
-                fprintf(f, "width = %.1f\n", s->width);
+                fprintf(f, "width = %.1f\n", nz(s->width));
             }
         }
         if (s->floor_up)   fprintf(f, "floor_up = true\n");

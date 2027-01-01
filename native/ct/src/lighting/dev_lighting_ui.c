@@ -7,6 +7,7 @@
  * backed by TOML files in lighting/ and immutable built-in defaults.
  * Keeps no gameplay state (excluded from state/run-ahead in CMakeLists.txt).
  */
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -94,26 +95,47 @@ static void ensure_init(void)
     }
 }
 
+static bool str_ieq_ascii(const char *a, const char *b)
+{
+    if (a == NULL || b == NULL) {
+        return false;
+    }
+    while (*a && *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return false;
+        }
+        a++;
+        b++;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
 static void apply_dev_shadow_env(void)
 {
     const char *sh = getenv("CT_DEV_SHADOW");
     if (sh != NULL) {
-        if (strcmp(sh, "oval") == 0) {
+        if (str_ieq_ascii(sh, "oval")) {
             dev_ui.live_scene.shadow_style = NSHVC_SHADOW_OVAL;
-        } else if (strcmp(sh, "sprite") == 0) {
+        } else if (str_ieq_ascii(sh, "sprite")) {
             dev_ui.live_scene.shadow_style = NSHVC_SHADOW_SPRITE;
         }
     }
     const char *st_env = getenv("CT_DEV_STATE");
+    if (st_env == NULL || st_env[0] == '\0') {
+        st_env = lighting_dev_warp_state_override();
+    }
     if (st_env != NULL && st_env[0] != '\0') {
-        if (strcmp(st_env, "auto") == 0) {
+        if (str_ieq_ascii(st_env, "auto")) {
             dev_ui.preview_state = DEV_STATE_AUTO;
-        } else if (strcmp(st_env, "base") == 0) {
+        } else if (str_ieq_ascii(st_env, "base")) {
             dev_ui.preview_state = DEV_STATE_BASE;
         } else {
             int si = lighting_scene_find_state(&dev_ui.live_scene, st_env);
             if (si >= 0) {
                 dev_ui.preview_state = si;
+            } else {
+                fprintf(stderr, "lighting: CT_DEV_STATE '%s' not found in place 0x%03X\n",
+                        st_env, (unsigned)dev_ui.live_scene.place);
             }
         }
     }
@@ -480,6 +502,7 @@ static void handle_panel_click(float lx)
             dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count) {
             LightSourceTuning *s = &dev_ui.live_scene.sources[dev_ui.selected_source];
             s->shape = (s->shape + 1) % 3;
+            lighting_source_detach_if_modified(s);
             dev_ui.guides_on = true;
             dev_ui.active_slider = -1;
             dev_ui.dirty = true;
@@ -767,6 +790,7 @@ static bool handle_active_drags(const nshvc_input *input, float lx, bool inside,
                 float deg = atan2f(dy, dx) * 57.2957795f;
                 if (deg < 0.0f) deg += 360.0f;
                 dev_ui.live_scene.sources[dev_ui.selected_source].dir_angle = deg;
+                lighting_source_detach_if_modified(&dev_ui.live_scene.sources[dev_ui.selected_source]);
                 dev_ui.dirty = true;
             }
         }
