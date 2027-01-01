@@ -62,13 +62,15 @@ enum {
     ACT_DEL_W = 47,
     CP_H = 16,
     CP_COPY_X = 8,
-    CP_COPY_W = 44,
-    CP_PASTE_NEW_X = 55,
-    CP_PASTE_NEW_W = 54,
-    CP_PASTE_ON_X = 112,
-    CP_PASTE_ON_W = 50,
-    CP_MOTES_X = 165,
-    CP_MOTES_W = 91,
+    CP_COPY_W = 34,
+    CP_PASTE_NEW_X = 45,
+    CP_PASTE_NEW_W = 44,
+    CP_PASTE_ON_X = 92,
+    CP_PASTE_ON_W = 38,
+    CP_SHAD_X = 133,
+    CP_SHAD_W = 54,
+    CP_MOTES_X = 190,
+    CP_MOTES_W = 66,
     PRS_H = 16,
     PRS_ERA_X = 8,
     PRS_ERA_W = 48,
@@ -148,7 +150,8 @@ enum {
     HOVER_BLK_SNAP = 50,
     HOVER_BLK_DEL = 51,
     HOVER_BLK_WHEN = 52,
-    HOVER_SCENE_ATMOS = 53
+    HOVER_SCENE_ATMOS = 53,
+    HOVER_LIGHT_SHADOWS = 54
 };
 
 enum {
@@ -396,6 +399,8 @@ void dev_ui_copy_selected_light(void);
 void dev_ui_paste_new_light(void);
 void dev_ui_paste_onto_selected_light(void);
 void dev_ui_delete_selected_light(void);
+bool dev_ui_selected_light_casts_shadows(bool *out_has_target);
+void dev_ui_toggle_selected_light_shadows(void);
 void dev_ui_cycle_selected_light_only_when(void);
 void dev_ui_cycle_preview_state(int delta);
 void dev_ui_cycle_default_preset(int delta);

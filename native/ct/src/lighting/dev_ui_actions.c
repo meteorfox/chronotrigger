@@ -1069,6 +1069,81 @@ void dev_ui_cycle_selected_light_only_when(void)
     dev_ui.dirty = true;
 }
 
+bool dev_ui_selected_light_casts_shadows(bool *out_has_target)
+{
+    if (out_has_target != NULL) {
+        *out_has_target = false;
+    }
+    if (dev_ui.live_scene.source_count <= 0 ||
+        dev_ui.selected_source < 0 || dev_ui.selected_source >= dev_ui.live_scene.source_count) {
+        return false;
+    }
+    const char *sname = dev_ui.live_scene.sources[dev_ui.selected_source].name;
+    if (dev_ui.selected_light >= 0 && dev_ui.selected_light < dev_ui.live_scene.light_count &&
+        strcmp(dev_ui.live_scene.lights[dev_ui.selected_light].source_name, sname) == 0) {
+        if (out_has_target != NULL) *out_has_target = true;
+        return dev_ui.live_scene.lights[dev_ui.selected_light].casts_shadows;
+    }
+    for (int i = 0; i < dev_ui.live_scene.light_count; i++) {
+        if (strcmp(dev_ui.live_scene.lights[i].source_name, sname) == 0) {
+            if (out_has_target != NULL) *out_has_target = true;
+            return dev_ui.live_scene.lights[i].casts_shadows;
+        }
+    }
+    for (int ri = 0; ri < dev_ui.live_scene.tile_rule_count; ri++) {
+        if (strcmp(dev_ui.live_scene.tile_rules[ri].source_name, sname) == 0) {
+            if (out_has_target != NULL) *out_has_target = true;
+            return dev_ui.live_scene.tile_rules[ri].casts_shadows;
+        }
+    }
+    return false;
+}
+
+void dev_ui_toggle_selected_light_shadows(void)
+{
+    if (dev_ui.live_scene.source_count <= 0 ||
+        dev_ui.selected_source < 0 || dev_ui.selected_source >= dev_ui.live_scene.source_count) {
+        return;
+    }
+    const char *sname = dev_ui.live_scene.sources[dev_ui.selected_source].name;
+    bool found = false;
+    bool next = false;
+
+    if (dev_ui.selected_light >= 0 && dev_ui.selected_light < dev_ui.live_scene.light_count &&
+        strcmp(dev_ui.live_scene.lights[dev_ui.selected_light].source_name, sname) == 0) {
+        PlacedLight *pl = &dev_ui.live_scene.lights[dev_ui.selected_light];
+        pl->casts_shadows = !pl->casts_shadows;
+        next = pl->casts_shadows;
+        found = true;
+    } else {
+        for (int i = 0; i < dev_ui.live_scene.light_count; i++) {
+            if (strcmp(dev_ui.live_scene.lights[i].source_name, sname) == 0) {
+                PlacedLight *pl = &dev_ui.live_scene.lights[i];
+                pl->casts_shadows = !pl->casts_shadows;
+                next = pl->casts_shadows;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (!found) {
+        for (int ri = 0; ri < dev_ui.live_scene.tile_rule_count; ri++) {
+            if (strcmp(dev_ui.live_scene.tile_rules[ri].source_name, sname) == 0) {
+                if (!found) {
+                    next = !dev_ui.live_scene.tile_rules[ri].casts_shadows;
+                    found = true;
+                }
+                dev_ui.live_scene.tile_rules[ri].casts_shadows = next;
+            }
+        }
+    }
+    if (!found) {
+        return;
+    }
+    dev_ui_set_status_flash(next ? "LIGHT SHADOWS: ON" : "LIGHT SHADOWS: OFF");
+    dev_ui.dirty = true;
+}
+
 void dev_ui_cycle_preview_state(int delta)
 {
     if (dev_ui.live_scene.state_count <= 0) {
