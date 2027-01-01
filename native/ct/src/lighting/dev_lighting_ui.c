@@ -904,7 +904,8 @@ bool dev_lighting_update(const nshvc_input *input)
         dev_ui.last_particles = p_on;
         dev_ui.dirty = true;
     }
-    if (dev_ui.active_slider < 0 && dev_ui.drag_light < 0 && dev_ui.drag_tile_rule < 0 &&
+    if (dev_ui.active_slider < 0 && dev_ui.inspector_active_slider < 0 &&
+        dev_ui.drag_light < 0 && dev_ui.drag_tile_rule < 0 &&
         !dev_ui.aiming_light && dev_ui.fx_drag_mode == FX_DRAG_NONE && !dev_ui.stamp_dragging &&
         dev_ui.blocker_drag_mode == BLK_DRAG_NONE &&
         lighting_config_poll_changes()) {

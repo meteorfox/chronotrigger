@@ -130,9 +130,11 @@ if(CT_LIGHTING)
     target_compile_definitions(ct PRIVATE CT_LIGHTING_EDITOR)
   endif()
   add_custom_command(TARGET ct POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-      "${CMAKE_CURRENT_SOURCE_DIR}/lighting" "$<TARGET_FILE_DIR:ct>/lighting"
-    COMMENT "Copying lighting configuration files")
+    COMMAND ${CMAKE_COMMAND}
+      "-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/lighting"
+      "-DDST=$<TARGET_FILE_DIR:ct>/lighting"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lighting.cmake"
+    COMMENT "Syncing lighting configuration files")
 endif()
 target_include_directories(ct PRIVATE src)
 target_compile_definitions(ct PRIVATE ${state_definitions})
