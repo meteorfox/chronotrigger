@@ -562,12 +562,10 @@ static void render_footer(DevCanvas *c, const UiPalette *p, int esi, int src)
     } else if (dev_ui.hover_slider >= 0) {
         dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "TICK=SAVED/DEF | R-CLICK: SNAP", p->txt_dim);
     } else if (dev_ui.current_tab == TAB_FX) {
-        if (dev_ui.space_bypass) {
-            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "SPACE HELD: FX HIDDEN (ORIGINAL)", p->track_hot);
-        } else if (dev_ui.stamp_kind >= 0) {
+        if (dev_ui.stamp_kind >= 0) {
             dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "CLICK MAP: DROP | R-CLICK: CANCEL", p->track_green);
         } else {
-            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "DRAG HANDLES ON MAP | SPACE: A/B", p->track_cyan);
+            dev_canvas_text_centered(c, PAD_X, HINT_Y, PANEL_W - 2 * PAD_X, "DRAG HANDLES | F7:FX | SPACE: HIDE", p->track_cyan);
         }
     } else if (dev_ui.current_tab == TAB_LIGHT) {
         if (dev_ui.live_scene.source_count <= 0) {

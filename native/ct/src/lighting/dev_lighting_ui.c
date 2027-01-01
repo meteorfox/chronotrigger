@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "input/typing.h"
 #include "lighting/dev_lighting_ui.h"
 #include "lighting/dev_ui_internal.h"
 #include "lighting/lighting.h"
@@ -178,8 +179,7 @@ static void reload_current_scene(void)
 
 bool dev_lighting_bypass_particles(void)
 {
-    ensure_init();
-    return dev_ui.open && dev_ui.space_bypass;
+    return false;
 }
 
 bool dev_lighting_is_open(void)
@@ -191,15 +191,21 @@ bool dev_lighting_is_open(void)
 void dev_lighting_toggle(void)
 {
     ensure_init();
-    dev_ui.open = !dev_ui.open;
+    if (dev_ui.open && dev_ui.quick_hidden) {
+        dev_ui.quick_hidden = false;
+    } else {
+        dev_ui.open = !dev_ui.open;
+        dev_ui.quick_hidden = false;
+    }
     dev_ui.active_slider = -1;
+    dev_ui.inspector_active_slider = -1;
     dev_ui.dirty = true;
 }
 
 bool dev_lighting_guides_on(void)
 {
     ensure_init();
-    return dev_ui.guides_on;
+    return dev_ui.guides_on && !dev_ui.quick_hidden;
 }
 
 void dev_lighting_toggle_guides(void)
@@ -905,12 +911,14 @@ bool dev_lighting_update(const nshvc_input *input)
         reload_current_scene();
         dev_ui_set_flash(FLASH_RELOADED);
     }
-    bool sp = dev_ui.open && NSHVC_KEY_HELD(input, KEY_SPACE);
-    if (sp != dev_ui.space_bypass) {
-        dev_ui.space_bypass = sp;
+    bool sp_hide = dev_ui.open && !typing_on() && NSHVC_KEY_HELD(input, KEY_SPACE);
+    if (sp_hide != dev_ui.quick_hidden) {
+        dev_ui.quick_hidden = sp_hide;
+        dev_ui.active_slider = -1;
+        dev_ui.inspector_active_slider = -1;
         dev_ui.dirty = true;
     }
-    if (!dev_ui.open) {
+    if (!dev_ui.open || dev_ui.quick_hidden) {
         dev_ui.mouse_was_down = (input->pointer.buttons & 1) != 0;
         dev_ui.rmouse_was_down = (input->pointer.buttons & 2) != 0;
         dev_ui.preset_dropdown_open = false;
@@ -923,7 +931,6 @@ bool dev_lighting_update(const nshvc_input *input)
         dev_ui.fx_drag_mode = FX_DRAG_NONE;
         dev_ui.blocker_draw_mode = false;
         dev_ui.blocker_drag_mode = BLK_DRAG_NONE;
-        dev_ui.space_bypass = false;
         return false;
     }
 
@@ -1023,14 +1030,14 @@ bool dev_lighting_update(const nshvc_input *input)
 
     dev_ui.mouse_was_down = down;
     dev_ui.rmouse_was_down = rdown;
-    return inside || dev_ui.active_slider >= 0 || canvas_consumed || dev_ui.space_bypass;
+    return inside || dev_ui.active_slider >= 0 || canvas_consumed;
 }
 
 void dev_lighting_draw(void)
 {
     ensure_init();
     dev_fps_tick();
-    if (!dev_ui.open) {
+    if (!dev_ui.open || dev_ui.quick_hidden) {
         if (dev_ui.overlay_shown) {
             nshvc_overlay_set(DEV_OVERLAY_ID, (nshvc_image){ 0 }, NULL, 0.0f);
             dev_ui_inspector_hide();

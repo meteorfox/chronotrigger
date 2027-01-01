@@ -349,9 +349,7 @@ void dev_ui_fx_render_bars(DevCanvas *c)
     int info_y = dev_ui_sliders_y() + 6 * ROW_H_LIGHT + 6;
     if (info_y + 34 < HINT_Y) {
         dev_canvas_fill(c, PAD_X, info_y, PANEL_W - 2 * PAD_X, 1, border);
-        if (dev_ui.space_bypass) {
-            dev_canvas_text_centered(c, PAD_X, info_y + 6, PANEL_W - 2 * PAD_X, "SPACE HELD: ORIGINAL ART A/B", col_hot);
-        } else if (dev_ui.stamp_kind >= 0) {
+        if (dev_ui.stamp_kind >= 0) {
             char sb[42];
             snprintf(sb, sizeof sb, "CLICK MAP: DROP %s", dev_ui_fx_kind_label(dev_ui.stamp_kind));
             sb[40] = '\0';
@@ -364,7 +362,7 @@ void dev_ui_fx_render_bars(DevCanvas *c)
         } else {
             dev_canvas_text_centered(c, PAD_X, info_y + 6, PANEL_W - 2 * PAD_X, "CLICK A STAMP TO PLACE ON MAP", txt_dim);
         }
-        dev_canvas_text_centered(c, PAD_X, info_y + 18, PANEL_W - 2 * PAD_X, "DRAG BOX/RING/CEIL | HOLD SPACE: A/B", col_cyan);
+        dev_canvas_text_centered(c, PAD_X, info_y + 18, PANEL_W - 2 * PAD_X, "DRAG BOX/RING | F7:FX | SPC:HIDE", col_cyan);
     }
 }
 
@@ -907,7 +905,7 @@ void dev_ui_fx_hide_gizmos(void)
 void dev_ui_fx_draw_gizmos(void)
 {
     bool show_fx_zones = (dev_ui.current_tab == TAB_FX);
-    bool any = !dev_ui.space_bypass && dev_ui.open && dev_ui_in_editable_scene() &&
+    bool any = !dev_ui.quick_hidden && dev_ui.open && dev_ui_in_editable_scene() &&
                (show_fx_zones || dev_ui.dlg_ghost_on || dev_ui.dummy_party_on);
     if (!any) {
         dev_ui_fx_hide_gizmos();

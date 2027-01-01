@@ -73,7 +73,7 @@ typedef struct InspSliderSlot {
 
 static bool inspector_visible_now(void)
 {
-    if (!dev_ui.open || dev_ui.inspector_kind == INSP_NONE) {
+    if (!dev_ui.open || dev_ui.quick_hidden || dev_ui.inspector_kind == INSP_NONE) {
         return false;
     }
     if (dev_ui.inspector_kind == INSP_LIGHT_BEAM) {

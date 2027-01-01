@@ -219,6 +219,7 @@ typedef struct DevCanvas {
 typedef struct DevUiState {
     bool initialized;
     bool open;
+    bool quick_hidden;
     bool guides_on;
     bool dirty;
     bool overlay_shown;
@@ -277,7 +278,6 @@ typedef struct DevUiState {
     bool dummy_party_placed;
     float dummy_wx[3];
     float dummy_wy[3];
-    bool space_bypass;
     bool hover_in_pic;
     float hover_pic_x;
     float hover_pic_y;
