@@ -50,7 +50,9 @@ static const ParticleKindOps *const kind_ops[PARTICLE_KIND_COUNT] = {
     [PARTICLE_ERA_WOODS]    = &lp_ops_era,
     [PARTICLE_ERA_FUTURE]   = &lp_ops_era,
     [PARTICLE_ERA_ZEAL]     = &lp_ops_era,
-    [PARTICLE_ERA_VOLCANIC] = &lp_ops_era
+    [PARTICLE_ERA_VOLCANIC] = &lp_ops_era,
+    [PARTICLE_GLIMMER]      = &lp_ops_glimmer,
+    [PARTICLE_ERA_SNOW]     = &lp_ops_era
 };
 
 /* ---- Shared dense pool, RNG & helper functions ---- */

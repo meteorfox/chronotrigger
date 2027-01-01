@@ -162,6 +162,61 @@ bool dev_ui_slider_is_state_overridden(const SliderDef *s)
     return esi >= 0 && (dev_ui.live_scene.states[esi].mood_mask & s->mood_bit) != 0;
 }
 
+static PlacedLight *selected_placed_for_angle_override(int src_idx)
+{
+    if (src_idx < 0 || src_idx >= dev_ui.live_scene.source_count) {
+        return NULL;
+    }
+    if (dev_ui.selected_light < 0 || dev_ui.selected_light >= dev_ui.live_scene.light_count) {
+        return NULL;
+    }
+    const LightSourceTuning *src = &dev_ui.live_scene.sources[src_idx];
+    PlacedLight *pl = &dev_ui.live_scene.lights[dev_ui.selected_light];
+    if (strcmp(pl->source_name, src->name) != 0 || src->shape == NSHVC_LIGHT_POINT) {
+        return NULL;
+    }
+    int refs = 0;
+    for (int i = 0; i < dev_ui.live_scene.light_count; i++) {
+        if (strcmp(dev_ui.live_scene.lights[i].source_name, src->name) == 0) {
+            refs++;
+        }
+    }
+    if (src->preset_id[0] != '\0' || pl->has_angle || refs > 1) {
+        return pl;
+    }
+    return NULL;
+}
+
+static float angle_delta_deg(float a, float b)
+{
+    float d = fmodf(a - b + 540.0f, 360.0f) - 180.0f;
+    return fabsf(d);
+}
+
+void dev_ui_set_selected_light_angle(float deg)
+{
+    if (dev_ui.live_scene.source_count <= 0 ||
+        dev_ui.selected_source < 0 || dev_ui.selected_source >= dev_ui.live_scene.source_count) {
+        return;
+    }
+    deg = fmodf(deg, 360.0f);
+    if (deg < 0.0f) deg += 360.0f;
+    LightSourceTuning *src = &dev_ui.live_scene.sources[dev_ui.selected_source];
+    PlacedLight *pl = selected_placed_for_angle_override(dev_ui.selected_source);
+    if (pl != NULL) {
+        if (angle_delta_deg(deg, src->dir_angle) < 0.5f) {
+            pl->has_angle = false;
+            pl->dir_angle = src->dir_angle;
+        } else {
+            pl->has_angle = true;
+            pl->dir_angle = deg;
+        }
+        return;
+    }
+    src->dir_angle = deg;
+    lighting_source_detach_if_modified(src);
+}
+
 float dev_ui_slider_get(int idx)
 {
     const SliderDef *defs = NULL;
@@ -177,6 +232,12 @@ float dev_ui_slider_get(int idx)
     if (dev_ui.current_tab == TAB_LIGHT) {
         int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                 ? dev_ui.selected_source : 0;
+        if (s->offset == offsetof(LightSourceTuning, dir_angle)) {
+            const PlacedLight *pl = selected_placed_for_angle_override(src);
+            if (pl != NULL && pl->has_angle) {
+                return pl->dir_angle;
+            }
+        }
         return *(const float *)((const u8 *)&dev_ui.live_scene.sources[src] + s->offset);
     }
     if (dev_ui.current_tab == TAB_FX && idx > 0) {
@@ -258,6 +319,10 @@ void dev_ui_slider_set(int idx, float val)
     if (dev_ui.current_tab == TAB_LIGHT) {
         int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                 ? dev_ui.selected_source : 0;
+        if (s->offset == offsetof(LightSourceTuning, dir_angle)) {
+            dev_ui_set_selected_light_angle(val);
+            return;
+        }
         *(float *)((u8 *)&dev_ui.live_scene.sources[src] + s->offset) = val;
         lighting_source_detach_if_modified(&dev_ui.live_scene.sources[src]);
         return;
@@ -672,6 +737,8 @@ void dev_ui_copy_selected_light(void)
     dev_ui.clipboard.source = dev_ui.live_scene.sources[dev_ui.selected_source];
     dev_ui.clipboard.radius_scale = 1.0f;
     dev_ui.clipboard.intensity_scale = 1.0f;
+    dev_ui.clipboard.has_angle = false;
+    dev_ui.clipboard.dir_angle = dev_ui.clipboard.source.dir_angle;
     dev_ui.clipboard.casts_shadows = true;
     dev_ui.clipboard.jitter = false;
     dev_ui.clipboard.only_when[0] = '\0';
@@ -681,6 +748,8 @@ void dev_ui_copy_selected_light(void)
         const PlacedLight *pl = &dev_ui.live_scene.lights[dev_ui.selected_light];
         dev_ui.clipboard.radius_scale = pl->radius_scale;
         dev_ui.clipboard.intensity_scale = pl->intensity_scale;
+        dev_ui.clipboard.has_angle = pl->has_angle;
+        dev_ui.clipboard.dir_angle = pl->dir_angle;
         dev_ui.clipboard.casts_shadows = pl->casts_shadows;
         dev_ui.clipboard.jitter = pl->jitter;
         snprintf(dev_ui.clipboard.only_when, sizeof dev_ui.clipboard.only_when, "%s", pl->only_when);
@@ -698,6 +767,11 @@ void dev_ui_paste_new_light(void)
     if (add_light_from_tuning(&dev_ui.clipboard.source, dev_ui.clipboard.radius_scale,
                               dev_ui.clipboard.intensity_scale, dev_ui.clipboard.casts_shadows,
                               dev_ui.clipboard.jitter, dev_ui.clipboard.only_when, true)) {
+        if (dev_ui.clipboard.has_angle && dev_ui.selected_light >= 0 &&
+            dev_ui.selected_light < dev_ui.live_scene.light_count) {
+            dev_ui.live_scene.lights[dev_ui.selected_light].has_angle = true;
+            dev_ui.live_scene.lights[dev_ui.selected_light].dir_angle = dev_ui.clipboard.dir_angle;
+        }
         char msg[44];
         snprintf(msg, sizeof msg, "PASTED: %.26s", dev_ui.clipboard.source.name);
         dev_ui_set_status_flash(msg);

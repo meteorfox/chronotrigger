@@ -466,8 +466,10 @@ static void spawn_dust(const ParticleStepCtx *ctx, int em_idx, const ParticleEmi
 
     SimParticle *pt = init_field_particle(em_idx, em, sx, sy, fade, NSHVC_LIGHT_ALL);
     pt->life = em->life * lp_rand_range(0.75f, 1.25f);
-    pt->vx = lp_rand_range(-2.0f, 3.0f) * em->speed;
-    pt->vy = lp_rand_range(1.8f, 4.2f) * em->speed;
+    pt->vx = lp_rand_range(-2.4f, 3.2f) * em->speed;
+    pt->vy = lp_rand_range(1.4f, 3.6f) * em->speed;
+    pt->u.mote.glint_start = lp_rand_range(0.18f, 0.68f);
+    pt->u.mote.jitter_timer = lp_rand_range(22.0f, 40.0f);
 }
 
 static void dust_step_emitter(const ParticleStepCtx *ctx, int em_idx,
@@ -476,8 +478,129 @@ static void dust_step_emitter(const ParticleStepCtx *ctx, int em_idx,
     step_rate_accumulator(ctx, em_idx, em, fade, spawn_dust);
 }
 
+static bool dust_step_particle(const ParticleStepCtx *ctx, SimParticle *pt)
+{
+    float sway = sinf(pt->age * 1.4f + pt->phase) * 2.2f;
+    pt->x += (pt->vx + sway) * ctx->dt;
+    pt->y += pt->vy * ctx->dt;
+    if (pt->u.mote.jitter_timer > 0.0f) {
+        pt->u.mote.jitter_timer -= ctx->dt_frames;
+        if (pt->u.mote.jitter_timer <= 0.0f) {
+            pt->x += (lp_rand01() < 0.5f) ? -1.0f : 1.0f;
+            pt->u.mote.jitter_timer = lp_rand_range(26.0f, 44.0f);
+        }
+    }
+    return true;
+}
+
+static bool dust_render_particle(const ParticleRenderCtx *ctx, const SimParticle *pt,
+                                 float px, float py, nshvc_particle *out)
+{
+    (void)ctx;
+    int tick = 0;
+    float frac = lp_tick15_frac(pt->age, pt->life, &tick);
+    if (frac >= 0.85f && (tick & 1) != 0) {
+        return false;
+    }
+    bool glint = (frac >= pt->u.mote.glint_start && frac <= pt->u.mote.glint_start + 0.16f);
+    float env = frac < 0.15f ? (frac / 0.15f)
+              : frac > 0.78f ? (1.0f - (frac - 0.78f) / 0.22f)
+              : 1.0f;
+    float r = pt->r, g = pt->g, b = pt->b;
+    float a = pt->alpha * env * (glint ? 1.00f : 0.72f);
+    if (glint) {
+        r = r + (1.0f - r) * 0.55f;
+        g = g + (1.0f - g) * 0.55f;
+        b = b + (1.0f - b) * 0.55f;
+    }
+    if (a <= 0.02f) {
+        return false;
+    }
+    lp_emit_pixel(out, px, py, 1.0f, 1.0f, r, g, b, a, pt->layer_mask);
+    return true;
+}
+
 const ParticleKindOps lp_ops_dust = {
     .step_emitter    = dust_step_emitter,
-    .step_particle   = lp_step_ballistic,
-    .render_particle = render_plain_pixel
+    .step_particle   = dust_step_particle,
+    .render_particle = dust_render_particle
+};
+
+/* ---- PARTICLE_GLIMMER (16-bit water, crystal, snow & glass twinkle glints) ---- */
+
+static void spawn_glimmer(const ParticleStepCtx *ctx, int em_idx, const ParticleEmitter *em, float fade)
+{
+    float ex = em->wx, ey = em->wy, er = 68.0f;
+    lp_find_exclusion_anchor(ctx->scene, em, &ex, &ey, &er);
+    float sx, sy;
+    pick_box_point(em, ex, ey, er, &sx, &sy);
+
+    SimParticle *pt = init_field_particle(em_idx, em, sx, sy, fade,
+                                          (uint8_t)(NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP));
+    pt->life = em->life * lp_rand_range(0.75f, 1.25f);
+    pt->vx = lp_rand_range(-0.6f, 0.6f) * em->speed;
+    pt->vy = lp_rand_range(-0.4f, 0.4f) * em->speed;
+}
+
+static void glimmer_step_emitter(const ParticleStepCtx *ctx, int em_idx,
+                                 const ParticleEmitter *em, float fade)
+{
+    step_rate_accumulator(ctx, em_idx, em, fade, spawn_glimmer);
+}
+
+static bool glimmer_step_particle(const ParticleStepCtx *ctx, SimParticle *pt)
+{
+    pt->x += pt->vx * ctx->dt;
+    pt->y += pt->vy * ctx->dt;
+    return true;
+}
+
+static bool glimmer_render_particle(const ParticleRenderCtx *ctx, const SimParticle *pt,
+                                    float px, float py, nshvc_particle *out)
+{
+    (void)ctx;
+    int tick = 0;
+    float frac = lp_tick15_frac(pt->age, pt->life, &tick);
+    if (frac >= 0.88f && (tick & 1) != 0) {
+        return false;
+    }
+
+    float r = pt->r, g = pt->g, b = pt->b;
+    float a = pt->alpha;
+    float pw = 1.0f, ph = 1.0f;
+    float ox = 0.0f, oy = 0.0f;
+
+    if (frac < 0.22f) {
+        a *= 0.45f;
+    } else if (frac < 0.36f) {
+        a *= 0.82f;
+    } else if (frac < 0.50f) {
+        /* Peak horizontal cross flash (3x1) */
+        pw = 3.0f; ox = -1.0f;
+        r += (1.0f - r) * 0.65f;
+        g += (1.0f - g) * 0.65f;
+        b += (1.0f - b) * 0.65f;
+    } else if (frac < 0.64f) {
+        /* Peak vertical cross flash (1x3) */
+        ph = 3.0f; oy = -1.0f;
+        r += (1.0f - r) * 0.65f;
+        g += (1.0f - g) * 0.65f;
+        b += (1.0f - b) * 0.65f;
+    } else if (frac < 0.80f) {
+        a *= 0.72f;
+    } else {
+        a *= 0.35f;
+    }
+
+    if (a <= 0.02f) {
+        return false;
+    }
+    lp_emit_pixel(out, px + ox, py + oy, pw, ph, r, g, b, a, pt->layer_mask);
+    return true;
+}
+
+const ParticleKindOps lp_ops_glimmer = {
+    .step_emitter    = glimmer_step_emitter,
+    .step_particle   = glimmer_step_particle,
+    .render_particle = glimmer_render_particle
 };

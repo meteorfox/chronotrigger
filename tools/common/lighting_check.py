@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import Any
 
 # Engine hard caps from native/ct/src/lighting/lighting_config.h
-CAP_PRESETS = 16
-CAP_TEMPLATES = 64
+CAP_PRESETS = 32
+CAP_TEMPLATES = 96
 CAP_SOURCES = 16
 CAP_LIGHTS = 32
 CAP_TILE_RULES = 12
@@ -74,6 +74,8 @@ VALID_PARTICLE_KINDS = {
     "future_grit", "era_future",
     "zeal_updraft", "era_zeal",
     "volcanic_ash", "era_volcanic",
+    "glimmer", "glimmers",
+    "snow_flurries", "era_snow", "snow",
 }
 VALID_Z_LAYERS = {"auto", "behind", "bg2", "floor", "under", "front", "over"}
 
@@ -168,6 +170,8 @@ def validate_presets(path: Path, errors: list[str]) -> set[str]:
             check_rgb(block["dir_color"], f"presets.toml [preset.{pid}].dir_color", errors)
         if "shadow_style" in block and str(block["shadow_style"]).lower() not in VALID_SHADOW_STYLES:
             errors.append(f"presets.toml [preset.{pid}].shadow_style: invalid value {block['shadow_style']!r}")
+        if "indoor" in block and not isinstance(block["indoor"], bool):
+            errors.append(f"presets.toml [preset.{pid}].indoor: expected boolean")
     return ids
 
 
@@ -408,6 +412,8 @@ def validate_scene_file(
             errors.append(f"{ctx}.source: {ref!r} not defined in [[sources]]")
         if pl.get("casts_shadows", True):
             shadow_lights += 1
+        if "angle" in pl:
+            check_num(pl["angle"], -720.0, 720.0, f"{ctx}.angle", errors)
         validate_only_when(pl.get("only_when"), state_ids, ctx, errors)
 
     # [[tile_lights]]

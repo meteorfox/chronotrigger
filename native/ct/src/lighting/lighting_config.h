@@ -17,14 +17,14 @@
 #include "system/types.h"
 
 enum {
-    LIGHT_PRESETS_MAX      = 16,
+    LIGHT_PRESETS_MAX      = 32,
     LIGHT_GROUPS_MAX       = 16,
     LIGHT_PLACED_MAX       = 32,
     LIGHT_TILE_RULES_MAX   = 12,
     LIGHT_PROP_SHADOWS_MAX = 24,
     LIGHT_STATES_MAX       = 8,
     LIGHT_EMITTERS_MAX     = 12,
-    LIGHT_TEMPLATES_MAX    = 64
+    LIGHT_TEMPLATES_MAX    = 96
 };
 
 /* Atmospheric 2D particle emitter kinds ([[particles]] in scene TOMLs). */
@@ -44,7 +44,9 @@ enum {
     PARTICLE_ERA_WOODS    = 12, /* 600 A.D. cool woodland mist & rare 2-frame ground dew/rain splashes */
     PARTICLE_ERA_FUTURE   = 13, /* 2300 A.D. windswept wasteland grit & rare failing electrical spark pops */
     PARTICLE_ERA_ZEAL     = 14, /* 12,000 B.C. ethereal upward-drifting luminous sky-updraft motes */
-    PARTICLE_ERA_VOLCANIC = 15  /* 65,000,000 B.C. drifting volcanic ash flakes & rare rising thermal embers */
+    PARTICLE_ERA_VOLCANIC = 15, /* 65,000,000 B.C. drifting volcanic ash flakes & rare rising thermal embers */
+    PARTICLE_GLIMMER      = 16, /* crisp 16-bit twinkle cross-glints over water, crystals, snow & glass */
+    PARTICLE_ERA_SNOW     = 17  /* 12,000 B.C. Dark Ages drifting glacial snow flurries */
 };
 
 /* Plain-English Z-layer placement for [[particles]] emitters. */
@@ -133,6 +135,8 @@ typedef struct PlacedLight {
     bool casts_shadows;
     bool jitter;
     char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
+    bool has_angle;         /* true: override source dir_angle for this placed light (keeps live [P] preset) */
+    float dir_angle;        /* per-placed-light SPOT/AREA emit direction in degrees when has_angle is true */
 } PlacedLight;
 
 /* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */
@@ -242,6 +246,7 @@ typedef struct LightTemplate {
 typedef struct LightingPreset {
     char id[32];
     char label[24];
+    bool indoor;
     float ambient_r, ambient_g, ambient_b;
     float dir_r, dir_g, dir_b;
     float dir_intensity;

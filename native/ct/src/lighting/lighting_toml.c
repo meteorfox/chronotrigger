@@ -240,6 +240,8 @@ static int parse_particle_kind(const char *val, int fallback)
     if (lc_str_ieq(buf, "future_grit") || lc_str_ieq(buf, "era_future")) return PARTICLE_ERA_FUTURE;
     if (lc_str_ieq(buf, "zeal_updraft") || lc_str_ieq(buf, "era_zeal")) return PARTICLE_ERA_ZEAL;
     if (lc_str_ieq(buf, "volcanic_ash") || lc_str_ieq(buf, "era_volcanic")) return PARTICLE_ERA_VOLCANIC;
+    if (lc_str_ieq(buf, "glimmer") || lc_str_ieq(buf, "glimmers")) return PARTICLE_GLIMMER;
+    if (lc_str_ieq(buf, "snow_flurries") || lc_str_ieq(buf, "era_snow") || lc_str_ieq(buf, "snow")) return PARTICLE_ERA_SNOW;
     return fallback;
 }
 
@@ -261,6 +263,8 @@ static const char *particle_kind_name(int kind)
     case PARTICLE_ERA_FUTURE:   return "future_grit";
     case PARTICLE_ERA_ZEAL:     return "zeal_updraft";
     case PARTICLE_ERA_VOLCANIC: return "volcanic_ash";
+    case PARTICLE_GLIMMER:      return "glimmer";
+    case PARTICLE_ERA_SNOW:     return "snow_flurries";
     default:                    return "embers";
     }
 }
@@ -283,7 +287,11 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
         break;
     case PARTICLE_DUST:
         em->r = 1.00f; em->g = 0.94f; em->b = 0.76f;
-        em->rate = 5.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.8f; em->alpha = 0.50f;
+        em->rate = 4.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 4.2f; em->alpha = 0.85f;
+        break;
+    case PARTICLE_GLIMMER:
+        em->r = 0.88f; em->g = 0.96f; em->b = 1.00f;
+        em->rate = 3.5f; em->size = 1.0f; em->speed = 1.0f; em->life = 1.2f; em->alpha = 0.95f;
         break;
     case PARTICLE_CANOPY:
         em->r = 0.169f; em->g = 0.231f; em->b = 0.361f; /* #2B3B5C */
@@ -328,6 +336,10 @@ static void apply_particle_kind_defaults(ParticleEmitter *em, int kind)
     case PARTICLE_ERA_VOLCANIC:
         em->r = 0.612f; em->g = 0.557f; em->b = 0.494f; /* #9C8E7E */
         em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.2f; em->alpha = 0.85f;
+        break;
+    case PARTICLE_ERA_SNOW:
+        em->r = 0.860f; em->g = 0.930f; em->b = 1.000f; /* #DBEDFF */
+        em->rate = 7.0f; em->size = 1.0f; em->speed = 1.0f; em->life = 3.6f; em->alpha = 0.90f;
         break;
     default: /* PARTICLE_EMBERS */
         em->r = 1.000f; em->g = 0.647f; em->b = 0.255f; /* #FFA541 */
@@ -435,6 +447,11 @@ static void apply_preset_kv(LightingPreset *p, const char *k, const char *v)
         p->body_shade = fv;
     } else if (lc_str_ieq(k, "contact_ao") && parse_float(v, &fv)) {
         p->contact_ao = fv;
+    } else if (lc_str_ieq(k, "indoor")) {
+        bool bv = false;
+        if (parse_bool(v, &bv)) {
+            p->indoor = bv;
+        }
     }
 }
 
@@ -932,6 +949,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 pl->intensity_scale = fv;
             } else if (lc_str_ieq(k, "phase") && parse_float(v, &fv)) {
                 pl->phase = fv;
+            } else if (lc_str_ieq(k, "angle") && parse_float(v, &fv)) {
+                pl->has_angle = true;
+                pl->dir_angle = fv;
             } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
                 pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
             } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
@@ -1357,9 +1377,13 @@ bool lighting_config_save_scene(const LightingScene *in)
             "[scene]\n"
             "name = \"%s\"\n"
             "preset = \"%s\"\n",
-            sc.name, sc.preset_id[0] ? sc.preset_id : "daylight");
-    if (sc.indoor) {
-        fprintf(f, "indoor = true\n");
+            sc.name, sc.preset_id[0] ? sc.preset_id : "1000ad_outdoor");
+    {
+        int pidx = lighting_config_find_preset(sc.preset_id);
+        const LightingPreset *pp = pidx >= 0 ? lighting_config_preset_at(pidx) : NULL;
+        if (sc.indoor || (pp != NULL && pp->indoor != sc.indoor)) {
+            fprintf(f, "indoor = %s\n", sc.indoor ? "true" : "false");
+        }
     }
     if (sc.shadow_bg2_only) {
         fprintf(f, "shadow_layers = \"bg2\"\n");
@@ -1546,6 +1570,9 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
         if (pl->phase > 0.005f) {
             fprintf(f, "phase = %.2f\n", pl->phase);
+        }
+        if (pl->has_angle) {
+            fprintf(f, "angle = %.1f\n", nz(pl->dir_angle));
         }
         if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);

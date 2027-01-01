@@ -426,6 +426,7 @@ static void build_scene_lighting(nshvc_lighting *L,
         uint8_t sflags = source_light_flags(src);
         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
+        float pl_angle = pl->has_angle ? pl->dir_angle : src->dir_angle;
         lights[(*light_count)++] = (nshvc_point_light){
             .x = lx + jx,
             .y = ly + jy,
@@ -438,7 +439,7 @@ static void build_scene_lighting(nshvc_lighting *L,
             .flags = sflags,
             .shape = sshape,
             .shimmer = shm,
-            .dir_angle = src->dir_angle,
+            .dir_angle = pl_angle,
             .cone_deg = src->cone_deg,
             .width = src->width * pl->radius_scale
         };
@@ -458,7 +459,7 @@ static void build_scene_lighting(nshvc_lighting *L,
                 .flags = (uint8_t)((sflags & (NSHVC_PLIGHT_FLOOR_UP | NSHVC_PLIGHT_BG_ONLY)) | NSHVC_PLIGHT_CORE),
                 .shape = sshape,
                 .shimmer = shm,
-                .dir_angle = src->dir_angle,
+                .dir_angle = pl_angle,
                 .cone_deg = src->cone_deg,
                 .width = src->width * pl->radius_scale * 0.75f
             };

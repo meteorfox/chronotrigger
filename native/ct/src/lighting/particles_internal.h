@@ -19,7 +19,7 @@
 
 enum {
     SIM_PARTICLES_MAX    = NSHVC_PARTICLES_MAX,
-    PARTICLE_KIND_COUNT  = 16,
+    PARTICLE_KIND_COUNT  = 18,
     PARTICLE_KIND_BATTLE = 0xFE,
     PARTICLE_KIND_BURST  = 0xFF
 };
@@ -187,6 +187,7 @@ extern const ParticleKindOps lp_ops_canopy;
 extern const ParticleKindOps lp_ops_spores;
 extern const ParticleKindOps lp_ops_sparks;
 extern const ParticleKindOps lp_ops_dust;
+extern const ParticleKindOps lp_ops_glimmer;
 
 extern const ParticleKindOps lp_ops_brazier;
 extern const ParticleKindOps lp_ops_black_wind;

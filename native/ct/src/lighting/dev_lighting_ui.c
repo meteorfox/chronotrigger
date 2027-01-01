@@ -789,8 +789,7 @@ static bool handle_active_drags(const nshvc_input *input, float lx, bool inside,
             if (dx * dx + dy * dy > 4.0f) {
                 float deg = atan2f(dy, dx) * 57.2957795f;
                 if (deg < 0.0f) deg += 360.0f;
-                dev_ui.live_scene.sources[dev_ui.selected_source].dir_angle = deg;
-                lighting_source_detach_if_modified(&dev_ui.live_scene.sources[dev_ui.selected_source]);
+                dev_ui_set_selected_light_angle(deg);
                 dev_ui.dirty = true;
             }
         }

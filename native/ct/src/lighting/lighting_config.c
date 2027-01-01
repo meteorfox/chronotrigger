@@ -260,6 +260,12 @@ void lc_sanitize_scene(LightingScene *sc)
         pl->phase = lc_clampf_safe(pl->phase, 0.0f, 100.0f, 0.0f);
         pl->fade_scroll_y0 = lc_clampf_safe(pl->fade_scroll_y0, -512.0f, 4096.0f, 0.0f);
         pl->fade_scroll_y1 = lc_clampf_safe(pl->fade_scroll_y1, -512.0f, 4096.0f, 0.0f);
+        if (pl->has_angle) {
+            pl->dir_angle = fmodf(lc_clampf_safe(pl->dir_angle, -720.0f, 720.0f, 90.0f), 360.0f);
+            if (pl->dir_angle < 0.0f) {
+                pl->dir_angle += 360.0f;
+            }
+        }
     }
     if (sc->tile_rule_count < 0) sc->tile_rule_count = 0;
     if (sc->tile_rule_count > LIGHT_TILE_RULES_MAX) sc->tile_rule_count = LIGHT_TILE_RULES_MAX;
@@ -291,7 +297,7 @@ void lc_sanitize_scene(LightingScene *sc)
     if (sc->emitter_count > LIGHT_EMITTERS_MAX) sc->emitter_count = LIGHT_EMITTERS_MAX;
     for (int i = 0; i < sc->emitter_count; i++) {
         ParticleEmitter *em = &sc->emitters[i];
-        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_ERA_VOLCANIC) {
+        if (em->kind < PARTICLE_EMBERS || em->kind > PARTICLE_ERA_SNOW) {
             em->kind = PARTICLE_EMBERS;
         }
         em->wx = lc_clampf_safe(em->wx, -512.0f, 4096.0f, 128.0f);

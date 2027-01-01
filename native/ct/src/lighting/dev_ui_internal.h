@@ -178,6 +178,8 @@ typedef struct LightClipboard {
     LightSourceTuning source;
     float radius_scale;
     float intensity_scale;
+    bool has_angle;
+    float dir_angle;
     bool casts_shadows;
     bool jitter;
     char only_when[32];
@@ -313,6 +315,7 @@ bool dev_ui_slider_is_state_overridden(const SliderDef *s);
 float dev_ui_slider_get(int idx);
 float dev_ui_slider_get_saved(int idx, bool *out_has_baseline);
 void dev_ui_slider_set(int idx, float val);
+void dev_ui_set_selected_light_angle(float deg);
 void dev_ui_capture_saved_baseline(void);
 void dev_ui_set_flash(int kind);
 void dev_ui_set_status_flash(const char *msg);
