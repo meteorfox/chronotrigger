@@ -103,6 +103,7 @@ typedef struct LightingGlobal {
 /* Named light source tuning group (e.g. CAMPFIRE, BLUE FLAMES, STATUE FIRE, KITCHEN WINDOW). */
 typedef struct LightSourceTuning {
     char name[20];
+    char preset_id[32];     /* optional live reference to [light.<id>] in light_presets.toml (empty = custom/detached) */
     int shape;              /* NSHVC_LIGHT_POINT (0), NSHVC_LIGHT_SPOT (1), NSHVC_LIGHT_AREA (2) */
     float r, g, b;
     float core_r, core_g, core_b;
@@ -332,9 +333,13 @@ void lighting_config_load_scene(u16 place, LightingScene *out);
 void lighting_config_factory_scene(u16 place, LightingScene *out);
 bool lighting_config_save_scene(const LightingScene *scene);
 
-/* Helpers: lookup source group or state index by name/id (or -1), apply preset to state */
+/* Helpers: lookup source group or state index by name/id (or -1), apply preset to state,
+   and manage pure-reference/detach light source template bindings */
 int lighting_scene_find_source(const LightingScene *scene, const char *name);
 int lighting_scene_find_state(const LightingScene *scene, const char *id);
 void lighting_state_apply_preset(LightingState *state, int preset_index);
+bool lighting_source_matches_template(const LightSourceTuning *src, const LightTemplate *lt);
+void lighting_source_apply_template(LightSourceTuning *dst, const LightTemplate *lt, bool keep_name);
+void lighting_source_detach_if_modified(LightSourceTuning *src);
 
 #endif

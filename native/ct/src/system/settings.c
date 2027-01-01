@@ -120,6 +120,14 @@ void settings_start(void)
                 wants_particles = false;
             }
         }
+        const char *env_crt = getenv("CT_DEV_CATHODE");
+        if (env_crt != NULL) {
+            if (strcmp(env_crt, "on") == 0 || strcmp(env_crt, "1") == 0) {
+                wants_cathode_ray = true;
+            } else if (strcmp(env_crt, "off") == 0 || strcmp(env_crt, "0") == 0) {
+                wants_cathode_ray = false;
+            }
+        }
     }
 #endif
     show_cathode_ray();

@@ -259,6 +259,7 @@ void dev_ui_slider_set(int idx, float val)
         int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                 ? dev_ui.selected_source : 0;
         *(float *)((u8 *)&dev_ui.live_scene.sources[src] + s->offset) = val;
+        lighting_source_detach_if_modified(&dev_ui.live_scene.sources[src]);
         return;
     }
     if (dev_ui.current_tab == TAB_FX && idx > 0) {
@@ -531,15 +532,27 @@ bool dev_ui_find_selected_source_anchor(float *out_wx, float *out_wy)
 
 static bool sources_tuning_equal(const LightSourceTuning *a, const LightSourceTuning *b)
 {
-    return a->shape == b->shape
-        && fabsf(a->r - b->r) < 1e-3f && fabsf(a->g - b->g) < 1e-3f && fabsf(a->b - b->b) < 1e-3f
-        && fabsf(a->core_r - b->core_r) < 1e-3f && fabsf(a->core_g - b->core_g) < 1e-3f && fabsf(a->core_b - b->core_b) < 1e-3f
-        && fabsf(a->radius - b->radius) < 1e-2f && fabsf(a->inner_radius - b->inner_radius) < 1e-2f
-        && fabsf(a->intensity - b->intensity) < 1e-3f && fabsf(a->falloff - b->falloff) < 1e-3f
-        && fabsf(a->flicker_amt - b->flicker_amt) < 1e-3f && fabsf(a->core_intensity - b->core_intensity) < 1e-3f
-        && fabsf(a->dir_angle - b->dir_angle) < 0.1f && fabsf(a->cone_deg - b->cone_deg) < 0.1f
-        && fabsf(a->width - b->width) < 0.1f
-        && a->floor_up == b->floor_up && a->sigil_glow == b->sigil_glow;
+    if (strcmp(a->preset_id, b->preset_id) != 0) {
+        return false;
+    }
+    if (a->shape != b->shape
+        || fabsf(a->r - b->r) >= 1e-3f || fabsf(a->g - b->g) >= 1e-3f || fabsf(a->b - b->b) >= 1e-3f
+        || fabsf(a->core_r - b->core_r) >= 1e-3f || fabsf(a->core_g - b->core_g) >= 1e-3f || fabsf(a->core_b - b->core_b) >= 1e-3f
+        || fabsf(a->radius - b->radius) >= 1e-2f || fabsf(a->inner_radius - b->inner_radius) >= 1e-2f
+        || fabsf(a->intensity - b->intensity) >= 1e-3f || fabsf(a->falloff - b->falloff) >= 1e-3f
+        || fabsf(a->flicker_amt - b->flicker_amt) >= 1e-3f || fabsf(a->core_intensity - b->core_intensity) >= 1e-3f
+        || a->floor_up != b->floor_up || a->sigil_glow != b->sigil_glow || a->bg_only != b->bg_only) {
+        return false;
+    }
+    if (a->shape != NSHVC_LIGHT_POINT) {
+        if (fabsf(a->dir_angle - b->dir_angle) >= 0.1f || fabsf(a->cone_deg - b->cone_deg) >= 0.1f) {
+            return false;
+        }
+        if (a->shape == NSHVC_LIGHT_AREA && fabsf(a->width - b->width) >= 0.1f) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static void make_unique_source_name(const char *base, char *out, size_t cap)
@@ -786,7 +799,9 @@ void dev_ui_add_preset_light(void)
     if (lt == NULL) {
         return;
     }
-    if (add_light_from_tuning(&lt->tuning, 1.0f, 1.0f, lt->casts_shadows, lt->jitter, "", false)) {
+    LightSourceTuning linked;
+    lighting_source_apply_template(&linked, lt, false);
+    if (add_light_from_tuning(&linked, 1.0f, 1.0f, lt->casts_shadows, lt->jitter, "", false)) {
         char msg[44];
         snprintf(msg, sizeof msg, "ADDED: %.28s", lt->tuning.name);
         dev_ui_set_status_flash(msg);
@@ -806,7 +821,9 @@ void dev_ui_apply_preset_light(void)
     if (lt == NULL) {
         return;
     }
-    apply_tuning_to_selected(&lt->tuning, lt->casts_shadows, lt->jitter, "PRESET");
+    LightSourceTuning linked;
+    lighting_source_apply_template(&linked, lt, false);
+    apply_tuning_to_selected(&linked, lt->casts_shadows, lt->jitter, "PRESET");
 }
 
 void dev_ui_delete_selected_light(void)

@@ -3,9 +3,10 @@
  * (compiled only when CT_LIGHTING_EDITOR is enabled).
  *
  * Set CT_DEV_SCENE=campfire | magus | magus_gate | gate | battle | 1000ad | 600ad | 2300ad | 65mbc |
- * 12000bc | zeal | fall | 1999ad | 0xNNN (plus optional CT_DEV_X, CT_DEV_Y, CT_DEV_STORY_PROG)
- * to jump straight into a map on startup. On Android, falls back to reading key=value lines
- * (scene, x, y, story_prog) from /sdcard/Android/data/com.nativeshvc.ct/files/dev_scene.txt.
+ * 12000bc | zeal | fall | 1999ad | 0xNNN (plus optional CT_DEV_X, CT_DEV_Y, CT_DEV_STORY_PROG,
+ * CT_DEV_STATE) to jump straight into a map on startup. On Android, falls back to reading
+ * key=value lines (scene, x, y, story_prog, state) from
+ * /sdcard/Android/data/com.nativeshvc.ct/files/dev_scene.txt.
  * Kept out of gameplay state (NOT_STATE).
  */
 #ifdef __ANDROID__
@@ -15,9 +16,12 @@
 #include <string.h>
 
 #include "field/field.h"
+#include "lighting/dev_lighting_ui.h"
 #include "lighting/lighting.h"
 #include "menu/menu_core.h"
 #include "system/game.h"
+
+static char dev_warp_state_buf[32];
 
 #ifdef __ANDROID__
 typedef struct {
@@ -25,6 +29,7 @@ typedef struct {
     char x[16];
     char y[16];
     char story_prog[16];
+    char state[32];
 } AndroidDevWarp;
 
 static bool read_android_dev_warp(AndroidDevWarp *out)
@@ -71,6 +76,8 @@ static bool read_android_dev_warp(AndroidDevWarp *out)
             snprintf(out->y, sizeof(out->y), "%s", val);
         } else if (strcmp(key, "story_prog") == 0) {
             snprintf(out->story_prog, sizeof(out->story_prog), "%s", val);
+        } else if (strcmp(key, "state") == 0) {
+            snprintf(out->state, sizeof(out->state), "%s", val);
         }
     }
     fclose(fp);
@@ -78,12 +85,18 @@ static bool read_android_dev_warp(AndroidDevWarp *out)
 }
 #endif
 
+const char *lighting_dev_warp_state_override(void)
+{
+    return dev_warp_state_buf[0] != '\0' ? dev_warp_state_buf : NULL;
+}
+
 bool lighting_dev_warp(void)
 {
     const char *scene = getenv("CT_DEV_SCENE");
     const char *env_x = getenv("CT_DEV_X");
     const char *env_y = getenv("CT_DEV_Y");
     const char *env_story = getenv("CT_DEV_STORY_PROG");
+    dev_warp_state_buf[0] = '\0';
 #ifdef __ANDROID__
     AndroidDevWarp file_warp;
     if ((scene == NULL || scene[0] == '\0') && read_android_dev_warp(&file_warp)) {
@@ -96,6 +109,9 @@ bool lighting_dev_warp(void)
         }
         if ((env_story == NULL || env_story[0] == '\0') && file_warp.story_prog[0] != '\0') {
             env_story = file_warp.story_prog;
+        }
+        if (file_warp.state[0] != '\0') {
+            snprintf(dev_warp_state_buf, sizeof(dev_warp_state_buf), "%s", file_warp.state);
         }
     }
 #endif

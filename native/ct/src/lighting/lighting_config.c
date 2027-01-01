@@ -751,6 +751,63 @@ int lighting_scene_find_state(const LightingScene *scene, const char *id)
     return -1;
 }
 
+bool lighting_source_matches_template(const LightSourceTuning *src, const LightTemplate *lt)
+{
+    if (src == NULL || lt == NULL) {
+        return false;
+    }
+    const LightSourceTuning *b = &lt->tuning;
+    if (src->shape != b->shape) {
+        return false;
+    }
+    if (fabsf(src->r - b->r) >= 1e-3f || fabsf(src->g - b->g) >= 1e-3f || fabsf(src->b - b->b) >= 1e-3f ||
+        fabsf(src->core_r - b->core_r) >= 1e-3f || fabsf(src->core_g - b->core_g) >= 1e-3f ||
+        fabsf(src->core_b - b->core_b) >= 1e-3f ||
+        fabsf(src->radius - b->radius) >= 1e-2f || fabsf(src->inner_radius - b->inner_radius) >= 1e-2f ||
+        fabsf(src->intensity - b->intensity) >= 1e-3f || fabsf(src->falloff - b->falloff) >= 1e-3f ||
+        fabsf(src->flicker_amt - b->flicker_amt) >= 1e-3f ||
+        fabsf(src->core_intensity - b->core_intensity) >= 1e-3f ||
+        src->floor_up != b->floor_up || src->sigil_glow != b->sigil_glow || src->bg_only != b->bg_only) {
+        return false;
+    }
+    if (src->shape != NSHVC_LIGHT_POINT) {
+        if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f) {
+            return false;
+        }
+        if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void lighting_source_apply_template(LightSourceTuning *dst, const LightTemplate *lt, bool keep_name)
+{
+    if (dst == NULL || lt == NULL) {
+        return;
+    }
+    char prev_name[20];
+    if (keep_name) {
+        lc_copy_str(prev_name, sizeof prev_name, dst->name);
+    }
+    *dst = lt->tuning;
+    if (keep_name && prev_name[0] != '\0') {
+        lc_copy_str(dst->name, sizeof dst->name, prev_name);
+    }
+    lc_copy_str(dst->preset_id, sizeof dst->preset_id, lt->id);
+}
+
+void lighting_source_detach_if_modified(LightSourceTuning *src)
+{
+    if (src == NULL || src->preset_id[0] == '\0') {
+        return;
+    }
+    int ti = lighting_config_find_light_template(src->preset_id);
+    if (ti < 0 || !lighting_source_matches_template(src, lighting_config_light_template_at(ti))) {
+        src->preset_id[0] = '\0';
+    }
+}
+
 /* ---- Public lighting.h facade entry points ---- */
 
 void lighting_parse_args(int *argc, char **argv)

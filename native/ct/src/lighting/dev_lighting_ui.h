@@ -33,6 +33,9 @@ void dev_lighting_set_live_state_mask(u32 mask);
 bool dev_lighting_update(const nshvc_input *input);
 void dev_lighting_draw(void);
 
+/* Optional state override from Android dev_scene.txt (state=<id|base|auto>). */
+const char *lighting_dev_warp_state_override(void);
+
 /* Loads the TOML/factory config when entering a new place and returns the live editable scene. */
 const LightingScene *dev_lighting_sync_scene(u16 place);
 
