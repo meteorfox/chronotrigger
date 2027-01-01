@@ -45,7 +45,8 @@ static const SliderDef scene_sliders[] = {
     { "DIR S",  0.30f, 2.50f, 0.05f, 2, 4, OFF_T(dir_shadow_scale, LIGHT_MOOD_DIR_SHADOW_SCL) },
     { "GLOW",   0.00f, 1.00f, 0.02f, 2, 0, OFF_T(warmth_lift, LIGHT_MOOD_WARMTH_LIFT) },
     { "CLD SHD", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(cloud_shadow, LIGHT_MOOD_CLOUD_SHADOW) },
-    { "WTR SHM", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(water_shimmer, LIGHT_MOOD_WATER_SHIMMER) }
+    { "WTR SHM", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(water_shimmer, LIGHT_MOOD_WATER_SHIMMER) },
+    { "CANOPY",  0.00f, 1.00f, 0.05f, 2, 2, OFF_T(canopy_dapple, LIGHT_MOOD_CANOPY_DAPPLE) }
 };
 
 static const SliderDef light_sliders[] = {
@@ -60,6 +61,7 @@ static const SliderDef light_sliders[] = {
     { "CORE",    0.00f, 3.00f, 0.05f, 2, 0, OFF_S(core_intensity) },
     { "ANGLE",   0.00f, 360.0f, 5.00f, 0, 4, OFF_S(dir_angle) },
     { "CONE",   10.00f, 85.00f, 2.00f, 0, 4, OFF_S(cone_deg) },
+    { "SHAFT",   0.00f, 1.00f, 0.05f, 2, 0, OFF_S(shaft_strength) },
     { "WIDTH",   4.00f, 120.0f, 2.00f, 0, 4, OFF_S(width) }
 };
 
@@ -140,8 +142,10 @@ void dev_ui_tab_sliders(const SliderDef **out_defs, int *out_count)
             int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                     ? dev_ui.selected_source : 0;
             int sh = dev_ui.live_scene.sources[src].shape;
-            *out_count = (sh == NSHVC_LIGHT_AREA) ? 12 : (sh == NSHVC_LIGHT_SPOT) ? 11 : 9;
+            *out_count = (sh == NSHVC_LIGHT_AREA) ? 13 : (sh == NSHVC_LIGHT_SPOT) ? 12 : 9;
         }
+    } else if (dev_ui.current_tab == TAB_BLK) {
+        dev_ui_blockers_sliders(out_defs, out_count);
     } else if (dev_ui.current_tab == TAB_FX) {
         *out_defs = fx_sliders;
         *out_count = dev_ui.live_scene.emitter_count > 0
@@ -240,6 +244,11 @@ float dev_ui_slider_get(int idx)
         }
         return *(const float *)((const u8 *)&dev_ui.live_scene.sources[src] + s->offset);
     }
+    if (dev_ui.current_tab == TAB_BLK) {
+        int bi = (dev_ui.selected_blocker >= 0 && dev_ui.selected_blocker < dev_ui.live_scene.blocker_count)
+               ? dev_ui.selected_blocker : 0;
+        return *(const float *)((const u8 *)&dev_ui.live_scene.blockers[bi] + s->offset);
+    }
     if (dev_ui.current_tab == TAB_FX && idx > 0) {
         int em = (dev_ui.selected_emitter >= 0 && dev_ui.selected_emitter < dev_ui.live_scene.emitter_count)
                ? dev_ui.selected_emitter : 0;
@@ -283,6 +292,15 @@ float dev_ui_slider_get_saved(int idx, bool *out_has_baseline)
         }
         return *(const float *)((const u8 *)&dev_ui.source_baselines[src] + s->offset);
     }
+    if (dev_ui.current_tab == TAB_BLK) {
+        int bi = (dev_ui.selected_blocker >= 0 && dev_ui.selected_blocker < dev_ui.live_scene.blocker_count)
+               ? dev_ui.selected_blocker : 0;
+        if (bi < dev_ui.saved_scene.blocker_count) {
+            return *(const float *)((const u8 *)&dev_ui.saved_scene.blockers[bi] + s->offset);
+        }
+        if (out_has_baseline) *out_has_baseline = false;
+        return 0.0f;
+    }
     if (dev_ui.current_tab == TAB_FX && idx > 0) {
         int em = (dev_ui.selected_emitter >= 0 && dev_ui.selected_emitter < dev_ui.live_scene.emitter_count)
                ? dev_ui.selected_emitter : 0;
@@ -325,6 +343,12 @@ void dev_ui_slider_set(int idx, float val)
         }
         *(float *)((u8 *)&dev_ui.live_scene.sources[src] + s->offset) = val;
         lighting_source_detach_if_modified(&dev_ui.live_scene.sources[src]);
+        return;
+    }
+    if (dev_ui.current_tab == TAB_BLK) {
+        int bi = (dev_ui.selected_blocker >= 0 && dev_ui.selected_blocker < dev_ui.live_scene.blocker_count)
+               ? dev_ui.selected_blocker : 0;
+        *(float *)((u8 *)&dev_ui.live_scene.blockers[bi] + s->offset) = val;
         return;
     }
     if (dev_ui.current_tab == TAB_FX && idx > 0) {
@@ -606,6 +630,11 @@ static bool sources_tuning_equal(const LightSourceTuning *a, const LightSourceTu
         || fabsf(a->radius - b->radius) >= 1e-2f || fabsf(a->inner_radius - b->inner_radius) >= 1e-2f
         || fabsf(a->intensity - b->intensity) >= 1e-3f || fabsf(a->falloff - b->falloff) >= 1e-3f
         || fabsf(a->flicker_amt - b->flicker_amt) >= 1e-3f || fabsf(a->core_intensity - b->core_intensity) >= 1e-3f
+        || fabsf(a->shaft_strength - b->shaft_strength) >= 1e-3f
+        || a->has_particles != b->has_particles
+        || (a->has_particles && (a->particle_kind != b->particle_kind
+                                 || fabsf(a->particle_rate - b->particle_rate) >= 0.05f
+                                 || fabsf(a->particle_alpha - b->particle_alpha) >= 1e-3f))
         || a->floor_up != b->floor_up || a->sigil_glow != b->sigil_glow || a->bg_only != b->bg_only) {
         return false;
     }

@@ -452,6 +452,8 @@ static void apply_preset_kv(LightingPreset *p, const char *k, const char *v)
         if (parse_bool(v, &bv)) {
             p->indoor = bv;
         }
+    } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+        p->canopy_dapple = fv;
     }
 }
 
@@ -557,6 +559,27 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->cone_deg = fv;
     } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
         src->width = fv;
+    } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
+        src->shaft_strength = fv;
+    } else if (lc_str_ieq(k, "particles")) {
+        char pb[32];
+        if (parse_string(v, pb, sizeof pb)) {
+            if (pb[0] == '\0' || lc_str_ieq(pb, "none") || lc_str_ieq(pb, "off")) {
+                src->has_particles = false;
+            } else {
+                int pk = parse_particle_kind(v, -1);
+                if (pk >= 0) {
+                    src->has_particles = true;
+                    src->particle_kind = pk;
+                    if (src->particle_rate <= 0.0f) src->particle_rate = 4.0f;
+                    if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.70f;
+                }
+            }
+        }
+    } else if (lc_str_ieq(k, "particle_rate") && parse_float(v, &fv)) {
+        src->particle_rate = fv;
+    } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
+        src->particle_alpha = fv;
     } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
         src->floor_up = bv;
     } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
@@ -638,7 +661,8 @@ enum {
     SEC_TILE_LIGHT = 4,
     SEC_PROP_SHADOW = 5,
     SEC_STATE = 6,
-    SEC_PARTICLE = 7
+    SEC_PARTICLE = 7,
+    SEC_BLOCKER = 8
 };
 
 void lighting_config_load_scene(u16 place, LightingScene *out)
@@ -667,6 +691,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     bool cleared_lights = false;
     bool cleared_tile_rules = false;
     bool cleared_props = false;
+    bool cleared_blockers = false;
     bool cleared_states = false;
     bool cleared_emitters = false;
     u32 em_set_mask[LIGHT_EMITTERS_MAX];
@@ -745,6 +770,23 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                     PropShadow *dst = &out->prop_shadows[out->prop_shadow_count++];
                     *dst = (PropShadow){ 128.0f, 128.0f, 10.0f, 5.0f, 28.0f, 0.85f, "" };
                     sec = SEC_PROP_SHADOW;
+                } else {
+                    sec = SEC_ROOT;
+                }
+            } else if (lc_str_ieq(s, "[[blockers]]")) {
+                if (!cleared_blockers) {
+                    out->blocker_count = 0;
+                    cleared_blockers = true;
+                }
+                if (out->blocker_count < LIGHT_BLOCKERS_MAX) {
+                    LightBlocker *dst = &out->blockers[out->blocker_count++];
+                    memset(dst, 0, sizeof *dst);
+                    snprintf(dst->name, sizeof dst->name, "WALL %d", out->blocker_count);
+                    dst->x0 = 112.0f; dst->y0 = 64.0f;
+                    dst->x1 = 112.0f; dst->y1 = 144.0f;
+                    dst->opacity = 1.0f;
+                    dst->softness = 6.0f;
+                    sec = SEC_BLOCKER;
                 } else {
                     sec = SEC_ROOT;
                 }
@@ -846,6 +888,8 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 out->cloud_shadow = fv;
             } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
                 out->water_shimmer = fv;
+            } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+                out->canopy_dapple = fv;
             }
         } else if (sec == SEC_SOURCE && out->source_count > 0) {
             int si = out->source_count - 1;
@@ -882,6 +926,13 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1u << 12))) src->dir_angle = t->dir_angle;
                         if (!(m & (1u << 13))) src->cone_deg = t->cone_deg;
                         if (!(m & (1u << 14))) src->width = t->width;
+                        if (!(m & (1u << 15))) src->shaft_strength = t->shaft_strength;
+                        if (!(m & (1u << 16))) {
+                            src->has_particles = t->has_particles;
+                            src->particle_kind = t->particle_kind;
+                        }
+                        if (!(m & (1u << 17))) src->particle_rate = t->particle_rate;
+                        if (!(m & (1u << 18))) src->particle_alpha = t->particle_alpha;
                     } else {
                         fprintf(stderr, "lighting: unknown light preset '%s' in place 0x%03X\n",
                                 pid, (unsigned)place);
@@ -923,6 +974,32 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "width") && parse_float(v, &fv)) {
                 src->width = fv;
                 src_set_mask[si] |= (1u << 14);
+            } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
+                src->shaft_strength = fv;
+                src_set_mask[si] |= (1u << 15);
+            } else if (lc_str_ieq(k, "particles")) {
+                char pb[32];
+                if (parse_string(v, pb, sizeof pb)) {
+                    if (pb[0] == '\0' || lc_str_ieq(pb, "none") || lc_str_ieq(pb, "off")) {
+                        src->has_particles = false;
+                        src_set_mask[si] |= (1u << 16);
+                    } else {
+                        int pk = parse_particle_kind(v, -1);
+                        if (pk >= 0) {
+                            src->has_particles = true;
+                            src->particle_kind = pk;
+                            if (src->particle_rate <= 0.0f) src->particle_rate = 4.0f;
+                            if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.70f;
+                            src_set_mask[si] |= (1u << 16);
+                        }
+                    }
+                }
+            } else if (lc_str_ieq(k, "particle_rate") && parse_float(v, &fv)) {
+                src->particle_rate = fv;
+                src_set_mask[si] |= (1u << 17);
+            } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
+                src->particle_alpha = fv;
+                src_set_mask[si] |= (1u << 18);
             } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
                 src->floor_up = bv;
                 src_set_mask[si] |= (1u << 8);
@@ -999,6 +1076,29 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 ps->opacity_scale = fv;
             } else if (lc_str_ieq(k, "only_when")) {
                 parse_string(v, ps->only_when, sizeof ps->only_when);
+            }
+        } else if (sec == SEC_BLOCKER && out->blocker_count > 0) {
+            LightBlocker *bl = &out->blockers[out->blocker_count - 1];
+            if (lc_str_ieq(k, "name") || lc_str_ieq(k, "label")) {
+                parse_string(v, bl->name, sizeof bl->name);
+            } else if (lc_str_ieq(k, "x0") && parse_float(v, &fv)) {
+                bl->x0 = fv;
+            } else if (lc_str_ieq(k, "y0") && parse_float(v, &fv)) {
+                bl->y0 = fv;
+            } else if (lc_str_ieq(k, "x1") && parse_float(v, &fv)) {
+                bl->x1 = fv;
+            } else if (lc_str_ieq(k, "y1") && parse_float(v, &fv)) {
+                bl->y1 = fv;
+            } else if (lc_str_ieq(k, "p0") && parse_float_array(v, arr, 2) == 2) {
+                bl->x0 = arr[0]; bl->y0 = arr[1];
+            } else if (lc_str_ieq(k, "p1") && parse_float_array(v, arr, 2) == 2) {
+                bl->x1 = arr[0]; bl->y1 = arr[1];
+            } else if (lc_str_ieq(k, "opacity") && parse_float(v, &fv)) {
+                bl->opacity = fv;
+            } else if (lc_str_ieq(k, "softness") && parse_float(v, &fv)) {
+                bl->softness = fv;
+            } else if (lc_str_ieq(k, "only_when")) {
+                parse_string(v, bl->only_when, sizeof bl->only_when);
             }
         } else if (sec == SEC_STATE && out->state_count > 0) {
             LightingState *st = &out->states[out->state_count - 1];
@@ -1114,6 +1214,9 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "water_shimmer") && parse_float(v, &fv)) {
                 st->water_shimmer = fv;
                 st->mood_mask |= LIGHT_MOOD_WATER_SHIMMER;
+            } else if (lc_str_ieq(k, "canopy_dapple") && parse_float(v, &fv)) {
+                st->canopy_dapple = fv;
+                st->mood_mask |= LIGHT_MOOD_CANOPY_DAPPLE;
             }
         } else if (sec == SEC_PARTICLE && out->emitter_count > 0) {
             int ei = out->emitter_count - 1;
@@ -1203,6 +1306,13 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 12))) ds->dir_angle = fs->dir_angle;
             if (!(m & (1u << 13))) ds->cone_deg = fs->cone_deg;
             if (!(m & (1u << 14))) ds->width = fs->width;
+            if (!(m & (1u << 15))) ds->shaft_strength = fs->shaft_strength;
+            if (!(m & (1u << 16))) {
+                ds->has_particles = fs->has_particles;
+                ds->particle_kind = fs->particle_kind;
+            }
+            if (!(m & (1u << 17))) ds->particle_rate = fs->particle_rate;
+            if (!(m & (1u << 18))) ds->particle_alpha = fs->particle_alpha;
         }
     }
     for (int i = 0; i < out->source_count; i++) {
@@ -1414,6 +1524,9 @@ bool lighting_config_save_scene(const LightingScene *in)
     if (sc.water_shimmer > 0.005f) {
         fprintf(f, "water_shimmer = %.2f\n", nz(sc.water_shimmer));
     }
+    if (sc.canopy_dapple > 0.005f) {
+        fprintf(f, "canopy_dapple = %.2f\n", nz(sc.canopy_dapple));
+    }
 
     for (int i = 0; i < sc.state_count; i++) {
         const LightingState *st = &sc.states[i];
@@ -1512,6 +1625,9 @@ bool lighting_config_save_scene(const LightingScene *in)
         if (st->mood_mask & LIGHT_MOOD_WATER_SHIMMER) {
             fprintf(f, "water_shimmer = %.2f\n", st->water_shimmer);
         }
+        if (st->mood_mask & LIGHT_MOOD_CANOPY_DAPPLE) {
+            fprintf(f, "canopy_dapple = %.2f\n", st->canopy_dapple);
+        }
     }
 
     for (int i = 0; i < sc.source_count; i++) {
@@ -1547,6 +1663,13 @@ bool lighting_config_save_scene(const LightingScene *in)
             if (s->shape == NSHVC_LIGHT_AREA) {
                 fprintf(f, "width = %.1f\n", nz(s->width));
             }
+            if (s->shaft_strength > 0.005f) {
+                fprintf(f, "shaft = %.2f\n", nz(s->shaft_strength));
+            }
+        }
+        if (s->has_particles) {
+            fprintf(f, "particles = \"%s\"\nparticle_rate = %.1f\nparticle_alpha = %.2f\n",
+                    particle_kind_name(s->particle_kind), nz(s->particle_rate), nz(s->particle_alpha));
         }
         if (s->floor_up)   fprintf(f, "floor_up = true\n");
         if (s->sigil_glow) fprintf(f, "sigil_glow = true\n");
@@ -1617,6 +1740,27 @@ bool lighting_config_save_scene(const LightingScene *in)
                 ps->wx, ps->wy, ps->rx, ps->ry, ps->height, ps->opacity_scale);
         if (ps->only_when[0] != '\0') {
             fprintf(f, "only_when = \"%s\"\n", ps->only_when);
+        }
+    }
+
+    for (int i = 0; i < sc.blocker_count; i++) {
+        const LightBlocker *bl = &sc.blockers[i];
+        fprintf(f,
+                "\n[[blockers]]\n"
+                "name = \"%s\"\n"
+                "x0 = %.1f\n"
+                "y0 = %.1f\n"
+                "x1 = %.1f\n"
+                "y1 = %.1f\n",
+                bl->name, nz(bl->x0), nz(bl->y0), nz(bl->x1), nz(bl->y1));
+        if (fabsf(bl->opacity - 1.0f) > 0.005f) {
+            fprintf(f, "opacity = %.2f\n", nz(bl->opacity));
+        }
+        if (fabsf(bl->softness - 6.0f) > 0.05f) {
+            fprintf(f, "softness = %.1f\n", nz(bl->softness));
+        }
+        if (bl->only_when[0] != '\0') {
+            fprintf(f, "only_when = \"%s\"\n", bl->only_when);
         }
     }
 

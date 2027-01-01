@@ -1,9 +1,9 @@
 /*
- * dev_lighting_ui.c: 5-tab interactive lighting & FX editor HUD lifecycle,
+ * dev_lighting_ui.c: 6-tab interactive lighting & FX editor HUD lifecycle,
  * input controller, overlay presentation, and lighting.h editor facade.
  *
  * Toggleable with F9 at any time (or launched open via --light-editor / CT_LIGHT_EDITOR=1).
- * Organized into GLOBAL, SCENE, LIGHT, SPRITE, and FX panes, with live [SAVE], [RELOAD], and [RESET]
+ * Organized into GLOBAL, SCENE, LIGHT, BLK, SPRITE, and FX panes, with live [SAVE], [RELOAD], and [RESET]
  * backed by TOML files in lighting/ and immutable built-in defaults.
  * Keeps no gameplay state (excluded from state/run-ahead in CMakeLists.txt).
  */
@@ -35,7 +35,8 @@ DevUiState dev_ui = {
     .hover_ctrl = HOVER_NONE,
     .last_mode = LIGHTING_OFF,
     .last_on_mode = LIGHTING_SMOOTH,
-    .stamp_kind = -1
+    .stamp_kind = -1,
+    .blocker_snap_hv = true
 };
 
 static nshvc_image overlay_img;
@@ -87,6 +88,8 @@ static void ensure_init(void)
             dev_ui.current_tab = TAB_SCENE;
         } else if (strcmp(tab, "light") == 0) {
             dev_ui.current_tab = TAB_LIGHT;
+        } else if (strcmp(tab, "blockers") == 0 || strcmp(tab, "blk") == 0) {
+            dev_ui.current_tab = TAB_BLK;
         } else if (strcmp(tab, "sprite") == 0) {
             dev_ui.current_tab = TAB_SPRITE;
         } else if (strcmp(tab, "fx") == 0) {
@@ -297,10 +300,13 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
                 new_hover_ctrl = HOVER_GUIDES;
             }
         } else if (ly >= TABS_Y && ly < TABS_Y + TABS_H) {
+            static const int tab_hover_ids[TAB_COUNT] = {
+                HOVER_TAB_GLOBAL, HOVER_TAB_SCENE, HOVER_TAB_LIGHT, HOVER_TAB_BLK, HOVER_TAB_SPRITE, HOVER_TAB_FX
+            };
             for (int t = 0; t < TAB_COUNT; t++) {
                 int tx = PAD_X + t * (tab_w + 2);
                 if (lx >= tx && lx < tx + tab_w) {
-                    new_hover_ctrl = (t == TAB_FX) ? HOVER_TAB_FX : (HOVER_TAB_GLOBAL + t);
+                    new_hover_ctrl = tab_hover_ids[t];
                 }
             }
         } else if (has_state_bar && ly >= STATE_Y && ly < STATE_Y + STATE_H) {
@@ -309,6 +315,9 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
             } else if (lx >= PANEL_W - PAD_X - 26 && lx < PANEL_W - PAD_X) {
                 new_hover_ctrl = HOVER_STATE_NEXT;
             }
+        } else if (dev_ui.current_tab == TAB_BLK &&
+                   (new_hover_ctrl = dev_ui_blockers_hit_test_panel(lx, ly)) != HOVER_NONE) {
+            /* Handled by Wall Blocker tab controls */
         } else if (dev_ui.current_tab == TAB_FX &&
                    (new_hover_ctrl = dev_ui_fx_hit_test_panel(lx, ly)) != HOVER_NONE) {
             /* Handled by FX tab controls */
@@ -342,6 +351,8 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
                 new_hover_ctrl = HOVER_LIGHT_PASTE_NEW;
             } else if (lx >= CP_PASTE_ON_X && lx < CP_PASTE_ON_X + CP_PASTE_ON_W) {
                 new_hover_ctrl = HOVER_LIGHT_PASTE_ON;
+            } else if (lx >= CP_MOTES_X && lx < CP_MOTES_X + CP_MOTES_W) {
+                new_hover_ctrl = HOVER_LIGHT_MOTES;
             }
         } else if (dev_ui.current_tab == TAB_LIGHT && ly >= prs_y && ly < prs_y + PRS_H) {
             if (lx >= PRS_ERA_X && lx < PRS_ERA_X + PRS_ERA_W) {
@@ -412,6 +423,9 @@ static void toggle_shadow_style(void)
 
 static void handle_panel_click(float lx)
 {
+    if (dev_ui.current_tab == TAB_BLK && dev_ui_blockers_handle_panel_click(dev_ui.hover_ctrl)) {
+        return;
+    }
     if (dev_ui.current_tab == TAB_FX && dev_ui_fx_handle_panel_click(dev_ui.hover_ctrl)) {
         return;
     }
@@ -449,10 +463,12 @@ static void handle_panel_click(float lx)
     case HOVER_TAB_GLOBAL:
     case HOVER_TAB_SCENE:
     case HOVER_TAB_LIGHT:
+    case HOVER_TAB_BLK:
     case HOVER_TAB_SPRITE:
     case HOVER_TAB_FX:
-        dev_ui.current_tab = (dev_ui.hover_ctrl == HOVER_TAB_FX)
-                           ? TAB_FX
+        dev_ui.current_tab = (dev_ui.hover_ctrl == HOVER_TAB_FX)     ? TAB_FX
+                           : (dev_ui.hover_ctrl == HOVER_TAB_BLK)    ? TAB_BLK
+                           : (dev_ui.hover_ctrl == HOVER_TAB_SPRITE) ? TAB_SPRITE
                            : (dev_ui.hover_ctrl - HOVER_TAB_GLOBAL);
         dev_ui.active_slider = -1;
         dev_ui.preset_dropdown_open = false;
@@ -464,6 +480,10 @@ static void handle_panel_click(float lx)
             dev_ui.aiming_light = false;
         } else {
             dev_ui_sync_selected_light();
+        }
+        if (dev_ui.current_tab != TAB_BLK) {
+            dev_ui.blocker_draw_mode = false;
+            dev_ui.blocker_drag_mode = BLK_DRAG_NONE;
         }
         if (dev_ui.current_tab != TAB_FX) {
             dev_ui.stamp_kind = -1;
@@ -532,6 +552,40 @@ static void handle_panel_click(float lx)
     case HOVER_LIGHT_PASTE_ON:
         dev_ui_paste_onto_selected_light();
         break;
+    case HOVER_LIGHT_MOTES:
+        if (dev_ui.live_scene.source_count > 0 &&
+            dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count) {
+            static const int mote_cycle[] = {
+                PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, PARTICLE_SPORES, PARTICLE_SPARKS
+            };
+            LightSourceTuning *s = &dev_ui.live_scene.sources[dev_ui.selected_source];
+            if (!s->has_particles) {
+                s->has_particles = true;
+                s->particle_kind = mote_cycle[0];
+                s->particle_rate = 4.0f;
+                s->particle_alpha = 0.72f;
+            } else {
+                int next = -1;
+                for (int mi = 0; mi < 5; mi++) {
+                    if (s->particle_kind == mote_cycle[mi]) {
+                        next = mi + 1;
+                        break;
+                    }
+                }
+                if (next < 0 || next >= 5) {
+                    s->has_particles = false;
+                    s->particle_rate = 0.0f;
+                    s->particle_alpha = 0.0f;
+                } else {
+                    s->particle_kind = mote_cycle[next];
+                    if (s->particle_rate <= 0.1f) s->particle_rate = 4.0f;
+                    if (s->particle_alpha <= 0.1f) s->particle_alpha = 0.72f;
+                }
+            }
+            lighting_source_detach_if_modified(s);
+            dev_ui.dirty = true;
+        }
+        break;
     case HOVER_PRS_ERA:
         dev_ui_cycle_preset_era(1);
         dev_ui.preset_dropdown_hover = -1;
@@ -596,6 +650,11 @@ static void handle_panel_click(float lx)
             dev_ui.stamp_kind = -1;
             dev_ui.stamp_dragging = false;
             dev_ui.fx_drag_mode = FX_DRAG_NONE;
+            dev_ui.blocker_draw_mode = false;
+            dev_ui.blocker_drag_mode = BLK_DRAG_NONE;
+            if (dev_ui.selected_blocker >= dev_ui.live_scene.blocker_count) {
+                dev_ui.selected_blocker = 0;
+            }
             dev_ui_sync_selected_light();
         }
         dev_ui_set_flash(FLASH_RESET);
@@ -854,6 +913,7 @@ bool dev_lighting_update(const nshvc_input *input)
     }
     if (dev_ui.active_slider < 0 && dev_ui.drag_light < 0 && dev_ui.drag_tile_rule < 0 &&
         !dev_ui.aiming_light && dev_ui.fx_drag_mode == FX_DRAG_NONE && !dev_ui.stamp_dragging &&
+        dev_ui.blocker_drag_mode == BLK_DRAG_NONE &&
         lighting_config_poll_changes()) {
         reload_current_scene();
         dev_ui_set_flash(FLASH_RELOADED);
@@ -874,6 +934,8 @@ bool dev_lighting_update(const nshvc_input *input)
         dev_ui.stamp_kind = -1;
         dev_ui.stamp_dragging = false;
         dev_ui.fx_drag_mode = FX_DRAG_NONE;
+        dev_ui.blocker_draw_mode = false;
+        dev_ui.blocker_drag_mode = BLK_DRAG_NONE;
         dev_ui.space_bypass = false;
         return false;
     }
@@ -941,6 +1003,12 @@ bool dev_lighting_update(const nshvc_input *input)
     }
 
     bool canvas_consumed = dd_consumed_press;
+    if ((dev_ui.current_tab == TAB_BLK || dev_ui.blocker_drag_mode != BLK_DRAG_NONE) &&
+        !dd_consumed_press && dev_ui.active_slider < 0) {
+        if (dev_ui_blockers_handle_world(input, pressed, down, rdown, inside)) {
+            canvas_consumed = true;
+        }
+    }
     if ((dev_ui.current_tab == TAB_FX || dev_ui.dummy_party_on ||
          dev_ui.fx_drag_mode != FX_DRAG_NONE || dev_ui.stamp_dragging) &&
         !dd_consumed_press && dev_ui.active_slider < 0) {

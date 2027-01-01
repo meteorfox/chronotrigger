@@ -576,10 +576,14 @@ void lighting_state_apply_preset(LightingState *st, int preset_index)
     st->rim_strength = p->rim_strength;
     st->body_shade = p->body_shade;
     st->contact_ao = p->contact_ao;
+    st->canopy_dapple = p->canopy_dapple;
     st->mood_mask |= LIGHT_MOOD_AMBIENT | LIGHT_MOOD_DIR_COLOR | LIGHT_MOOD_DIR_INTENSITY
                   | LIGHT_MOOD_DIR_ANGLE | LIGHT_MOOD_DIR_SHADOW_SCL | LIGHT_MOOD_WARMTH_LIFT
                   | LIGHT_MOOD_SHADOW_OPACITY | LIGHT_MOOD_SHADOW_LENGTH | LIGHT_MOOD_SHADOW_SOFTNESS
                   | LIGHT_MOOD_RIM_STRENGTH | LIGHT_MOOD_BODY_SHADE | LIGHT_MOOD_CONTACT_AO;
+    if (p->canopy_dapple > 0.001f) {
+        st->mood_mask |= LIGHT_MOOD_CANOPY_DAPPLE;
+    }
 }
 
 void lighting_scene_apply_preset(LightingScene *sc, int preset_index)
@@ -610,6 +614,7 @@ void lighting_scene_apply_preset(LightingScene *sc, int preset_index)
     sc->rim_strength = p->rim_strength;
     sc->body_shade = p->body_shade;
     sc->contact_ao = p->contact_ao;
+    sc->canopy_dapple = p->canopy_dapple;
 }
 
 void lighting_config_factory_scene(u16 place, LightingScene *out)

@@ -260,6 +260,7 @@ static void build_scene_lighting(nshvc_lighting *L,
     float contact_ao       = S->contact_ao;
     float cloud_shadow     = S->cloud_shadow;
     float water_shimmer    = S->water_shimmer;
+    float canopy_dapple    = S->canopy_dapple;
 
     for (int i = 0; i < S->state_count && i < LIGHT_STATES_MAX; i++) {
         float w = smooth_w[i];
@@ -291,6 +292,7 @@ static void build_scene_lighting(nshvc_lighting *L,
         if (m & LIGHT_MOOD_CONTACT_AO)      contact_ao       = lerpf(contact_ao, st->contact_ao, w);
         if (m & LIGHT_MOOD_CLOUD_SHADOW)    cloud_shadow     = lerpf(cloud_shadow, st->cloud_shadow, w);
         if (m & LIGHT_MOOD_WATER_SHIMMER)   water_shimmer    = lerpf(water_shimmer, st->water_shimmer, w);
+        if (m & LIGHT_MOOD_CANOPY_DAPPLE)   canopy_dapple    = lerpf(canopy_dapple, st->canopy_dapple, w);
     }
 
     float rad_angle = dir_angle * DEG_TO_RAD;
@@ -343,6 +345,7 @@ static void build_scene_lighting(nshvc_lighting *L,
                          ? NSHVC_LIGHT_BG2
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2);
         L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
+        L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
         L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
         L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     } else {
@@ -351,6 +354,7 @@ static void build_scene_lighting(nshvc_lighting *L,
                          ? (NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP)
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP);
         L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
+        L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
         L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
         L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     }
@@ -441,7 +445,8 @@ static void build_scene_lighting(nshvc_lighting *L,
             .shimmer = shm,
             .dir_angle = pl_angle,
             .cone_deg = src->cone_deg,
-            .width = src->width * pl->radius_scale
+            .width = src->width * pl->radius_scale,
+            .shaft_strength = src->shaft_strength
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -526,7 +531,8 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .shimmer = shm,
                             .dir_angle = src->dir_angle,
                             .cone_deg = src->cone_deg,
-                            .width = src->width * tr->scale
+                            .width = src->width * tr->scale,
+                            .shaft_strength = src->shaft_strength
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){
@@ -653,9 +659,11 @@ void lighting_draw_scene(void)
     nshvc_point_light lights[NSHVC_LIGHTS_MAX];
     nshvc_shadow_caster shadows[NSHVC_SHADOWS_MAX];
     nshvc_rect unlit_rects[NSHVC_UNLIT_RECTS_MAX];
+    nshvc_light_blocker blockers[NSHVC_BLOCKERS_MAX];
     uint32_t light_count = 0;
     uint32_t shadow_count = 0;
     uint32_t unlit_rect_count = 0;
+    uint32_t blocker_count = 0;
 
     ls_collect_unlit_rects(unlit_rects, &unlit_rect_count, battle, world);
 
@@ -669,6 +677,7 @@ void lighting_draw_scene(void)
         .shadows = shadows,
         .unlit_rects = unlit_rects,
         .unlit_rect_count = unlit_rect_count,
+        .blockers = blockers,
         .debug_guides = editor_guides_on() ? 1 : 0
     };
 
@@ -677,6 +686,9 @@ void lighting_draw_scene(void)
     const LightingGlobal *G = lighting_config_global();
     build_scene_lighting(&L, lights, &light_count, shadows, &shadow_count,
                          smooth_w, S, G, t, world);
+    if (!battle) {
+        ls_collect_light_blockers(S, smooth_w, world, blockers, &blocker_count);
+    }
     if (battle) {
         lighting_battle_apply(&L, lights, &light_count, shadows, shadow_count, G, t);
     }
@@ -684,10 +696,12 @@ void lighting_draw_scene(void)
     bool bypass_fx = editor_bypass_particles();
     if (bypass_fx) {
         L.water_shimmer = 0.0f;
+        L.canopy_dapple = 0.0f;
     }
 
     L.light_count = light_count;
     L.shadow_count = shadow_count;
+    L.blocker_count = blocker_count;
     nshvc_lighting_set(&L);
 
     if (settings_particles() && !bypass_fx) {
