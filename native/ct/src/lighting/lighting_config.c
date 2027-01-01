@@ -157,6 +157,22 @@ void lc_sanitize_source(LightSourceTuning *s)
                       ? lc_clampf_safe(s->shaft_contrast, 0.0f, 1.0f, 0.72f) : 0.72f;
     s->shaft_streaks = (s->shaft_streaks > 0.5f)
                      ? lc_clampf_safe(s->shaft_streaks, 2.0f, 10.0f, 4.0f) : 4.0f;
+    if (s->shaft_profile[0] == '\0') {
+        lc_copy_str(s->shaft_profile, sizeof s->shaft_profile, "fluted");
+    }
+    if (s->shaft_motion < LIGHT_SHAFT_MOTION_AUTO || s->shaft_motion > NSHVC_SHAFT_MOTION_SWELL) {
+        s->shaft_motion = LIGHT_SHAFT_MOTION_AUTO;
+    }
+    s->shaft_blur = lc_clampf_safe(s->shaft_blur, 0.0f, 1.0f, 0.45f);
+    s->shaft_gobo = lc_clampf_safe(s->shaft_gobo, 0.0f, 1.0f, 0.0f);
+    s->shaft_uv_scale = (s->shaft_uv_scale > 0.01f)
+                      ? lc_clampf_safe(s->shaft_uv_scale, 0.25f, 4.0f, 1.0f) : 1.0f;
+    if (!isfinite(s->shaft_uv_offset)) {
+        s->shaft_uv_offset = 0.0f;
+    } else {
+        s->shaft_uv_offset = fmodf(s->shaft_uv_offset, 1.0f);
+        if (s->shaft_uv_offset < 0.0f) s->shaft_uv_offset += 1.0f;
+    }
     if (s->has_particles) {
         if (s->particle_kind < PARTICLE_EMBERS || s->particle_kind > PARTICLE_ERA_SNOW) {
             s->particle_kind = PARTICLE_DUST;
@@ -178,6 +194,93 @@ void lc_sanitize_light_template(LightTemplate *lt)
 {
     lt->era_index = lc_parse_era_index(lt->era);
     lc_sanitize_source(&lt->tuning);
+}
+
+static float smoothstep01_lc(float x)
+{
+    if (x <= 0.0f) return 0.0f;
+    if (x >= 1.0f) return 1.0f;
+    return x * x * (3.0f - 2.0f * x);
+}
+
+void lc_sanitize_shaft_profile(ShaftProfileDef *p)
+{
+    if (p->id[0] == '\0') {
+        lc_copy_str(p->id, sizeof p->id, "profile");
+    }
+    if (p->label[0] == '\0') {
+        lc_copy_str(p->label, sizeof p->label, p->id);
+    }
+    p->edge_softness = lc_clampf_safe(p->edge_softness, 0.0f, 0.15f, 0.015f);
+    if (p->default_motion < NSHVC_SHAFT_MOTION_NONE || p->default_motion > NSHVC_SHAFT_MOTION_SWELL) {
+        p->default_motion = NSHVC_SHAFT_MOTION_NONE;
+    }
+    if (p->span_count < 0) p->span_count = 0;
+    if (p->span_count > LIGHT_SHAFT_SPANS_MAX) p->span_count = LIGHT_SHAFT_SPANS_MAX;
+    for (int i = 0; i < p->span_count; i++) {
+        ShaftProfileSpan *sp = &p->spans[i];
+        sp->u0 = lc_clampf_safe(sp->u0, 0.0f, 1.0f, 0.0f);
+        sp->u1 = lc_clampf_safe(sp->u1, 0.0f, 1.0f, 1.0f);
+        if (sp->u1 < sp->u0) {
+            float tmp = sp->u0;
+            sp->u0 = sp->u1;
+            sp->u1 = tmp;
+        }
+        sp->alpha = lc_clampf_safe(sp->alpha, 0.0f, 1.0f, 1.0f);
+        sp->r = lc_clampf_safe(sp->r, 0.0f, 1.0f, 1.0f);
+        sp->g = lc_clampf_safe(sp->g, 0.0f, 1.0f, 1.0f);
+        sp->b = lc_clampf_safe(sp->b, 0.0f, 1.0f, 1.0f);
+    }
+}
+
+void lc_upload_shaft_profiles(void)
+{
+    uint32_t rgba[NSHVC_SHAFT_PROFILE_WIDTH];
+    for (int slot = 1; slot < lc_store.shaft_profile_count && slot < NSHVC_SHAFT_PROFILES_MAX; slot++) {
+        const ShaftProfileDef *p = &lc_store.shaft_profiles[slot];
+        float soft = p->edge_softness > 0.002f ? p->edge_softness : 0.002f;
+        for (int x = 0; x < NSHVC_SHAFT_PROFILE_WIDTH; x++) {
+            float u = ((float)x + 0.5f) / (float)NSHVC_SHAFT_PROFILE_WIDTH;
+            float a_out = 0.0f;
+            float wa = 0.0f, r_acc = 0.0f, g_acc = 0.0f, b_acc = 0.0f;
+            for (int si = 0; si < p->span_count; si++) {
+                const ShaftProfileSpan *sp = &p->spans[si];
+                float dl = smoothstep01_lc((u - (sp->u0 - soft)) / (2.0f * soft));
+                float dr = smoothstep01_lc(((sp->u1 + soft) - u) / (2.0f * soft));
+                float cov = dl * dr;
+                if (p->wrap) {
+                    /* Seam-wrap coverage near 0 and 1 for seamless drifting profiles. */
+                    float dl_p = smoothstep01_lc(((u + 1.0f) - (sp->u0 - soft)) / (2.0f * soft));
+                    float dr_p = smoothstep01_lc(((sp->u1 + soft) - (u + 1.0f)) / (2.0f * soft));
+                    float dl_m = smoothstep01_lc(((u - 1.0f) - (sp->u0 - soft)) / (2.0f * soft));
+                    float dr_m = smoothstep01_lc(((sp->u1 + soft) - (u - 1.0f)) / (2.0f * soft));
+                    float c_p = dl_p * dr_p;
+                    float c_m = dl_m * dr_m;
+                    if (c_p > cov) cov = c_p;
+                    if (c_m > cov) cov = c_m;
+                }
+                if (cov <= 0.001f) {
+                    continue;
+                }
+                float w = cov * sp->alpha;
+                if (w > a_out) a_out = w;
+                wa += w;
+                r_acc += w * sp->r;
+                g_acc += w * sp->g;
+                b_acc += w * sp->b;
+            }
+            float rr = wa > 1e-4f ? r_acc / wa : 1.0f;
+            float gg = wa > 1e-4f ? g_acc / wa : 1.0f;
+            float bb = wa > 1e-4f ? b_acc / wa : 1.0f;
+            uint32_t au = (uint32_t)(lc_clampf_safe(a_out, 0.0f, 1.0f, 0.0f) * 255.0f + 0.5f);
+            uint32_t ru = (uint32_t)(lc_clampf_safe(rr,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            uint32_t gu = (uint32_t)(lc_clampf_safe(gg,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            uint32_t bu = (uint32_t)(lc_clampf_safe(bb,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            rgba[x] = (au << 24) | (ru << 16) | (gu << 8) | bu;
+        }
+        nshvc_lighting_shaft_profile_set((uint8_t)slot, rgba, NSHVC_SHAFT_PROFILE_WIDTH,
+                                         p->wrap ? NSHVC_SHAFT_PROFILE_WRAP : 0u);
+    }
 }
 
 void lc_sanitize_state(LightingState *st, int index)
@@ -422,6 +525,9 @@ static u64 compute_watch_signature(void)
     snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
     h = fnv1a_u64(h, file_stat_hash(path));
 
+    snprintf(path, sizeof path, "%s/shaft_profiles.toml", lc_store.resolved_dir);
+    h = fnv1a_u64(h, file_stat_hash(path));
+
     /* Order-independent accumulator over all .toml files in lighting/scenes/. */
     char scenes_dir[1100];
     snprintf(scenes_dir, sizeof scenes_dir, "%s/scenes", lc_store.resolved_dir);
@@ -631,6 +737,8 @@ static void reload_catalogs(void)
 {
     lc_load_global_toml();
     lc_load_presets_toml();
+    lc_load_shaft_profiles_toml();
+    lc_upload_shaft_profiles();
     lc_load_light_presets_toml();
     if (lighting_config_find_preset(lc_store.live_global.default_preset) < 0) {
         lc_copy_str(lc_store.live_global.default_preset,
@@ -777,6 +885,55 @@ int lighting_config_guess_era_for_place(u16 place)
     return LIGHT_ERA_COMMON;
 }
 
+int lighting_config_shaft_profile_count(void)
+{
+    lighting_config_init();
+    return lc_store.shaft_profile_count;
+}
+
+const ShaftProfileDef *lighting_config_shaft_profile_at(int slot)
+{
+    lighting_config_init();
+    if (slot < 0 || slot >= lc_store.shaft_profile_count) {
+        return &lc_store.shaft_profiles[0];
+    }
+    return &lc_store.shaft_profiles[slot];
+}
+
+int lighting_config_find_shaft_profile(const char *id)
+{
+    lighting_config_init();
+    if (id == NULL || id[0] == '\0' || lc_str_ieq(id, "fluted")) {
+        return 0;
+    }
+    for (int i = 1; i < lc_store.shaft_profile_count; i++) {
+        if (lc_str_ieq(lc_store.shaft_profiles[i].id, id)) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+void lighting_config_resolve_shaft(const LightSourceTuning *src,
+                                   uint8_t *out_prof, uint8_t *out_sec, uint8_t *out_motion)
+{
+    int prof = lighting_config_find_shaft_profile(src->shaft_profile);
+    const ShaftProfileDef *pd = lighting_config_shaft_profile_at(prof);
+    int motion = src->shaft_motion;
+    if (motion < NSHVC_SHAFT_MOTION_NONE || motion > NSHVC_SHAFT_MOTION_SWELL) {
+        motion = pd->default_motion;
+    }
+    int sec = 0;
+    if (src->shaft_secondary[0] != '\0') {
+        sec = lighting_config_find_shaft_profile(src->shaft_secondary);
+    } else if (pd->default_secondary[0] != '\0') {
+        sec = lighting_config_find_shaft_profile(pd->default_secondary);
+    }
+    if (out_prof)   *out_prof = (uint8_t)prof;
+    if (out_sec)    *out_sec = (uint8_t)sec;
+    if (out_motion) *out_motion = (uint8_t)motion;
+}
+
 int lighting_scene_find_source(const LightingScene *scene, const char *name)
 {
     if (scene == NULL || name == NULL) {
@@ -825,9 +982,17 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
     if (src->shape != NSHVC_LIGHT_POINT) {
         if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f ||
             fabsf(src->shaft_strength - b->shaft_strength) >= 1e-3f ||
-            (src->shaft_strength > 0.005f &&
+            ((src->shaft_strength > 0.005f || src->shaft_gobo > 0.005f) &&
              (fabsf(src->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
-              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f))) {
+              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f ||
+              !lc_str_ieq(src->shaft_profile, b->shaft_profile) ||
+              !lc_str_ieq(src->shaft_secondary, b->shaft_secondary) ||
+              src->shaft_motion != b->shaft_motion ||
+              fabsf(src->shaft_blur - b->shaft_blur) >= 1e-2f ||
+              fabsf(src->shaft_gobo - b->shaft_gobo) >= 1e-2f ||
+              fabsf(src->shaft_uv_scale - b->shaft_uv_scale) >= 1e-2f ||
+              fabsf(src->shaft_uv_offset - b->shaft_uv_offset) >= 1e-2f ||
+              src->shaft_mirror != b->shaft_mirror))) {
             return false;
         }
         if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {

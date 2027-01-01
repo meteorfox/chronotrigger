@@ -526,6 +526,111 @@ static const LightTemplate factory_light_templates[] = {
     }
 };
 
+static const ShaftProfileDef factory_shaft_profiles[] = {
+    {
+        /* Slot 0: built-in procedural fluted cosine/sine wave in light2d_atmosphere.glsl */
+        .id = "fluted", .label = "FLUTED", .wrap = false, .edge_softness = 0.0f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "",
+        .span_count = 0
+    },
+    {
+        .id = "window", .label = "WINDOW", .wrap = false, .edge_softness = 0.018f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "canopy",
+        .span_count = 2,
+        .spans = {
+            { 0.07f, 0.46f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.54f, 0.93f, 1.00f, 1.00f, 1.00f, 1.00f }
+        }
+    },
+    {
+        .id = "curtain_slit", .label = "CURTAIN", .wrap = false, .edge_softness = 0.025f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "",
+        .span_count = 2,
+        .spans = {
+            { 0.36f, 0.48f, 0.95f, 1.00f, 0.96f, 0.88f },
+            { 0.53f, 0.64f, 1.00f, 1.00f, 0.98f, 0.92f }
+        }
+    },
+    {
+        .id = "bars", .label = "BARS", .wrap = false, .edge_softness = 0.008f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "canopy",
+        .span_count = 5,
+        .spans = {
+            { 0.06f, 0.17f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.25f, 0.36f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.44f, 0.56f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.64f, 0.75f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.83f, 0.94f, 1.00f, 1.00f, 1.00f, 1.00f }
+        }
+    },
+    {
+        .id = "stone_piers", .label = "STONE PIERS", .wrap = false, .edge_softness = 0.012f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "",
+        .span_count = 3,
+        .spans = {
+            { 0.06f, 0.28f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.39f, 0.61f, 1.00f, 1.00f, 1.00f, 1.00f },
+            { 0.72f, 0.94f, 1.00f, 1.00f, 1.00f, 1.00f }
+        }
+    },
+    {
+        .id = "stained_cathedral", .label = "CATHEDRAL", .wrap = false, .edge_softness = 0.010f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "canopy",
+        .span_count = 5,
+        .spans = {
+            { 0.05f, 0.20f, 0.96f, 0.34f, 0.56f, 1.00f },
+            { 0.23f, 0.38f, 0.96f, 1.00f, 0.32f, 0.36f },
+            { 0.42f, 0.58f, 1.00f, 1.00f, 0.82f, 0.36f },
+            { 0.62f, 0.77f, 0.96f, 0.72f, 0.36f, 1.00f },
+            { 0.80f, 0.95f, 0.96f, 0.34f, 0.88f, 0.84f }
+        }
+    },
+    {
+        .id = "stained_zeal", .label = "ZEAL GLASS", .wrap = false, .edge_softness = 0.014f,
+        .default_motion = NSHVC_SHAFT_MOTION_SWELL, .default_secondary = "",
+        .span_count = 4,
+        .spans = {
+            { 0.06f, 0.26f, 0.98f, 0.38f, 0.88f, 1.00f },
+            { 0.30f, 0.48f, 1.00f, 0.76f, 0.96f, 1.00f },
+            { 0.52f, 0.70f, 0.98f, 0.64f, 0.44f, 1.00f },
+            { 0.74f, 0.94f, 0.98f, 1.00f, 0.92f, 0.62f }
+        }
+    },
+    {
+        .id = "canopy", .label = "CANOPY", .wrap = true, .edge_softness = 0.032f,
+        .default_motion = NSHVC_SHAFT_MOTION_DUAL_SWAY, .default_secondary = "canopy",
+        .span_count = 5,
+        .spans = {
+            { 0.02f, 0.14f, 0.95f, 1.00f, 0.98f, 0.84f },
+            { 0.22f, 0.31f, 0.78f, 0.96f, 1.00f, 0.82f },
+            { 0.40f, 0.58f, 1.00f, 1.00f, 0.97f, 0.86f },
+            { 0.68f, 0.79f, 0.86f, 0.94f, 1.00f, 0.80f },
+            { 0.87f, 0.96f, 0.72f, 1.00f, 0.96f, 0.82f }
+        }
+    },
+    {
+        .id = "cave_rim", .label = "CAVE RIM", .wrap = false, .edge_softness = 0.030f,
+        .default_motion = NSHVC_SHAFT_MOTION_SWELL, .default_secondary = "",
+        .span_count = 3,
+        .spans = {
+            { 0.14f, 0.32f, 0.82f, 0.88f, 0.95f, 1.00f },
+            { 0.36f, 0.64f, 1.00f, 0.96f, 0.99f, 1.00f },
+            { 0.68f, 0.86f, 0.76f, 0.84f, 0.93f, 1.00f }
+        }
+    },
+    {
+        .id = "ruined_slats", .label = "RUINED SLATS", .wrap = false, .edge_softness = 0.014f,
+        .default_motion = NSHVC_SHAFT_MOTION_NONE, .default_secondary = "",
+        .span_count = 4,
+        .spans = {
+            { 0.08f, 0.21f, 0.88f, 0.88f, 0.95f, 0.86f },
+            { 0.30f, 0.38f, 0.96f, 0.94f, 0.98f, 0.90f },
+            { 0.50f, 0.69f, 0.92f, 0.90f, 0.96f, 0.88f },
+            { 0.78f, 0.87f, 0.78f, 0.86f, 0.92f, 0.84f }
+        }
+    }
+};
+
 const LightingGlobal *lc_factory_global(void)
 {
     return &factory_global;
@@ -545,6 +650,14 @@ const LightTemplate *lc_factory_light_templates(int *out_count)
         *out_count = (int)(sizeof factory_light_templates / sizeof factory_light_templates[0]);
     }
     return factory_light_templates;
+}
+
+const ShaftProfileDef *lc_factory_shaft_profiles(int *out_count)
+{
+    if (out_count != NULL) {
+        *out_count = (int)(sizeof factory_shaft_profiles / sizeof factory_shaft_profiles[0]);
+    }
+    return factory_shaft_profiles;
 }
 
 /* ---- Preset Application & Built-in Factory Scene Builders ---- */
@@ -659,8 +772,8 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
             .dir_angle = 90.0f, .cone_deg = 55.0f, .width = 24.0f
         };
         out->light_count = 2;
-        out->lights[0] = (PlacedLight){ "KITCHEN WINDOW", 104.0f, 40.0f, 1.0f, 1.0f, 0.0f, 0, 0, true, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "STAIR LAMP", 200.0f, 56.0f, 1.0f, 1.0f, 1.4f, 0, 0, true, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "KITCHEN WINDOW", 104.0f, 40.0f, 1.0f, 1.0f, 0.0f, 0, 0, true, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "STAIR LAMP", 200.0f, 56.0f, 1.0f, 1.0f, 1.4f, 0, 0, true, false, "", false, 0.0f, false, false, false, 0.0f };
     } else if (place == PLACE_CRONO_BEDROOM) {
         lc_copy_str(out->name, sizeof out->name, "Crono's Bedroom");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "1000ad_indoor");
@@ -711,10 +824,10 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
         out->light_count = 2;
         out->lights[0] = (PlacedLight){
-            "BEDROOM WINDOW", 392.0f, 44.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "curtains_open", false, 0.0f
+            "BEDROOM WINDOW", 392.0f, 44.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "curtains_open", false, 0.0f, false, false, false, 0.0f
         };
         out->lights[1] = (PlacedLight){
-            "CURTAIN SLIT", 392.0f, 62.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "!curtains_open", false, 0.0f
+            "CURTAIN SLIT", 392.0f, 62.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, false, "!curtains_open", false, 0.0f, false, false, false, 0.0f
         };
     } else if (place == PLACE_FIONA_CAMPFIRE) {
         lc_copy_str(out->name, sizeof out->name, "Fiona's Forest");
@@ -807,13 +920,13 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 7;
-        out->lights[0] = (PlacedLight){ "STATUE FIRE", 87.5f, 87.2f, 1.00f, 1.00f, 0.0f, 124.0f, 100.0f, true, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "STATUE FIRE", 151.5f, 87.2f, 1.00f, 1.00f, 1.9f, 124.0f, 100.0f, true, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "CANDELABRAS", 87.5f, 121.8f, 0.95f, 0.92f, 3.1f, 124.0f, 100.0f, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "CANDELABRAS", 119.5f, 109.1f, 1.12f, 1.08f, 4.4f, 124.0f, 100.0f, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "CANDELABRAS", 151.5f, 121.8f, 0.95f, 0.92f, 5.6f, 124.0f, 100.0f, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "SIGIL GLOW", 120.0f, 200.5f, 1.00f, 1.00f, 0.7f, 215.0f, 175.0f, false, false, "", false, 0.0f };
-        out->lights[6] = (PlacedLight){ "ALTAR BACKLIGHT", 120.0f, 196.0f, 1.00f, 1.00f, 1.2f, 215.0f, 175.0f, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "STATUE FIRE", 87.5f, 87.2f, 1.00f, 1.00f, 0.0f, 124.0f, 100.0f, true, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "STATUE FIRE", 151.5f, 87.2f, 1.00f, 1.00f, 1.9f, 124.0f, 100.0f, true, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "CANDELABRAS", 87.5f, 121.8f, 0.95f, 0.92f, 3.1f, 124.0f, 100.0f, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "CANDELABRAS", 119.5f, 109.1f, 1.12f, 1.08f, 4.4f, 124.0f, 100.0f, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "CANDELABRAS", 151.5f, 121.8f, 0.95f, 0.92f, 5.6f, 124.0f, 100.0f, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "SIGIL GLOW", 120.0f, 200.5f, 1.00f, 1.00f, 0.7f, 215.0f, 175.0f, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[6] = (PlacedLight){ "ALTAR BACKLIGHT", 120.0f, 196.0f, 1.00f, 1.00f, 1.2f, 215.0f, 175.0f, false, false, "", false, 0.0f, false, false, false, 0.0f };
 
         out->tile_rule_count = 3;
         out->tile_rules[0] = (TileLightRule){ "BLUE FLAMES", 1, 0x165, 8.0f, 8.0f, 1.00f, 2, true, "" };
@@ -864,13 +977,13 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 7;
-        out->lights[0] = (PlacedLight){ "SPIRE WINDOW", 128.0f, 246.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "WALL TORCHES", 39.0f, 369.0f, 1.10f, 1.00f, 1.1f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "WALL TORCHES", 217.0f, 369.0f, 1.10f, 1.00f, 2.3f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "WALL TORCHES", 101.0f, 349.0f, 0.85f, 1.00f, 3.2f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "WALL TORCHES", 155.0f, 349.0f, 0.85f, 1.00f, 4.1f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "WALL TORCHES", 76.0f, 434.0f, 0.95f, 1.00f, 5.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[6] = (PlacedLight){ "WALL TORCHES", 180.0f, 434.0f, 0.95f, 1.00f, 5.8f, 0, 0, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "SPIRE WINDOW", 128.0f, 246.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "WALL TORCHES", 39.0f, 369.0f, 1.10f, 1.00f, 1.1f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "WALL TORCHES", 217.0f, 369.0f, 1.10f, 1.00f, 2.3f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "WALL TORCHES", 101.0f, 349.0f, 0.85f, 1.00f, 3.2f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "WALL TORCHES", 155.0f, 349.0f, 0.85f, 1.00f, 4.1f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "WALL TORCHES", 76.0f, 434.0f, 0.95f, 1.00f, 5.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[6] = (PlacedLight){ "WALL TORCHES", 180.0f, 434.0f, 0.95f, 1.00f, 5.8f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
     } else if (place == PLACE_WORLD_1000AD) {
         lc_copy_str(out->name, sizeof out->name, "1000 A.D. Overworld");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "1000ad_outdoor");
@@ -920,13 +1033,13 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 7;
-        out->lights[0] = (PlacedLight){ "FAIR GLOW", 344.0f, 428.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "TOWN HEARTH", 400.0f, 290.0f, 1.00f, 0.90f, 0.8f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "TOWN HEARTH", 952.0f, 376.0f, 1.05f, 0.95f, 1.6f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "TOWN HEARTH", 400.0f, 856.0f, 1.00f, 0.90f, 2.4f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "TOWN HEARTH", 1170.0f, 824.0f, 0.95f, 0.85f, 3.2f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "SUN KEEP", 1256.0f, 152.0f, 1.00f, 1.00f, 4.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[6] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "FAIR GLOW", 344.0f, 428.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "TOWN HEARTH", 400.0f, 290.0f, 1.00f, 0.90f, 0.8f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "TOWN HEARTH", 952.0f, 376.0f, 1.05f, 0.95f, 1.6f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "TOWN HEARTH", 400.0f, 856.0f, 1.00f, 0.90f, 2.4f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "TOWN HEARTH", 1170.0f, 824.0f, 0.95f, 0.85f, 3.2f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "SUN KEEP", 1256.0f, 152.0f, 1.00f, 1.00f, 4.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[6] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 3;
         out->prop_shadows[0] = (PropShadow){ 280.0f, 206.0f, 16.0f, 7.0f, 26.0f, 0.72f, "" };
@@ -981,12 +1094,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 6;
-        out->lights[0] = (PlacedLight){ "MAGUS AURA", 680.0f, 422.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "TOWN TORCH", 384.0f, 300.0f, 1.00f, 0.90f, 0.9f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "TOWN TORCH", 304.0f, 560.0f, 1.00f, 0.90f, 1.8f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "TOWN TORCH", 408.0f, 860.0f, 1.00f, 0.90f, 2.7f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "TOWN TORCH", 1160.0f, 808.0f, 1.00f, 0.85f, 3.6f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "MAGUS AURA", 680.0f, 422.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "TOWN TORCH", 384.0f, 300.0f, 1.00f, 0.90f, 0.9f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "TOWN TORCH", 304.0f, 560.0f, 1.00f, 0.90f, 1.8f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "TOWN TORCH", 408.0f, 860.0f, 1.00f, 0.90f, 2.7f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "TOWN TORCH", 1160.0f, 808.0f, 1.00f, 0.85f, 3.6f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 4;
         out->prop_shadows[0] = (PropShadow){ 280.0f, 206.0f, 16.0f, 7.0f, 26.0f, 0.72f, "" };
@@ -1042,14 +1155,14 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 8;
-        out->lights[0] = (PlacedLight){ "DOME REACTOR", 216.0f, 440.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "DOME REACTOR", 192.0f, 552.0f, 0.95f, 0.90f, 0.7f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "DOME REACTOR", 448.0f, 360.0f, 1.05f, 1.00f, 1.4f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "DOME REACTOR", 912.0f, 408.0f, 1.00f, 0.95f, 2.1f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "DOME REACTOR", 624.0f, 616.0f, 0.95f, 0.90f, 2.8f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "DOME REACTOR", 1160.0f, 744.0f, 1.05f, 1.00f, 3.5f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[6] = (PlacedLight){ "FACTORY FURNACE", 920.0f, 296.0f, 1.00f, 1.00f, 4.2f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[7] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "DOME REACTOR", 216.0f, 440.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "DOME REACTOR", 192.0f, 552.0f, 0.95f, 0.90f, 0.7f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "DOME REACTOR", 448.0f, 360.0f, 1.05f, 1.00f, 1.4f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "DOME REACTOR", 912.0f, 408.0f, 1.00f, 0.95f, 2.1f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "DOME REACTOR", 624.0f, 616.0f, 0.95f, 0.90f, 2.8f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "DOME REACTOR", 1160.0f, 744.0f, 1.05f, 1.00f, 3.5f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[6] = (PlacedLight){ "FACTORY FURNACE", 920.0f, 296.0f, 1.00f, 1.00f, 4.2f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[7] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 6;
         out->prop_shadows[0] = (PropShadow){ 216.0f, 446.0f, 14.0f, 6.0f, 20.0f, 0.70f, "" };
@@ -1096,9 +1209,9 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 3;
-        out->lights[0] = (PlacedLight){ "IOKA BONFIRE", 520.0f, 504.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "TYRANO LAVA", 856.0f, 568.0f, 1.00f, 1.00f, 1.2f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "SUN KEEP", 1304.0f, 152.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "IOKA BONFIRE", 520.0f, 504.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "TYRANO LAVA", 856.0f, 568.0f, 1.00f, 1.00f, 1.2f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "SUN KEEP", 1304.0f, 152.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 2;
         out->prop_shadows[0] = (PropShadow){ 856.0f, 578.0f, 22.0f, 9.0f, 32.0f, 0.80f, "" };
@@ -1135,10 +1248,10 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 4;
-        out->lights[0] = (PlacedLight){ "SKYWAY BEACON", 872.0f, 696.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "SKYWAY BEACON", 1144.0f, 456.0f, 1.00f, 1.00f, 1.3f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "SKYWAY BEACON", 1000.0f, 200.0f, 1.00f, 1.00f, 2.6f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "HEARTH GLOW", 420.0f, 424.0f, 1.00f, 1.00f, 0.7f, 0, 0, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "SKYWAY BEACON", 872.0f, 696.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "SKYWAY BEACON", 1144.0f, 456.0f, 1.00f, 1.00f, 1.3f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "SKYWAY BEACON", 1000.0f, 200.0f, 1.00f, 1.00f, 2.6f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "HEARTH GLOW", 420.0f, 424.0f, 1.00f, 1.00f, 0.7f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
     } else if (place == PLACE_WORLD_ZEAL) {
         lc_copy_str(out->name, sizeof out->name, "12,000 B.C. Kingdom of Zeal");
         lc_copy_str(out->preset_id, sizeof out->preset_id, "zeal_outdoor");
@@ -1172,12 +1285,12 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 6;
-        out->lights[0] = (PlacedLight){ "ZEAL RADIANCE", 808.0f, 408.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "MAGIC CITY", 928.0f, 664.0f, 1.00f, 1.00f, 1.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[2] = (PlacedLight){ "MAGIC CITY", 648.0f, 512.0f, 1.00f, 1.00f, 2.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[3] = (PlacedLight){ "SKYWAY PAD", 936.0f, 600.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[4] = (PlacedLight){ "SKYWAY PAD", 840.0f, 536.0f, 1.00f, 1.00f, 1.5f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[5] = (PlacedLight){ "SKYWAY PAD", 888.0f, 648.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "ZEAL RADIANCE", 808.0f, 408.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "MAGIC CITY", 928.0f, 664.0f, 1.00f, 1.00f, 1.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[2] = (PlacedLight){ "MAGIC CITY", 648.0f, 512.0f, 1.00f, 1.00f, 2.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[3] = (PlacedLight){ "SKYWAY PAD", 936.0f, 600.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[4] = (PlacedLight){ "SKYWAY PAD", 840.0f, 536.0f, 1.00f, 1.00f, 1.5f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[5] = (PlacedLight){ "SKYWAY PAD", 888.0f, 648.0f, 1.00f, 1.00f, 2.5f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 1;
         out->prop_shadows[0] = (PropShadow){ 808.0f, 418.0f, 20.0f, 8.0f, 28.0f, 0.65f, "" };
@@ -1224,8 +1337,8 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
         };
 
         out->light_count = 2;
-        out->lights[0] = (PlacedLight){ "VILLAGE FIRE", 1144.0f, 396.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
-        out->lights[1] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "VILLAGE FIRE", 1144.0f, 396.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
+        out->lights[1] = (PlacedLight){ "OMEN AURA", 656.0f, 444.0f, 1.00f, 1.00f, 0.5f, 0, 0, false, false, "black_omen", false, 0.0f, false, false, false, 0.0f };
 
         out->prop_shadow_count = 1;
         out->prop_shadows[0] = (PropShadow){ 656.0f, 480.0f, 22.0f, 10.0f, 34.0f, 0.84f, "black_omen" };
@@ -1248,7 +1361,7 @@ void lighting_config_factory_scene(u16 place, LightingScene *out)
             .flicker_amt = 0.08f, .core_intensity = 0.14f
         };
         out->light_count = 1;
-        out->lights[0] = (PlacedLight){ "CITY DOME", 392.0f, 280.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f };
+        out->lights[0] = (PlacedLight){ "CITY DOME", 392.0f, 280.0f, 1.00f, 1.00f, 0.0f, 0, 0, false, false, "", false, 0.0f, false, false, false, 0.0f };
         out->prop_shadow_count = 1;
         out->prop_shadows[0] = (PropShadow){ 392.0f, 300.0f, 26.0f, 10.0f, 30.0f, 0.72f, "" };
     }

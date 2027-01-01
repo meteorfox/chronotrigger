@@ -205,6 +205,10 @@ typedef struct LightClipboard {
     float intensity_scale;
     bool has_angle;
     float dir_angle;
+    bool has_shaft_mirror;
+    bool shaft_mirror;
+    bool has_shaft_offset;
+    float shaft_uv_offset;
     bool casts_shadows;
     bool jitter;
     char only_when[32];
@@ -284,6 +288,7 @@ typedef struct DevUiState {
 
     /* Reusable right-side secondary inspector drawer */
     int inspector_kind;
+    int inspector_beam_tab; /* 0 = SHAFT, 1 = MOTES */
     int inspector_active_slider;
     int inspector_hover_slider;
     int inspector_hover_ctrl;

@@ -287,6 +287,35 @@ static int parse_shadow_style(const char *val, int fallback)
     return fallback;
 }
 
+static int parse_shaft_motion(const char *val, int fallback)
+{
+    char buf[32];
+    if (!parse_string(val, buf, sizeof buf)) {
+        return fallback;
+    }
+    if (lc_str_ieq(buf, "auto")) return LIGHT_SHAFT_MOTION_AUTO;
+    if (lc_str_ieq(buf, "none") || lc_str_ieq(buf, "static")) return NSHVC_SHAFT_MOTION_NONE;
+    if (lc_str_ieq(buf, "dual_sway") || lc_str_ieq(buf, "sway") || lc_str_ieq(buf, "canopy_sway")) {
+        return NSHVC_SHAFT_MOTION_DUAL_SWAY;
+    }
+    if (lc_str_ieq(buf, "overlay_drift") || lc_str_ieq(buf, "drift") || lc_str_ieq(buf, "window_foliage")) {
+        return NSHVC_SHAFT_MOTION_OVERLAY_DRIFT;
+    }
+    if (lc_str_ieq(buf, "swell") || lc_str_ieq(buf, "cloud_swell")) return NSHVC_SHAFT_MOTION_SWELL;
+    return fallback;
+}
+
+static const char *shaft_motion_name(int motion)
+{
+    switch (motion) {
+    case NSHVC_SHAFT_MOTION_NONE:          return "static";
+    case NSHVC_SHAFT_MOTION_DUAL_SWAY:     return "dual_sway";
+    case NSHVC_SHAFT_MOTION_OVERLAY_DRIFT: return "overlay_drift";
+    case NSHVC_SHAFT_MOTION_SWELL:         return "swell";
+    default:                               return "auto";
+    }
+}
+
 static int parse_light_shape(const char *val, int fallback)
 {
     char buf[32];
@@ -603,6 +632,197 @@ void lc_load_presets_toml(void)
     }
 }
 
+/* ---- Load shaft_profiles.toml (Declarative 1D RGBA Occluder Profiles) ---- */
+
+static void load_factory_shaft_profiles(void)
+{
+    int count = 0;
+    const ShaftProfileDef *src = lc_factory_shaft_profiles(&count);
+    if (count > LIGHT_SHAFT_PROFILES_MAX) {
+        count = LIGHT_SHAFT_PROFILES_MAX;
+    }
+    lc_store.shaft_profile_count = count;
+    for (int i = 0; i < count; i++) {
+        lc_store.shaft_profiles[i] = src[i];
+        if (i > 0) {
+            lc_sanitize_shaft_profile(&lc_store.shaft_profiles[i]);
+        }
+    }
+}
+
+static int parse_shaft_spans_text(const char *text, ShaftProfileSpan *out, int max_spans)
+{
+    int count = 0;
+    const char *p = text;
+    while (*p != '\0' && count < max_spans) {
+        while (*p != '\0' && *p != '[') p++;
+        if (*p == '\0') break;
+        p++;
+        float vals[6];
+        int nv = 0;
+        while (*p != '\0' && *p != ']' && nv < 6) {
+            while (*p != '\0' && (isspace((unsigned char)*p) || *p == ',')) p++;
+            if (*p == ']' || *p == '\0') break;
+            char *end = NULL;
+            float fv = strtof(p, &end);
+            if (end == p) {
+                p++;
+                continue;
+            }
+            vals[nv++] = fv;
+            p = end;
+        }
+        if (*p == ']') p++;
+        if (nv >= 3) {
+            ShaftProfileSpan sp;
+            sp.u0 = vals[0];
+            sp.u1 = vals[1];
+            sp.alpha = vals[2];
+            if (nv >= 6) {
+                sp.r = vals[3];
+                sp.g = vals[4];
+                sp.b = vals[5];
+            } else {
+                sp.r = 1.0f;
+                sp.g = 1.0f;
+                sp.b = 1.0f;
+            }
+            out[count++] = sp;
+        }
+    }
+    return count;
+}
+
+static void apply_shaft_profile_kv(ShaftProfileDef *sp, const char *k, const char *v)
+{
+    float fv;
+    bool bv;
+    if (lc_str_ieq(k, "label") || lc_str_ieq(k, "name")) {
+        parse_string(v, sp->label, sizeof sp->label);
+    } else if (lc_str_ieq(k, "wrap") && parse_bool(v, &bv)) {
+        sp->wrap = bv;
+    } else if (lc_str_ieq(k, "edge_softness") && parse_float(v, &fv)) {
+        sp->edge_softness = fv;
+    } else if (lc_str_ieq(k, "default_motion") || lc_str_ieq(k, "motion")) {
+        int m = parse_shaft_motion(v, sp->default_motion);
+        if (m >= NSHVC_SHAFT_MOTION_NONE && m <= NSHVC_SHAFT_MOTION_SWELL) {
+            sp->default_motion = m;
+        }
+    } else if (lc_str_ieq(k, "default_secondary") || lc_str_ieq(k, "secondary")) {
+        parse_string(v, sp->default_secondary, sizeof sp->default_secondary);
+    } else if (lc_str_ieq(k, "spans")) {
+        sp->span_count = parse_shaft_spans_text(v, sp->spans, LIGHT_SHAFT_SPANS_MAX);
+    }
+}
+
+void lc_load_shaft_profiles_toml(void)
+{
+    load_factory_shaft_profiles();
+    char path[1100];
+    snprintf(path, sizeof path, "%s/shaft_profiles.toml", lc_store.resolved_dir);
+    TomlReader tr;
+    if (!toml_reader_open(&tr, path, "lighting/shaft_profiles.toml")) {
+        return;
+    }
+
+    char line[512];
+    char span_buf[2048];
+    bool in_spans = false;
+    int span_depth = 0;
+    ShaftProfileDef *cur = NULL;
+    bool first_line = true;
+
+    while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
+        char *p = first_line ? skip_bom(line) : line;
+        first_line = false;
+        strip_comment(p);
+        char *s = trim_ws(p);
+        if (*s == '\0') continue;
+
+        if (in_spans && cur != NULL) {
+            size_t cur_len = strlen(span_buf);
+            size_t add_len = strlen(s);
+            if (cur_len + add_len + 2 < sizeof span_buf) {
+                span_buf[cur_len++] = ' ';
+                memcpy(span_buf + cur_len, s, add_len + 1);
+            }
+            for (const char *c = s; *c != '\0'; c++) {
+                if (*c == '[') span_depth++;
+                else if (*c == ']') span_depth--;
+            }
+            if (span_depth <= 0) {
+                in_spans = false;
+                char *inner = span_buf;
+                if (*inner == '[') inner++;
+                size_t ilen = strlen(inner);
+                if (ilen > 0 && inner[ilen - 1] == ']') inner[ilen - 1] = '\0';
+                cur->span_count = parse_shaft_spans_text(inner, cur->spans, LIGHT_SHAFT_SPANS_MAX);
+            }
+            continue;
+        }
+
+        if (*s == '[') {
+            cur = NULL;
+            if (strncmp(s, "[profile.", 9) == 0) {
+                char *end = strchr(s + 9, ']');
+                if (end != NULL) {
+                    *end = '\0';
+                    const char *id = s + 9;
+                    if (!lc_str_ieq(id, "fluted")) {
+                        int idx = -1;
+                        for (int i = 1; i < lc_store.shaft_profile_count; i++) {
+                            if (lc_str_ieq(lc_store.shaft_profiles[i].id, id)) {
+                                idx = i;
+                                break;
+                            }
+                        }
+                        if (idx >= 0) {
+                            cur = &lc_store.shaft_profiles[idx];
+                        } else if (lc_store.shaft_profile_count < LIGHT_SHAFT_PROFILES_MAX) {
+                            cur = &lc_store.shaft_profiles[lc_store.shaft_profile_count++];
+                            memset(cur, 0, sizeof *cur);
+                            lc_copy_str(cur->id, sizeof cur->id, id);
+                            lc_copy_str(cur->label, sizeof cur->label, id);
+                            cur->edge_softness = 0.015f;
+                            cur->default_motion = NSHVC_SHAFT_MOTION_NONE;
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if (cur == NULL) continue;
+        char *eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = '\0';
+        char *k = trim_ws(s);
+        char *v = trim_ws(eq + 1);
+        if (lc_str_ieq(k, "spans") && *v == '[') {
+            int depth = 0;
+            for (const char *c = v; *c != '\0'; c++) {
+                if (*c == '[') depth++;
+                else if (*c == ']') depth--;
+            }
+            if (depth > 0) {
+                lc_copy_str(span_buf, sizeof span_buf, v);
+                in_spans = true;
+                span_depth = depth;
+                continue;
+            }
+            char *inner = v + 1;
+            size_t ilen = strlen(inner);
+            if (ilen > 0 && inner[ilen - 1] == ']') inner[ilen - 1] = '\0';
+            cur->span_count = parse_shaft_spans_text(inner, cur->spans, LIGHT_SHAFT_SPANS_MAX);
+            continue;
+        }
+        apply_shaft_profile_kv(cur, k, v);
+    }
+    toml_reader_close(&tr);
+    for (int i = 1; i < lc_store.shaft_profile_count; i++) {
+        lc_sanitize_shaft_profile(&lc_store.shaft_profiles[i]);
+    }
+}
+
 /* ---- Load light_presets.toml (Reusable Era Light Templates) ---- */
 
 static void load_factory_light_templates(void)
@@ -659,6 +879,22 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->shaft_contrast = fv;
     } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
         src->shaft_streaks = fv;
+    } else if (lc_str_ieq(k, "shaft_profile")) {
+        parse_string(v, src->shaft_profile, sizeof src->shaft_profile);
+    } else if (lc_str_ieq(k, "shaft_secondary")) {
+        parse_string(v, src->shaft_secondary, sizeof src->shaft_secondary);
+    } else if (lc_str_ieq(k, "shaft_motion")) {
+        src->shaft_motion = parse_shaft_motion(v, src->shaft_motion);
+    } else if (lc_str_ieq(k, "shaft_blur") && parse_float(v, &fv)) {
+        src->shaft_blur = fv;
+    } else if (lc_str_ieq(k, "shaft_gobo") && parse_float(v, &fv)) {
+        src->shaft_gobo = fv;
+    } else if ((lc_str_ieq(k, "shaft_scale") || lc_str_ieq(k, "shaft_uv_scale")) && parse_float(v, &fv)) {
+        src->shaft_uv_scale = fv;
+    } else if ((lc_str_ieq(k, "shaft_offset") || lc_str_ieq(k, "shaft_uv_offset")) && parse_float(v, &fv)) {
+        src->shaft_uv_offset = fv;
+    } else if (lc_str_ieq(k, "shaft_mirror") && parse_bool(v, &bv)) {
+        src->shaft_mirror = bv;
     } else if (lc_str_ieq(k, "particles")) {
         char pb[32];
         if (parse_string(v, pb, sizeof pb)) {
@@ -736,6 +972,9 @@ void lc_load_light_presets_toml(void)
                     } else if (lc_store.light_template_count < LIGHT_TEMPLATES_MAX) {
                         cur = &lc_store.light_templates[lc_store.light_template_count++];
                         *cur = base[0];
+                        cur->tuning.shaft_motion = LIGHT_SHAFT_MOTION_AUTO;
+                        cur->tuning.shaft_blur = 0.45f;
+                        cur->tuning.shaft_uv_scale = 1.0f;
                         lc_copy_str(cur->id, sizeof cur->id, id);
                         lc_copy_str(cur->tuning.name, sizeof cur->tuning.name, id);
                     }
@@ -861,7 +1100,8 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         .core_r = 1.0f, .core_g = 0.85f, .core_b = 0.45f,
                         .radius = 64.0f, .inner_radius = 6.0f,
                         .intensity = 1.5f, .falloff = 1.8f, .flicker_amt = 0.5f, .core_intensity = 0.0f,
-                        .dir_angle = 90.0f, .cone_deg = 60.0f, .width = 28.0f
+                        .dir_angle = 90.0f, .cone_deg = 60.0f, .width = 28.0f,
+                        .shaft_motion = LIGHT_SHAFT_MOTION_AUTO, .shaft_blur = 0.45f, .shaft_uv_scale = 1.0f
                     };
                     sec = SEC_SOURCE;
                 } else {
@@ -1067,6 +1307,14 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1u << 15))) src->shaft_strength = t->shaft_strength;
                         if (!(m & (1u << 19))) src->shaft_contrast = t->shaft_contrast;
                         if (!(m & (1u << 20))) src->shaft_streaks = t->shaft_streaks;
+                        if (!(m & (1u << 23))) lc_copy_str(src->shaft_profile, sizeof src->shaft_profile, t->shaft_profile);
+                        if (!(m & (1u << 24))) lc_copy_str(src->shaft_secondary, sizeof src->shaft_secondary, t->shaft_secondary);
+                        if (!(m & (1u << 25))) src->shaft_motion = t->shaft_motion;
+                        if (!(m & (1u << 26))) src->shaft_blur = t->shaft_blur;
+                        if (!(m & (1u << 27))) src->shaft_gobo = t->shaft_gobo;
+                        if (!(m & (1u << 28))) src->shaft_uv_scale = t->shaft_uv_scale;
+                        if (!(m & (1u << 29))) src->shaft_uv_offset = t->shaft_uv_offset;
+                        if (!(m & (1u << 30))) src->shaft_mirror = t->shaft_mirror;
                         if (!(m & (1u << 16))) {
                             src->has_particles = t->has_particles;
                             src->particle_kind = t->particle_kind;
@@ -1125,6 +1373,30 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
                 src->shaft_streaks = fv;
                 src_set_mask[si] |= (1u << 20);
+            } else if (lc_str_ieq(k, "shaft_profile")) {
+                parse_string(v, src->shaft_profile, sizeof src->shaft_profile);
+                src_set_mask[si] |= (1u << 23);
+            } else if (lc_str_ieq(k, "shaft_secondary")) {
+                parse_string(v, src->shaft_secondary, sizeof src->shaft_secondary);
+                src_set_mask[si] |= (1u << 24);
+            } else if (lc_str_ieq(k, "shaft_motion")) {
+                src->shaft_motion = parse_shaft_motion(v, src->shaft_motion);
+                src_set_mask[si] |= (1u << 25);
+            } else if (lc_str_ieq(k, "shaft_blur") && parse_float(v, &fv)) {
+                src->shaft_blur = fv;
+                src_set_mask[si] |= (1u << 26);
+            } else if (lc_str_ieq(k, "shaft_gobo") && parse_float(v, &fv)) {
+                src->shaft_gobo = fv;
+                src_set_mask[si] |= (1u << 27);
+            } else if ((lc_str_ieq(k, "shaft_scale") || lc_str_ieq(k, "shaft_uv_scale")) && parse_float(v, &fv)) {
+                src->shaft_uv_scale = fv;
+                src_set_mask[si] |= (1u << 28);
+            } else if ((lc_str_ieq(k, "shaft_offset") || lc_str_ieq(k, "shaft_uv_offset")) && parse_float(v, &fv)) {
+                src->shaft_uv_offset = fv;
+                src_set_mask[si] |= (1u << 29);
+            } else if (lc_str_ieq(k, "shaft_mirror") && parse_bool(v, &bv)) {
+                src->shaft_mirror = bv;
+                src_set_mask[si] |= (1u << 30);
             } else if (lc_str_ieq(k, "particles")) {
                 char pb[32];
                 if (parse_string(v, pb, sizeof pb)) {
@@ -1185,6 +1457,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "angle") && parse_float(v, &fv)) {
                 pl->has_angle = true;
                 pl->dir_angle = fv;
+            } else if (lc_str_ieq(k, "shaft_mirror") && parse_bool(v, &bv)) {
+                pl->has_shaft_mirror = true;
+                pl->shaft_mirror = bv;
+            } else if ((lc_str_ieq(k, "shaft_offset") || lc_str_ieq(k, "shaft_uv_offset")) && parse_float(v, &fv)) {
+                pl->has_shaft_offset = true;
+                pl->shaft_uv_offset = fv;
             } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
                 pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
             } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
@@ -1465,6 +1743,14 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 15))) ds->shaft_strength = fs->shaft_strength;
             if (!(m & (1u << 19))) ds->shaft_contrast = fs->shaft_contrast;
             if (!(m & (1u << 20))) ds->shaft_streaks = fs->shaft_streaks;
+            if (!(m & (1u << 23))) lc_copy_str(ds->shaft_profile, sizeof ds->shaft_profile, fs->shaft_profile);
+            if (!(m & (1u << 24))) lc_copy_str(ds->shaft_secondary, sizeof ds->shaft_secondary, fs->shaft_secondary);
+            if (!(m & (1u << 25))) ds->shaft_motion = fs->shaft_motion;
+            if (!(m & (1u << 26))) ds->shaft_blur = fs->shaft_blur;
+            if (!(m & (1u << 27))) ds->shaft_gobo = fs->shaft_gobo;
+            if (!(m & (1u << 28))) ds->shaft_uv_scale = fs->shaft_uv_scale;
+            if (!(m & (1u << 29))) ds->shaft_uv_offset = fs->shaft_uv_offset;
+            if (!(m & (1u << 30))) ds->shaft_mirror = fs->shaft_mirror;
             if (!(m & (1u << 16))) {
                 ds->has_particles = fs->has_particles;
                 ds->particle_kind = fs->particle_kind;
@@ -1823,9 +2109,35 @@ bool lighting_config_save_scene(const LightingScene *in)
             if (s->shape == NSHVC_LIGHT_AREA) {
                 fprintf(f, "width = %.1f\n", nz(s->width));
             }
-            if (s->shaft_strength > 0.005f) {
-                fprintf(f, "shaft = %.2f\nshaft_contrast = %.2f\nshaft_streaks = %.1f\n",
-                        nz(s->shaft_strength), nz(s->shaft_contrast), nz(s->shaft_streaks));
+            if (s->shaft_strength > 0.005f || s->shaft_gobo > 0.005f) {
+                fprintf(f, "shaft = %.2f\nshaft_contrast = %.2f\n",
+                        nz(s->shaft_strength), nz(s->shaft_contrast));
+                if (s->shaft_profile[0] == '\0' || lc_str_ieq(s->shaft_profile, "fluted")) {
+                    fprintf(f, "shaft_streaks = %.1f\n", nz(s->shaft_streaks));
+                } else {
+                    fprintf(f, "shaft_profile = \"%s\"\n", s->shaft_profile);
+                }
+                if (s->shaft_secondary[0] != '\0') {
+                    fprintf(f, "shaft_secondary = \"%s\"\n", s->shaft_secondary);
+                }
+                if (s->shaft_motion != LIGHT_SHAFT_MOTION_AUTO) {
+                    fprintf(f, "shaft_motion = \"%s\"\n", shaft_motion_name(s->shaft_motion));
+                }
+                if (fabsf(s->shaft_blur - 0.45f) > 0.005f) {
+                    fprintf(f, "shaft_blur = %.2f\n", nz(s->shaft_blur));
+                }
+                if (s->shaft_gobo > 0.005f) {
+                    fprintf(f, "shaft_gobo = %.2f\n", nz(s->shaft_gobo));
+                }
+                if (fabsf(s->shaft_uv_scale - 1.0f) > 0.005f) {
+                    fprintf(f, "shaft_scale = %.2f\n", nz(s->shaft_uv_scale));
+                }
+                if (s->shaft_uv_offset > 0.005f) {
+                    fprintf(f, "shaft_offset = %.2f\n", nz(s->shaft_uv_offset));
+                }
+                if (s->shaft_mirror) {
+                    fprintf(f, "shaft_mirror = true\n");
+                }
             }
         }
         if (s->has_particles) {
@@ -1859,6 +2171,12 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
         if (pl->has_angle) {
             fprintf(f, "angle = %.1f\n", nz(pl->dir_angle));
+        }
+        if (pl->has_shaft_mirror) {
+            fprintf(f, "shaft_mirror = %s\n", pl->shaft_mirror ? "true" : "false");
+        }
+        if (pl->has_shaft_offset) {
+            fprintf(f, "shaft_offset = %.2f\n", nz(pl->shaft_uv_offset));
         }
         if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);

@@ -23,10 +23,35 @@ enum {
     LIGHT_TILE_RULES_MAX   = 12,
     LIGHT_PROP_SHADOWS_MAX = 24,
     LIGHT_STATES_MAX       = 8,
-    LIGHT_EMITTERS_MAX     = 12,
-    LIGHT_BLOCKERS_MAX     = 24,
-    LIGHT_TEMPLATES_MAX    = 96
+    LIGHT_EMITTERS_MAX       = 12,
+    LIGHT_BLOCKERS_MAX       = 24,
+    LIGHT_TEMPLATES_MAX      = 96,
+    LIGHT_SHAFT_PROFILES_MAX = 16,
+    LIGHT_SHAFT_SPANS_MAX    = 12
 };
+
+enum {
+    LIGHT_SHAFT_MOTION_AUTO = -1 /* use the selected shaft profile's default_motion */
+};
+
+/* One horizontal aperture span inside a declarative 1D shaft occluder profile. */
+typedef struct ShaftProfileSpan {
+    float u0, u1;           /* normalized [0..1] start and end across the beam */
+    float alpha;            /* 0..1 light transmittance (1 = open gap, 0 = solid bar) */
+    float r, g, b;          /* linear RGB filter tint (e.g. stained glass; [1,1,1] = clear) */
+} ShaftProfileSpan;
+
+/* Named 1D RGBA occluder profile loaded from lighting/shaft_profiles.toml (slot 0 = procedural fluted). */
+typedef struct ShaftProfileDef {
+    char id[24];
+    char label[20];
+    bool wrap;              /* true: seamless repeat for drifting canopy/overlays */
+    float edge_softness;    /* 0..0.15 UV feather width around each span edge */
+    int default_motion;     /* NSHVC_SHAFT_MOTION_* */
+    char default_secondary[24];
+    int span_count;
+    ShaftProfileSpan spans[LIGHT_SHAFT_SPANS_MAX];
+} ShaftProfileDef;
 
 /* Atmospheric 2D particle emitter kinds ([[particles]] in scene TOMLs). */
 enum {
@@ -125,7 +150,15 @@ typedef struct LightSourceTuning {
     bool bg_only;           /* NSHVC_PLIGHT_BG_ONLY: illuminates floor/BG only, keeping silhouettes sharp */
     float shaft_strength;   /* 0..1 volumetric god-ray light shaft strength (SPOT/AREA) */
     float shaft_contrast;   /* 0..1 darker shadow-streak depth inside the shaft (default 0.72) */
-    float shaft_streaks;    /* 2..10 fluted ray/streak count across the beam (default 4.0) */
+    float shaft_streaks;    /* 2..10 fluted ray/streak count for slot 0 (default 4.0) */
+    char shaft_profile[24]; /* "" or "fluted" = slot 0 procedural; else id in shaft_profiles.toml */
+    char shaft_secondary[24]; /* optional secondary profile id for dual_sway/overlay_drift */
+    int shaft_motion;       /* LIGHT_SHAFT_MOTION_AUTO (-1) or NSHVC_SHAFT_MOTION_* (0..3) */
+    float shaft_blur;       /* 0..1 distance-driven penumbra softening rate along beam travel */
+    float shaft_gobo;       /* 0..1 floor & sprite gobo projection coupling strength */
+    float shaft_uv_scale;   /* 0.25..4.0 horizontal profile UV scale (default 1.0) */
+    float shaft_uv_offset;  /* 0..1 horizontal profile UV offset */
+    bool shaft_mirror;      /* true: horizontally mirror 1D profile UV */
     bool has_particles;     /* true: auto-spawn beam-aligned atmospheric particles for this source */
     int particle_kind;      /* PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, etc. */
     float particle_rate;    /* attached particle spawn rate per second (0.3..15.0, calm default 2.4) */
@@ -148,6 +181,10 @@ typedef struct PlacedLight {
     char only_when[32];     /* optional state condition: "", "state_id", or "!state_id" */
     bool has_angle;         /* true: override source dir_angle for this placed light (keeps live [P] preset) */
     float dir_angle;        /* per-placed-light SPOT/AREA emit direction in degrees when has_angle is true */
+    bool has_shaft_mirror;  /* true: override source shaft_mirror for this placed light */
+    bool shaft_mirror;
+    bool has_shaft_offset;  /* true: override source shaft_uv_offset for this placed light */
+    float shaft_uv_offset;
 } PlacedLight;
 
 /* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */
@@ -291,7 +328,7 @@ typedef struct LightingScene {
     char name[40];
     char preset_id[32];
     bool shadow_bg2_only;   /* true: receive shadows on BG2+Backdrop only (tuck behind BG1 canopy) */
-    bool indoor;            /* true: exclude exterior BACKDROP void from lighting & cast shadows */
+    bool indoor;            /* true: mask pitch-black exterior room void without excluding BACKDROP */
 
     /* Scene mood & sprite shadow sliders */
     float ambient_r, ambient_g, ambient_b;
@@ -358,6 +395,13 @@ const LightTemplate *lighting_config_light_template_at(int index);
 int lighting_config_find_light_template(const char *id);
 const char *lighting_config_era_label(int era_index);
 int lighting_config_guess_era_for_place(u16 place);
+
+/* Declarative 1D RGBA shaft occluder profiles (lighting/shaft_profiles.toml; slot 0 = fluted) */
+int lighting_config_shaft_profile_count(void);
+const ShaftProfileDef *lighting_config_shaft_profile_at(int slot);
+int lighting_config_find_shaft_profile(const char *id);
+void lighting_config_resolve_shaft(const LightSourceTuning *src,
+                                   uint8_t *out_prof, uint8_t *out_sec, uint8_t *out_motion);
 
 /* Per-scene loading, factory reset, and TOML saving */
 void lighting_config_load_scene(u16 place, LightingScene *out);

@@ -33,6 +33,8 @@ typedef struct LightingConfigStore {
     LightingPreset presets[LIGHT_PRESETS_MAX];
     int light_template_count;
     LightTemplate light_templates[LIGHT_TEMPLATES_MAX];
+    int shaft_profile_count;
+    ShaftProfileDef shaft_profiles[LIGHT_SHAFT_PROFILES_MAX];
 } LightingConfigStore;
 
 extern LightingConfigStore lc_store;
@@ -46,6 +48,8 @@ void lc_sanitize_global(LightingGlobal *g);
 void lc_sanitize_preset(LightingPreset *p);
 void lc_sanitize_source(LightSourceTuning *s);
 void lc_sanitize_light_template(LightTemplate *lt);
+void lc_sanitize_shaft_profile(ShaftProfileDef *p);
+void lc_upload_shaft_profiles(void);
 void lc_sanitize_state(LightingState *st, int index);
 void lc_sanitize_scene(LightingScene *sc);
 
@@ -59,10 +63,12 @@ void lc_refresh_watch_sig(void);
 const LightingGlobal *lc_factory_global(void);
 const LightingPreset *lc_factory_presets(int *out_count);
 const LightTemplate *lc_factory_light_templates(int *out_count);
+const ShaftProfileDef *lc_factory_shaft_profiles(int *out_count);
 
-/* TOML loaders for global, mood preset, and era light template catalogs (lighting_toml.c) */
+/* TOML loaders for global, mood preset, shaft profile, and era light catalogs (lighting_toml.c) */
 void lc_load_global_toml(void);
 void lc_load_presets_toml(void);
+void lc_load_shaft_profiles_toml(void);
 void lc_load_light_presets_toml(void);
 
 #endif

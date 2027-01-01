@@ -253,6 +253,7 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
                              can_paste_on ? p->track_cyan : p->txt_dim);
 
     bool has_beam_fx = has_src && (dev_ui.live_scene.sources[src].shaft_strength > 0.005f ||
+                                   dev_ui.live_scene.sources[src].shaft_gobo > 0.005f ||
                                    dev_ui.live_scene.sources[src].has_particles);
     bool insp_open = (dev_ui.inspector_kind == INSP_LIGHT_BEAM);
     const char *mote_lbl = !has_src ? "BEAM/FX"

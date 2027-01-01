@@ -339,20 +339,12 @@ static void build_scene_lighting(nshvc_lighting *L,
             L->map_offset_y = my;
             L->time_sec = (float)t;
         }
-    } else if (S->indoor) {
-        L->lit_layers = (uint8_t)(NSHVC_LIGHT_ALL & ~NSHVC_LIGHT_BACKDROP);
-        L->shadow_layers = S->shadow_bg2_only
-                         ? NSHVC_LIGHT_BG2
-                         : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2);
-        L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
-        L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
-        L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
-        L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     } else {
         L->lit_layers = NSHVC_LIGHT_ALL;
         L->shadow_layers = S->shadow_bg2_only
                          ? (NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP)
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP);
+        L->mask_void = S->indoor ? 1 : 0;
         L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
         L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
         L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
@@ -431,6 +423,10 @@ static void build_scene_lighting(nshvc_lighting *L,
         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
         float pl_angle = pl->has_angle ? pl->dir_angle : src->dir_angle;
+        uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
+        lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
+        bool sh_mirror = pl->has_shaft_mirror ? pl->shaft_mirror : src->shaft_mirror;
+        float sh_offset = pl->has_shaft_offset ? pl->shaft_uv_offset : src->shaft_uv_offset;
         lights[(*light_count)++] = (nshvc_point_light){
             .x = lx + jx,
             .y = ly + jy,
@@ -448,7 +444,15 @@ static void build_scene_lighting(nshvc_lighting *L,
             .width = src->width * pl->radius_scale,
             .shaft_strength = src->shaft_strength,
             .shaft_contrast = src->shaft_contrast,
-            .shaft_streaks = src->shaft_streaks
+            .shaft_streaks = src->shaft_streaks,
+            .shaft_profile = sh_prof,
+            .shaft_secondary_profile = sh_sec,
+            .shaft_motion = sh_motion,
+            .shaft_flags = sh_mirror ? NSHVC_SHAFT_MIRROR : 0u,
+            .shaft_blur = src->shaft_blur,
+            .shaft_gobo = src->shaft_gobo,
+            .shaft_uv_scale = src->shaft_uv_scale,
+            .shaft_uv_offset = sh_offset
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -520,6 +524,8 @@ static void build_scene_lighting(nshvc_lighting *L,
                         uint8_t sflags = source_light_flags(src);
                         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
+                        uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
+                        lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
                         lights[(*light_count)++] = (nshvc_point_light){
                             .x = lx, .y = ly,
                             .radius = ls_clampf(rad + drad, 4.0f, 280.0f),
@@ -536,7 +542,15 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .width = src->width * tr->scale,
                             .shaft_strength = src->shaft_strength,
                             .shaft_contrast = src->shaft_contrast,
-                            .shaft_streaks = src->shaft_streaks
+                            .shaft_streaks = src->shaft_streaks,
+                            .shaft_profile = sh_prof,
+                            .shaft_secondary_profile = sh_sec,
+                            .shaft_motion = sh_motion,
+                            .shaft_flags = src->shaft_mirror ? NSHVC_SHAFT_MIRROR : 0u,
+                            .shaft_blur = src->shaft_blur,
+                            .shaft_gobo = src->shaft_gobo,
+                            .shaft_uv_scale = src->shaft_uv_scale,
+                            .shaft_uv_offset = src->shaft_uv_offset
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){
