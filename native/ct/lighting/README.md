@@ -1,7 +1,5 @@
 # Chrono Trigger 2D Lighting Guide (Players & Scene Authors)
 
-[![Lighting Progress](https://raw.githubusercontent.com/meteorfox/chronotrigger/badges/lighting-progress.svg)](catalog.toml)
-
 Chrono Trigger's optional 2D dynamic lighting system adds real-time point/spot/area light sources, dynamic sprite-silhouette cast shadows, warm directional rim highlights, conditional scene states, and overworld atmosphere (drifting cloud shadows and sunlit water shimmer) driven entirely by human-readable TOML files in this folder.
 
 It is strictly opt-in, works identically with or without **Cathode Ray (CRT)**, and never touches gameplay state or run-ahead determinism.

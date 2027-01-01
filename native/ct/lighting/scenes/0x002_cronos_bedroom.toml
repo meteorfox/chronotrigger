@@ -5,7 +5,7 @@
 
 [scene]
 name = "Crono's Bedroom"
-preset = "candle_interior"
+preset = "1000ad_indoor"
 indoor = true
 shadow_layers = "all"
 ambient = [0.25, 0.25, 0.34]
@@ -41,9 +41,17 @@ intensity = 0.96
 falloff = 1.85
 flicker_amt = 0.00
 core_intensity = 0.06
-angle = 90.0
-cone = 48.0
+angle = 98.0
+cone = 38.0
 width = 36.0
+shaft = 0.56
+shaft_contrast = 0.80
+shaft_streaks = 4.0
+particles = "dust"
+particle_rate = 2.4
+particle_alpha = 0.74
+particle_swirl = 1.00
+particle_pulse = 0.78
 
 [[sources]]
 name = "CURTAIN SLIT"

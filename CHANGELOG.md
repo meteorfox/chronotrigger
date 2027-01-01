@@ -22,12 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Adds `glimmer` and `snow_flurries` particle presets plus per-light angle overrides and expanded preset caps.
 - **In-game lighting inspector and blocker editor:** Right-side secondary inspector panel for shaft and particle tuning, plus interactive 2D blocker editing.
   - Hold `Space` to temporarily hide dev UI overlays and gizmos while inspecting live scene lighting.
+- **Kitchen blocker and bedroom sunbeam showcases:** Added Crono's Kitchen dividing-wall blocker and Crono's Bedroom fluted morning sunbeam with drifting dust motes.
 - **Project documentation:** Dedicated Project Luminaire [README.md](README.md), verbatim [README.upstream.md](README.upstream.md), lighting authoring guide, and showcase media.
 
 ### Changed
 
 - **Upstream sync:** Merged upstream `chronotrigger` v1.5 and `nativeshvc` 6.43.1, adding 60 FPS phone pacing, merged tile draws, and 120 Hz CRT support.
 - **Split `[F10]` debug guides pass:** Moved lighting debug wireframes into an on-demand overlay pass so normal gameplay pays zero shader overhead.
+- **Era-locked lighting presets and canonical scenes:** Migrated all 18 indoor/outdoor era presets, doorway templates, and 13 scene files to canonical `[scene]` headers.
 
 ### Fixed
 

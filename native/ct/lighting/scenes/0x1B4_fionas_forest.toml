@@ -3,7 +3,7 @@
 
 [scene]
 name = "Fiona's Forest"
-preset = "night_forest"
+preset = "600ad_night"
 shadow_layers = "bg2"          # tuck cast shadows behind BG1 foreground foliage/canopy
 ambient = [0.06, 0.17, 0.33]   # linear slate-blue fill -> cool desaturated #142341 night ambient
 dir_color = [0.28, 0.56, 0.88]

@@ -1,10 +1,9 @@
 # Chrono Trigger Lighting Scene - Place 0x1F4 (12,000 B.C. Dark Ages)
 # Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
 
-name = "12,000 B.C. Dark Ages"
-preset = "zeal_sky"
-
 [scene]
+name = "12,000 B.C. Dark Ages"
+preset = "dark_ages_outdoor"
 ambient = [0.52, 0.62, 0.80]
 dir_color = [0.80, 0.90, 1.00]
 dir_intensity = 0.24

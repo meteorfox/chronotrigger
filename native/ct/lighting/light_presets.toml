@@ -3,6 +3,11 @@
 # or click [=] to apply the preset's settings to the currently selected light.
 # Add your own `[light.<id>]` blocks below; edits hot-reload live in-game!
 # Valid eras: "common", "1000ad", "600ad", "2300ad", "65mbc", "12000bc", "eot"
+#
+# Naming conventions:
+#   *_window / *_sunbeam : daylight windows (sunbeam presets include fluted shafts + dust motes)
+#   door_out_<era>       : exterior-to-interior doorway spill matching that era's outdoor light
+#   door_in_<era>        : interior-to-interior doorway spill matching that era's indoor fixtures
 
 # ---- COMMON (reusable in any era) ----
 
@@ -37,6 +42,33 @@ angle = 90.0
 cone = 52.0
 width = 32.0
 casts_shadows = true
+jitter = false
+
+[light.sunbeam_window]
+era = "common"
+name = "SUNBEAM WIN"
+type = "area"
+color = [1.00, 0.93, 0.76]
+core_color = [1.00, 0.98, 0.88]
+radius = 165.0
+inner_radius = 10.0
+intensity = 0.96
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 104.0
+cone = 46.0
+width = 34.0
+shaft = 0.54
+shaft_contrast = 0.78
+shaft_streaks = 4.0
+particles = "dust"
+particle_rate = 2.4
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+casts_shadows = true
+jitter = false
 
 [light.curtain_slit]
 era = "common"
@@ -54,6 +86,7 @@ angle = 90.0
 cone = 16.0
 width = 6.0
 casts_shadows = true
+jitter = false
 
 [light.moon_window]
 era = "common"
@@ -70,7 +103,11 @@ core_intensity = 0.05
 angle = 90.0
 cone = 46.0
 width = 30.0
+shaft = 0.34
+shaft_contrast = 0.72
+shaft_streaks = 4.0
 casts_shadows = true
+jitter = false
 
 [light.wall_sconce]
 era = "common"
@@ -87,6 +124,7 @@ core_intensity = 0.18
 angle = 90.0
 cone = 52.0
 casts_shadows = true
+jitter = false
 
 [light.cozy_hearth]
 era = "common"
@@ -102,6 +140,42 @@ flicker_amt = 0.75
 core_intensity = 0.42
 casts_shadows = true
 jitter = true
+
+[light.door_in_warm]
+era = "common"
+name = "DOOR IN WARM"
+type = "area"
+color = [1.00, 0.80, 0.48]
+core_color = [1.00, 0.94, 0.76]
+radius = 96.0
+inner_radius = 8.0
+intensity = 0.68
+falloff = 1.75
+flicker_amt = 0.04
+core_intensity = 0.05
+angle = 90.0
+cone = 58.0
+width = 24.0
+casts_shadows = false
+jitter = false
+
+[light.door_in_dim]
+era = "common"
+name = "DOOR IN DIM"
+type = "area"
+color = [0.64, 0.72, 0.88]
+core_color = [0.84, 0.88, 0.96]
+radius = 84.0
+inner_radius = 6.0
+intensity = 0.48
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.03
+angle = 90.0
+cone = 54.0
+width = 22.0
+casts_shadows = false
+jitter = false
 
 # ---- 1000 A.D. (Present / Guardia) ----
 
@@ -121,6 +195,72 @@ angle = 90.0
 cone = 62.0
 width = 22.0
 casts_shadows = true
+jitter = false
+
+[light.cottage_sunbeam]
+era = "1000ad"
+name = "COTTAGE BEAM"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 165.0
+inner_radius = 10.0
+intensity = 0.98
+falloff = 1.82
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 108.0
+cone = 48.0
+width = 36.0
+shaft = 0.56
+shaft_contrast = 0.78
+shaft_streaks = 4.0
+particles = "dust"
+particle_rate = 2.4
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+casts_shadows = true
+jitter = false
+
+[light.door_out_1000ad]
+era = "1000ad"
+name = "1000AD EXIT"
+type = "area"
+color = [1.00, 0.94, 0.80]
+core_color = [1.00, 0.98, 0.92]
+radius = 132.0
+inner_radius = 10.0
+intensity = 0.94
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 62.0
+width = 26.0
+shaft = 0.24
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
+
+[light.door_in_1000ad]
+era = "1000ad"
+name = "1000AD DOOR"
+type = "area"
+color = [1.00, 0.86, 0.62]
+core_color = [1.00, 0.96, 0.84]
+radius = 96.0
+inner_radius = 8.0
+intensity = 0.64
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.04
+angle = 90.0
+cone = 58.0
+width = 24.0
+casts_shadows = false
+jitter = false
 
 [light.fair_lantern]
 era = "1000ad"
@@ -135,6 +275,7 @@ falloff = 1.75
 flicker_amt = 0.18
 core_intensity = 0.24
 casts_shadows = false
+jitter = false
 
 [light.truce_lamp]
 era = "1000ad"
@@ -149,6 +290,7 @@ falloff = 1.80
 flicker_amt = 0.08
 core_intensity = 0.16
 casts_shadows = true
+jitter = false
 
 [light.castle_torch]
 era = "1000ad"
@@ -179,9 +321,96 @@ flicker_amt = 0.00
 core_intensity = 0.08
 angle = 90.0
 cone = 42.0
+shaft = 0.42
+shaft_contrast = 0.72
+shaft_streaks = 4.0
 casts_shadows = true
+jitter = false
 
 # ---- 600 A.D. (Middle Ages / Magus's Castle) ----
+
+[light.medieval_window]
+era = "600ad"
+name = "600AD WINDOW"
+type = "area"
+color = [1.00, 0.90, 0.74]
+core_color = [1.00, 0.96, 0.86]
+radius = 142.0
+inner_radius = 8.0
+intensity = 0.92
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.05
+angle = 90.0
+cone = 56.0
+width = 24.0
+casts_shadows = true
+jitter = false
+
+[light.medieval_sunbeam]
+era = "600ad"
+name = "600AD BEAM"
+type = "area"
+color = [1.00, 0.89, 0.70]
+core_color = [1.00, 0.96, 0.84]
+radius = 160.0
+inner_radius = 10.0
+intensity = 0.94
+falloff = 1.78
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 105.0
+cone = 44.0
+width = 30.0
+shaft = 0.52
+shaft_contrast = 0.80
+shaft_streaks = 4.0
+particles = "dust"
+particle_rate = 2.2
+particle_alpha = 0.68
+particle_swirl = 0.95
+particle_pulse = 0.75
+casts_shadows = true
+jitter = false
+
+[light.door_out_600ad]
+era = "600ad"
+name = "600AD EXIT"
+type = "area"
+color = [0.96, 0.88, 0.74]
+core_color = [1.00, 0.95, 0.86]
+radius = 124.0
+inner_radius = 8.0
+intensity = 0.84
+falloff = 1.78
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 270.0
+cone = 58.0
+width = 24.0
+shaft = 0.22
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
+
+[light.door_in_600ad]
+era = "600ad"
+name = "600AD DOOR"
+type = "area"
+color = [1.00, 0.74, 0.40]
+core_color = [1.00, 0.90, 0.66]
+radius = 90.0
+inner_radius = 6.0
+intensity = 0.62
+falloff = 1.82
+flicker_amt = 0.14
+core_intensity = 0.05
+angle = 90.0
+cone = 54.0
+width = 22.0
+casts_shadows = false
+jitter = false
 
 [light.forest_campfire]
 era = "600ad"
@@ -227,6 +456,7 @@ flicker_amt = 0.82
 core_intensity = 0.28
 floor_up = true
 casts_shadows = true
+jitter = false
 
 [light.candelabra]
 era = "600ad"
@@ -241,6 +471,7 @@ falloff = 1.90
 flicker_amt = 0.85
 core_intensity = 0.14
 casts_shadows = false
+jitter = false
 
 [light.spire_window]
 era = "600ad"
@@ -257,7 +488,11 @@ core_intensity = 0.08
 angle = 90.0
 cone = 44.0
 width = 24.0
+shaft = 0.40
+shaft_contrast = 0.78
+shaft_streaks = 4.0
 casts_shadows = true
+jitter = false
 
 [light.dark_sigil]
 era = "600ad"
@@ -274,8 +509,69 @@ core_intensity = 0.00
 floor_up = true
 sigil_glow = true
 casts_shadows = false
+jitter = false
 
 # ---- 2300 A.D. (Ruined Future / Domes & Factory) ----
+
+[light.ruined_window]
+era = "2300ad"
+name = "2300AD WINDOW"
+type = "area"
+color = [0.82, 0.86, 0.78]
+core_color = [0.94, 0.96, 0.90]
+radius = 140.0
+inner_radius = 8.0
+intensity = 0.78
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.04
+angle = 90.0
+cone = 54.0
+width = 30.0
+shaft = 0.30
+shaft_contrast = 0.72
+shaft_streaks = 4.0
+casts_shadows = true
+jitter = false
+
+[light.door_out_2300ad]
+era = "2300ad"
+name = "2300AD EXIT"
+type = "area"
+color = [0.82, 0.86, 0.78]
+core_color = [0.94, 0.96, 0.90]
+radius = 128.0
+inner_radius = 10.0
+intensity = 0.76
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.05
+angle = 270.0
+cone = 60.0
+width = 28.0
+shaft = 0.24
+shaft_contrast = 0.68
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
+
+[light.door_in_2300ad]
+era = "2300ad"
+name = "2300AD DOOR"
+type = "area"
+color = [0.64, 0.88, 0.82]
+core_color = [0.88, 0.98, 0.94]
+radius = 92.0
+inner_radius = 8.0
+intensity = 0.56
+falloff = 1.80
+flicker_amt = 0.10
+core_intensity = 0.05
+angle = 90.0
+cone = 56.0
+width = 26.0
+casts_shadows = false
+jitter = false
 
 [light.dome_reactor]
 era = "2300ad"
@@ -290,6 +586,7 @@ falloff = 1.65
 flicker_amt = 0.16
 core_intensity = 0.28
 casts_shadows = true
+jitter = false
 
 [light.fluorescent]
 era = "2300ad"
@@ -307,6 +604,7 @@ angle = 90.0
 cone = 58.0
 width = 36.0
 casts_shadows = true
+jitter = false
 
 [light.furnace_vent]
 era = "2300ad"
@@ -322,6 +620,7 @@ flicker_amt = 0.48
 core_intensity = 0.32
 floor_up = true
 casts_shadows = true
+jitter = false
 
 [light.alarm_beacon]
 era = "2300ad"
@@ -336,6 +635,7 @@ falloff = 1.65
 flicker_amt = 1.15
 core_intensity = 0.35
 casts_shadows = false
+jitter = false
 
 [light.broken_skylight]
 era = "2300ad"
@@ -352,9 +652,78 @@ core_intensity = 0.04
 angle = 90.0
 cone = 48.0
 width = 34.0
+shaft = 0.46
+shaft_contrast = 0.76
+shaft_streaks = 5.0
+particles = "dust"
+particle_rate = 2.0
+particle_alpha = 0.62
+particle_swirl = 0.85
+particle_pulse = 0.70
 casts_shadows = true
+jitter = false
 
 # ---- 65,000,000 B.C. (Prehistory) ----
+
+[light.hut_opening]
+era = "65mbc"
+name = "HUT OPENING"
+type = "area"
+color = [1.00, 0.92, 0.72]
+core_color = [1.00, 0.97, 0.86]
+radius = 138.0
+inner_radius = 8.0
+intensity = 0.98
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 56.0
+width = 24.0
+shaft = 0.28
+shaft_contrast = 0.70
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
+
+[light.door_out_65mbc]
+era = "65mbc"
+name = "65MBC EXIT"
+type = "area"
+color = [1.00, 0.92, 0.72]
+core_color = [1.00, 0.98, 0.88]
+radius = 136.0
+inner_radius = 10.0
+intensity = 1.02
+falloff = 1.72
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 64.0
+width = 28.0
+shaft = 0.30
+shaft_contrast = 0.68
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
+
+[light.door_in_65mbc]
+era = "65mbc"
+name = "65MBC DOOR"
+type = "area"
+color = [1.00, 0.64, 0.28]
+core_color = [1.00, 0.88, 0.56]
+radius = 88.0
+inner_radius = 6.0
+intensity = 0.66
+falloff = 1.80
+flicker_amt = 0.22
+core_intensity = 0.06
+angle = 90.0
+cone = 54.0
+width = 22.0
+casts_shadows = false
+jitter = false
 
 [light.cave_bonfire]
 era = "65mbc"
@@ -385,6 +754,7 @@ flicker_amt = 0.58
 core_intensity = 0.38
 floor_up = true
 casts_shadows = false
+jitter = false
 
 [light.canopy_shaft]
 era = "65mbc"
@@ -401,7 +771,16 @@ core_intensity = 0.06
 angle = 105.0
 cone = 40.0
 width = 28.0
+shaft = 0.58
+shaft_contrast = 0.82
+shaft_streaks = 5.0
+particles = "dust"
+particle_rate = 2.6
+particle_alpha = 0.70
+particle_swirl = 1.15
+particle_pulse = 0.78
 casts_shadows = true
+jitter = false
 
 [light.reptite_torch]
 era = "65mbc"
@@ -433,6 +812,7 @@ falloff = 1.60
 flicker_amt = 0.22
 core_intensity = 0.34
 casts_shadows = true
+jitter = false
 
 [light.palace_sunbeam]
 era = "12000bc"
@@ -446,10 +826,100 @@ intensity = 0.98
 falloff = 1.70
 flicker_amt = 0.00
 core_intensity = 0.08
-angle = 90.0
-cone = 48.0
+angle = 102.0
+cone = 46.0
 width = 36.0
+shaft = 0.56
+shaft_contrast = 0.76
+shaft_streaks = 4.0
+particles = "glimmer"
+particle_rate = 2.0
+particle_alpha = 0.74
+particle_swirl = 0.90
+particle_pulse = 0.80
 casts_shadows = true
+jitter = false
+
+[light.door_out_zeal]
+era = "12000bc"
+name = "ZEAL EXIT"
+type = "area"
+color = [0.94, 0.97, 1.00]
+core_color = [1.00, 0.99, 0.94]
+radius = 144.0
+inner_radius = 12.0
+intensity = 0.96
+falloff = 1.70
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 64.0
+width = 30.0
+shaft = 0.32
+shaft_contrast = 0.68
+shaft_streaks = 4.0
+casts_shadows = true
+jitter = false
+
+[light.door_in_zeal]
+era = "12000bc"
+name = "ZEAL DOOR"
+type = "area"
+color = [0.70, 0.88, 1.00]
+core_color = [0.92, 0.98, 1.00]
+radius = 102.0
+inner_radius = 8.0
+intensity = 0.62
+falloff = 1.78
+flicker_amt = 0.00
+core_intensity = 0.05
+angle = 90.0
+cone = 58.0
+width = 26.0
+casts_shadows = false
+jitter = false
+
+[light.snow_window]
+era = "12000bc"
+name = "SNOW WINDOW"
+type = "area"
+color = [0.76, 0.88, 1.00]
+core_color = [0.92, 0.96, 1.00]
+radius = 136.0
+inner_radius = 8.0
+intensity = 0.86
+falloff = 1.78
+flicker_amt = 0.00
+core_intensity = 0.05
+angle = 90.0
+cone = 52.0
+width = 26.0
+shaft = 0.34
+shaft_contrast = 0.72
+shaft_streaks = 4.0
+casts_shadows = true
+jitter = false
+
+[light.door_out_dark_ages]
+era = "12000bc"
+name = "SNOW EXIT"
+type = "area"
+color = [0.78, 0.88, 1.00]
+core_color = [0.92, 0.96, 1.00]
+radius = 126.0
+inner_radius = 8.0
+intensity = 0.82
+falloff = 1.78
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 270.0
+cone = 60.0
+width = 26.0
+shaft = 0.24
+shaft_contrast = 0.68
+shaft_streaks = 3.0
+casts_shadows = true
+jitter = false
 
 [light.skyway_portal]
 era = "12000bc"
@@ -465,6 +935,7 @@ flicker_amt = 0.34
 core_intensity = 0.40
 floor_up = true
 casts_shadows = false
+jitter = false
 
 [light.ice_hearth]
 era = "12000bc"
@@ -494,6 +965,25 @@ falloff = 1.55
 flicker_amt = 0.38
 core_intensity = 0.36
 casts_shadows = true
+jitter = false
+
+[light.omen_doorway]
+era = "12000bc"
+name = "OMEN DOOR"
+type = "area"
+color = [0.66, 0.32, 1.00]
+core_color = [0.88, 0.66, 1.00]
+radius = 98.0
+inner_radius = 8.0
+intensity = 0.68
+falloff = 1.75
+flicker_amt = 0.14
+core_intensity = 0.08
+angle = 90.0
+cone = 52.0
+width = 24.0
+casts_shadows = false
+jitter = false
 
 # ---- END OF TIME ----
 
@@ -510,6 +1000,7 @@ falloff = 1.75
 flicker_amt = 0.14
 core_intensity = 0.30
 casts_shadows = true
+jitter = false
 
 [light.time_gate]
 era = "eot"
@@ -525,6 +1016,7 @@ flicker_amt = 0.42
 core_intensity = 0.36
 floor_up = true
 casts_shadows = false
+jitter = false
 
 [light.spekkio_glow]
 era = "eot"
@@ -539,3 +1031,22 @@ falloff = 1.65
 flicker_amt = 0.20
 core_intensity = 0.22
 casts_shadows = false
+jitter = false
+
+[light.door_in_eot]
+era = "eot"
+name = "EOT DOOR"
+type = "area"
+color = [0.56, 0.68, 1.00]
+core_color = [0.84, 0.92, 1.00]
+radius = 96.0
+inner_radius = 8.0
+intensity = 0.64
+falloff = 1.72
+flicker_amt = 0.08
+core_intensity = 0.06
+angle = 90.0
+cone = 54.0
+width = 24.0
+casts_shadows = false
+jitter = false
