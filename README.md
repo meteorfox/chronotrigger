@@ -1,5 +1,7 @@
 # Project Luminaire: Chrono Trigger Remaster
 
+[![Lighting Progress](https://raw.githubusercontent.com/meteorfox/chronotrigger/badges/lighting-progress.svg)](native/ct/lighting/catalog.toml)
+
 *Pre-Alpha (Work in Progress)*
 
 > [!NOTE]
