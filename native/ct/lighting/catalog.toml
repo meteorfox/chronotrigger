@@ -1,0 +1,5177 @@
+# Project Luminaire scene lighting catalog (Chrono Trigger places 0x000..0x1F7).
+#
+# Tracks every ROM place slot across eras, regions, tilesets, verification status,
+# canary coverage, and deterministic capture viewpoints.
+#
+# Status lifecycle:
+#   unstarted -> baseline -> wip -> review -> verified
+#   skip      -> unused/blank ROM slot or non-field placeholder
+#
+# Keep this file in sync with scenes/0xNNN_<slug>.toml; tools/common/lighting_check.py
+# verifies that every authored scene file has an active status and vice versa.
+
+[meta]
+schema_version = "1.0"
+place_range = [0x000, 0x1F7]
+
+[[scenes]]
+id = "0x000"
+name = "Unused Slot 0x000"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x001"
+name = "Crono's Kitchen"
+era = "1000ad"
+region = "cronos_house"
+tileset = "0x02"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "kitchen_table", x = 11, y = 11 }]
+
+[[scenes]]
+id = "0x002"
+name = "Crono's Bedroom"
+era = "1000ad"
+region = "cronos_house"
+tileset = "0x02"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "bedroom_window", x = 20, y = 12 }]
+
+[[scenes]]
+id = "0x003"
+name = "Lucca's House Stairs"
+era = "1000ad"
+region = "luccas_house"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 4, y = 47 }]
+
+[[scenes]]
+id = "0x004"
+name = "Lucca's Kitchen"
+era = "1000ad"
+region = "luccas_house"
+tileset = "0x26"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 3, y = 18 }]
+
+[[scenes]]
+id = "0x005"
+name = "Leene Square"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "fair_center", x = 16, y = 16 }, { label = "south_entrance", x = 24, y = 45 }]
+
+[[scenes]]
+id = "0x006"
+name = "Leene Square South Booth"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 9, y = 13 }]
+
+[[scenes]]
+id = "0x007"
+name = "Bekkler's Tent of Horrors"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 5, y = 13 }]
+
+[[scenes]]
+id = "0x008"
+name = "Telepod Exhibit"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x01"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x009"
+name = "Lucca's Room"
+era = "1000ad"
+region = "luccas_house"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 32 }]
+
+[[scenes]]
+id = "0x00A"
+name = "Taban's Workshop"
+era = "1000ad"
+region = "luccas_house"
+tileset = "0x26"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 13 }]
+
+[[scenes]]
+id = "0x00B"
+name = "Placeholder Slot 0x00B"
+era = "1000ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x00C"
+name = "Truce Inn (1000 A.D.)"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 52, y = 28 }]
+
+[[scenes]]
+id = "0x00D"
+name = "Truce Mayor's Manor 1F"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 28 }]
+
+[[scenes]]
+id = "0x00E"
+name = "Truce Mayor's Manor 2F"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 37, y = 12 }]
+
+[[scenes]]
+id = "0x00F"
+name = "Truce Residence East (1000 A.D.)"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 28 }]
+
+[[scenes]]
+id = "0x010"
+name = "Truce Residence West (1000 A.D.)"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 12, y = 43 }]
+
+[[scenes]]
+id = "0x011"
+name = "Truce Market (1000 A.D.)"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 22, y = 44 }]
+
+[[scenes]]
+id = "0x012"
+name = "Truce Ticket Office"
+era = "1000ad"
+region = "truce_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 60 }]
+
+[[scenes]]
+id = "0x013"
+name = "Guardia Forest (1000 A.D.)"
+era = "1000ad"
+region = "guardia_forest_1000"
+tileset = "0x03"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 19, y = 45 }]
+
+[[scenes]]
+id = "0x014"
+name = "Guardia Forest Clearing (Time Gate)"
+era = "1000ad"
+region = "guardia_forest_1000"
+tileset = "0x03"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "time_gate", x = 7, y = 11, story_prog = 0x40 }]
+
+[[scenes]]
+id = "0x015"
+name = "Guardia Castle Main Hall (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 31, y = 53 }]
+
+[[scenes]]
+id = "0x016"
+name = "Guardia Castle West Wing (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 46 }]
+
+[[scenes]]
+id = "0x017"
+name = "Guardia Castle East Wing (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 46 }]
+
+[[scenes]]
+id = "0x018"
+name = "Guardia Castle Kitchen (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 7 }]
+
+[[scenes]]
+id = "0x019"
+name = "Guardia Castle Throne Room (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 31, y = 8 }]
+
+[[scenes]]
+id = "0x01A"
+name = "Guardia Castle King's Tower (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 25, y = 53 }]
+
+[[scenes]]
+id = "0x01B"
+name = "Guardia Courtroom"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x1C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "center", x = 7, y = 10 }]
+
+[[scenes]]
+id = "0x01C"
+name = "Guardia Prison Towers"
+era = "1000ad"
+region = "guardia_prison"
+tileset = "0x20"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 44, y = 9 }]
+
+[[scenes]]
+id = "0x01D"
+name = "Guardia Castle Treasury Hall (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 6 }]
+
+[[scenes]]
+id = "0x01E"
+name = "Guardia Castle Rainbow Shell Chamber"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x21"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 10 }]
+
+[[scenes]]
+id = "0x01F"
+name = "Medina Square"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x00"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 24 }]
+
+[[scenes]]
+id = "0x020"
+name = "Zenan Bridge (1000 A.D.)"
+era = "1000ad"
+region = "zenan_bridge_1000"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 9 }]
+
+[[scenes]]
+id = "0x021"
+name = "Medina Elder's House 1F"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 12 }]
+
+[[scenes]]
+id = "0x022"
+name = "Medina Elder's House 2F"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 23 }]
+
+[[scenes]]
+id = "0x023"
+name = "Medina Inn"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 50, y = 11 }]
+
+[[scenes]]
+id = "0x024"
+name = "Medina Residence"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 12, y = 10 }]
+
+[[scenes]]
+id = "0x025"
+name = "Unused Slot 0x025"
+era = "1000ad"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x026"
+name = "Guardia Castle Hall (Ending Variant)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 31, y = 29 }]
+
+[[scenes]]
+id = "0x027"
+name = "Medina Market"
+era = "1000ad"
+region = "medina_village"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 44 }]
+
+[[scenes]]
+id = "0x028"
+name = "Melchior's Hut"
+era = "1000ad"
+region = "melchiors_hut"
+tileset = "0x02"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 36, y = 28 }]
+
+[[scenes]]
+id = "0x029"
+name = "Melchior's Workshop"
+era = "1000ad"
+region = "melchiors_hut"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 53, y = 28 }]
+
+[[scenes]]
+id = "0x02A"
+name = "Forest Ruins Exterior"
+era = "1000ad"
+region = "forest_ruins"
+tileset = "0x03"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 30 }]
+
+[[scenes]]
+id = "0x02B"
+name = "Forest Ruins Path"
+era = "1000ad"
+region = "forest_ruins"
+tileset = "0x03"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 5 }]
+
+[[scenes]]
+id = "0x02C"
+name = "Forest Ruins Chamber A"
+era = "1000ad"
+region = "forest_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 37, y = 29 }]
+
+[[scenes]]
+id = "0x02D"
+name = "Forest Ruins Chamber B"
+era = "1000ad"
+region = "forest_ruins"
+tileset = "0x15"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 22, y = 61 }]
+
+[[scenes]]
+id = "0x02E"
+name = "Forest Ruins Pedestal Room"
+era = "1000ad"
+region = "forest_ruins"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 42, y = 61 }]
+
+[[scenes]]
+id = "0x02F"
+name = "Heckran Cave Underground River"
+era = "1000ad"
+region = "heckran_cave"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 16, y = 55 }]
+
+[[scenes]]
+id = "0x030"
+name = "Heckran Cave Entrance"
+era = "1000ad"
+region = "heckran_cave"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 37, y = 26 }]
+
+[[scenes]]
+id = "0x031"
+name = "Heckran Cave Passageways"
+era = "1000ad"
+region = "heckran_cave"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 25, y = 37 }]
+
+[[scenes]]
+id = "0x032"
+name = "Porre Mayor's Manor 1F (1000 A.D.)"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 13, y = 44 }]
+
+[[scenes]]
+id = "0x033"
+name = "Porre Mayor's Manor 2F (1000 A.D.)"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 37, y = 40 }]
+
+[[scenes]]
+id = "0x034"
+name = "Porre Residence (1000 A.D.)"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 28 }]
+
+[[scenes]]
+id = "0x035"
+name = "Snail Stop"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 36, y = 59 }]
+
+[[scenes]]
+id = "0x036"
+name = "Porre Market (1000 A.D.)"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 44 }]
+
+[[scenes]]
+id = "0x037"
+name = "Porre Inn (1000 A.D.)"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 59 }]
+
+[[scenes]]
+id = "0x038"
+name = "Porre Ticket Office"
+era = "1000ad"
+region = "porre_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 53, y = 44 }]
+
+[[scenes]]
+id = "0x039"
+name = "Fiona's Shrine"
+era = "1000ad"
+region = "fionas_shrine"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 55, y = 28 }]
+
+[[scenes]]
+id = "0x03A"
+name = "Choras Mayor's Manor 1F"
+era = "1000ad"
+region = "choras_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 60 }]
+
+[[scenes]]
+id = "0x03B"
+name = "Choras Mayor's Manor 2F"
+era = "1000ad"
+region = "choras_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 41 }]
+
+[[scenes]]
+id = "0x03C"
+name = "Northern Ruins Hero's Hall (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 39, y = 31 }]
+
+[[scenes]]
+id = "0x03D"
+name = "Choras Residence (1000 A.D.)"
+era = "1000ad"
+region = "choras_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 20, y = 60 }]
+
+[[scenes]]
+id = "0x03E"
+name = "Choras Inn (1000 A.D.)"
+era = "1000ad"
+region = "choras_village_1000"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 15, y = 28 }]
+
+[[scenes]]
+id = "0x03F"
+name = "West Cape (Toma's Grave)"
+era = "1000ad"
+region = "west_cape"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 10, y = 21 }]
+
+[[scenes]]
+id = "0x040"
+name = "Sun Keep (1000 A.D.)"
+era = "1000ad"
+region = "sun_keep"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x041"
+name = "Northern Ruins Entrance (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 16, y = 11 }]
+
+[[scenes]]
+id = "0x042"
+name = "Northern Ruins Basement (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 20 }]
+
+[[scenes]]
+id = "0x043"
+name = "Northern Ruins East Room (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 38 }]
+
+[[scenes]]
+id = "0x044"
+name = "Northern Ruins Hero's Grave (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 48, y = 31 }]
+
+[[scenes]]
+id = "0x045"
+name = "Northern Ruins West Hall (1000 A.D.)"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 59 }]
+
+[[scenes]]
+id = "0x046"
+name = "Northern Ruins Sealed Vault A"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 61 }]
+
+[[scenes]]
+id = "0x047"
+name = "Guardia Prison Catwalks"
+era = "1000ad"
+region = "guardia_prison"
+tileset = "0x21"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 10, y = 54 }]
+
+[[scenes]]
+id = "0x048"
+name = "Guardia Prison Supervisor's Office"
+era = "1000ad"
+region = "guardia_prison"
+tileset = "0x21"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 43 }]
+
+[[scenes]]
+id = "0x049"
+name = "Northern Ruins Sealed Vault B"
+era = "1000ad"
+region = "northern_ruins_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 61 }]
+
+[[scenes]]
+id = "0x04A"
+name = "Placeholder Slot 0x04A"
+era = "1000ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x04B"
+name = "Guardia Prison Escape Bridge"
+era = "1000ad"
+region = "guardia_prison"
+tileset = "0x24"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 3, y = 7 }]
+
+[[scenes]]
+id = "0x04C"
+name = "Placeholder Slot 0x04C"
+era = "1000ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x04D"
+name = "Placeholder Slot 0x04D"
+era = "1000ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x04E"
+name = "Placeholder Slot 0x04E"
+era = "1000ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x04F"
+name = "Guardia Castle Hall (Trial Cutscene)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 31, y = 29 }]
+
+[[scenes]]
+id = "0x050"
+name = "Leene Square (Moonlight Parade South)"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 21 }]
+
+[[scenes]]
+id = "0x051"
+name = "Leene Square (Moonlight Parade North)"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 21 }]
+
+[[scenes]]
+id = "0x052"
+name = "Unused Slot 0x052"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x053"
+name = "Fiona's Forest Clearing Path"
+era = "600ad"
+region = "fionas_forest"
+tileset = "0x03"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 11 }]
+
+[[scenes]]
+id = "0x054"
+name = "End of Time (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x0A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 24, y = 24 }]
+
+[[scenes]]
+id = "0x055"
+name = "Telepod Exhibit (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x01"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 6 }]
+
+[[scenes]]
+id = "0x056"
+name = "Death Peak Summit (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x28"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x057"
+name = "Cathedral (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x058"
+name = "Credits Backdrop"
+era = "special"
+region = "endings"
+tileset = "0x36"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 8 }]
+
+[[scenes]]
+id = "0x059"
+name = "Zenan Bridge (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 31, y = 7 }]
+
+[[scenes]]
+id = "0x05A"
+name = "Guardia Prison (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x20"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 31 }]
+
+[[scenes]]
+id = "0x05B"
+name = "Unused Slot 0x05B"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x05C"
+name = "Unused Slot 0x05C"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x05D"
+name = "Unused Slot 0x05D"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x05E"
+name = "Unused Slot 0x05E"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x05F"
+name = "Unused Slot 0x05F"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x060"
+name = "Black Omen Upper Sanctum"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 20 }]
+
+[[scenes]]
+id = "0x061"
+name = "Black Omen Warp Chamber A"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x062"
+name = "Black Omen Warp Chamber B"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 23, y = 23 }]
+
+[[scenes]]
+id = "0x063"
+name = "Black Omen Elevator Up"
+era = "special"
+region = "black_omen"
+tileset = "0x33"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x064"
+name = "Black Omen Elevator Down"
+era = "special"
+region = "black_omen"
+tileset = "0x33"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 16 }]
+
+[[scenes]]
+id = "0x065"
+name = "Black Omen Elevator Shaft"
+era = "special"
+region = "black_omen"
+tileset = "0x33"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 16 }]
+
+[[scenes]]
+id = "0x066"
+name = "Placeholder Slot 0x066"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x067"
+name = "Placeholder Slot 0x067"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x068"
+name = "Placeholder Slot 0x068"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x069"
+name = "Placeholder Slot 0x069"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x06A"
+name = "Placeholder Slot 0x06A"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x06B"
+name = "Black Omen Queen Zeal Arena"
+era = "special"
+region = "black_omen"
+tileset = "0x17"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x06C"
+name = "Unused Slot 0x06C"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x06D"
+name = "Giant's Claw Main Hall"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 59, y = 10 }]
+
+[[scenes]]
+id = "0x06E"
+name = "Giant's Claw Throne Corridor"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 27 }]
+
+[[scenes]]
+id = "0x06F"
+name = "Giant's Claw Stairway"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 6 }]
+
+[[scenes]]
+id = "0x070"
+name = "Truce Canyon"
+era = "600ad"
+region = "truce_canyon"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "canyon_trail", x = 20, y = 30 }]
+
+[[scenes]]
+id = "0x071"
+name = "Truce Canyon Portal Clearing"
+era = "600ad"
+region = "truce_canyon"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 3, y = 8 }]
+
+[[scenes]]
+id = "0x072"
+name = "Truce Residence West (600 A.D.)"
+era = "600ad"
+region = "truce_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 12, y = 12 }]
+
+[[scenes]]
+id = "0x073"
+name = "Truce Residence East (600 A.D.)"
+era = "600ad"
+region = "truce_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 18, y = 9 }]
+
+[[scenes]]
+id = "0x074"
+name = "Truce Inn 1F (600 A.D.)"
+era = "600ad"
+region = "truce_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 14, y = 28 }]
+
+[[scenes]]
+id = "0x075"
+name = "Truce Inn 2F (600 A.D.)"
+era = "600ad"
+region = "truce_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 41, y = 11 }]
+
+[[scenes]]
+id = "0x076"
+name = "Truce Market (600 A.D.)"
+era = "600ad"
+region = "truce_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 11 }]
+
+[[scenes]]
+id = "0x077"
+name = "Guardia Forest (600 A.D.)"
+era = "600ad"
+region = "guardia_forest_600"
+tileset = "0x03"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 19, y = 45 }]
+
+[[scenes]]
+id = "0x078"
+name = "Guardia Castle Main Hall (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 31, y = 53 }]
+
+[[scenes]]
+id = "0x079"
+name = "Guardia Castle West Wing (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 46 }]
+
+[[scenes]]
+id = "0x07A"
+name = "Guardia Castle East Wing (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 46 }]
+
+[[scenes]]
+id = "0x07B"
+name = "Guardia Castle Kitchen (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 7 }]
+
+[[scenes]]
+id = "0x07C"
+name = "Guardia Castle Throne Room (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 31, y = 8 }]
+
+[[scenes]]
+id = "0x07D"
+name = "Magus's Castle Slash Hall"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 42 }]
+
+[[scenes]]
+id = "0x07E"
+name = "Geno Dome Core Elevator"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 6 }]
+
+[[scenes]]
+id = "0x07F"
+name = "Geno Dome Security Terminal"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 25 }]
+
+[[scenes]]
+id = "0x080"
+name = "Geno Dome Upper Hallway"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 2 }]
+
+[[scenes]]
+id = "0x081"
+name = "Manoria Cathedral Nave"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x082"
+name = "Manoria Cathedral Sanctuary"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 54, y = 45 }]
+
+[[scenes]]
+id = "0x083"
+name = "Manoria Cathedral Organ Hall"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 22, y = 44 }]
+
+[[scenes]]
+id = "0x084"
+name = "Manoria Cathedral Secret Passage"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 61 }]
+
+[[scenes]]
+id = "0x085"
+name = "Zenan Bridge West (600 A.D.)"
+era = "600ad"
+region = "zenan_bridge_600"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 9 }]
+
+[[scenes]]
+id = "0x086"
+name = "Placeholder Slot 0x086"
+era = "600ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x087"
+name = "Zenan Bridge Battle (600 A.D.)"
+era = "600ad"
+region = "zenan_bridge_600"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 9 }]
+
+[[scenes]]
+id = "0x088"
+name = "Dorino Residence"
+era = "600ad"
+region = "dorino_village"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 36, y = 28 }]
+
+[[scenes]]
+id = "0x089"
+name = "Dorino Elder's House"
+era = "600ad"
+region = "dorino_village"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 15, y = 60 }]
+
+[[scenes]]
+id = "0x08A"
+name = "Dorino Inn"
+era = "600ad"
+region = "dorino_village"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 4, y = 27 }]
+
+[[scenes]]
+id = "0x08B"
+name = "Dorino Market"
+era = "600ad"
+region = "dorino_village"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 28 }]
+
+[[scenes]]
+id = "0x08C"
+name = "Cursed Woods"
+era = "600ad"
+region = "cursed_woods"
+tileset = "0x03"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "woods_path", x = 16, y = 16 }]
+
+[[scenes]]
+id = "0x08D"
+name = "Frog's Burrow"
+era = "600ad"
+region = "cursed_woods"
+tileset = "0x13"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "center", x = 8, y = 8 }]
+
+[[scenes]]
+id = "0x08E"
+name = "Denadoro Mts South Face"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 62 }]
+
+[[scenes]]
+id = "0x08F"
+name = "Denadoro Mts Waterfall"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 30, y = 29 }]
+
+[[scenes]]
+id = "0x090"
+name = "Denadoro Mts East Face"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 33, y = 17 }]
+
+[[scenes]]
+id = "0x091"
+name = "Denadoro Mts Entrance"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 19, y = 30 }]
+
+[[scenes]]
+id = "0x092"
+name = "Denadoro Mts West Face"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 27 }]
+
+[[scenes]]
+id = "0x093"
+name = "Denadoro Mts Gauntlet"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 33, y = 24 }]
+
+[[scenes]]
+id = "0x094"
+name = "Denadoro Mts Upper Ridge"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x15"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 30, y = 24 }]
+
+[[scenes]]
+id = "0x095"
+name = "Denadoro Mts Cliffside"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 62, y = 29 }]
+
+[[scenes]]
+id = "0x096"
+name = "Denadoro Mts Summit Approach"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x15"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 11 }]
+
+[[scenes]]
+id = "0x097"
+name = "Denadoro Mts Masamune Cave"
+era = "600ad"
+region = "denadoro_mts"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 5, y = 27 }]
+
+[[scenes]]
+id = "0x098"
+name = "Tata's House 1F"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 42, y = 44 }]
+
+[[scenes]]
+id = "0x099"
+name = "Tata's House 2F"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 55 }]
+
+[[scenes]]
+id = "0x09A"
+name = "Porre Elder's House (600 A.D.)"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 15, y = 60 }]
+
+[[scenes]]
+id = "0x09B"
+name = "Porre Cafe (600 A.D.)"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 28, y = 12 }]
+
+[[scenes]]
+id = "0x09C"
+name = "Porre Inn (600 A.D.)"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 28, y = 28 }]
+
+[[scenes]]
+id = "0x09D"
+name = "Porre Market (600 A.D.)"
+era = "600ad"
+region = "porre_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 11 }]
+
+[[scenes]]
+id = "0x09E"
+name = "Fiona's Villa"
+era = "600ad"
+region = "fionas_villa"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 52, y = 60 }]
+
+[[scenes]]
+id = "0x09F"
+name = "Sunken Desert Entrance"
+era = "600ad"
+region = "sunken_desert"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 13 }]
+
+[[scenes]]
+id = "0x0A0"
+name = "Sunken Desert Cavern"
+era = "600ad"
+region = "sunken_desert"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 22, y = 8 }]
+
+[[scenes]]
+id = "0x0A1"
+name = "Sunken Desert Retinite Lair"
+era = "600ad"
+region = "sunken_desert"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 6 }]
+
+[[scenes]]
+id = "0x0A2"
+name = "Placeholder Slot 0x0A2"
+era = "600ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0A3"
+name = "Magic Cave Exterior"
+era = "600ad"
+region = "magic_cave"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 7, y = 14 }]
+
+[[scenes]]
+id = "0x0A4"
+name = "Magic Cave Interior"
+era = "600ad"
+region = "magic_cave"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 43, y = 8 }]
+
+[[scenes]]
+id = "0x0A5"
+name = "Magus's Castle Gate"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x1E"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "castle_gate", x = 8, y = 22 }]
+
+[[scenes]]
+id = "0x0A6"
+name = "Magus's Castle Entrance Hall"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 11, y = 23 }]
+
+[[scenes]]
+id = "0x0A7"
+name = "Magus's Castle Hall of Aggression"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 26, y = 23 }]
+
+[[scenes]]
+id = "0x0A8"
+name = "Magus's Castle Hall of Deceit"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 50, y = 6 }]
+
+[[scenes]]
+id = "0x0A9"
+name = "Magus's Castle Guillotine Hall"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 58 }]
+
+[[scenes]]
+id = "0x0AA"
+name = "Magus's Castle Upper Corridor"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 6 }]
+
+[[scenes]]
+id = "0x0AB"
+name = "Magus's Castle Flea Hall"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 35, y = 32 }]
+
+[[scenes]]
+id = "0x0AC"
+name = "Magus's Inner Sanctum"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "sanctum_walkway", x = 8, y = 27 }]
+
+[[scenes]]
+id = "0x0AD"
+name = "Magus's Castle Slash Chamber"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 27 }]
+
+[[scenes]]
+id = "0x0AE"
+name = "Magus's Castle Hall of Apprehension"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 53, y = 61 }]
+
+[[scenes]]
+id = "0x0AF"
+name = "Magus's Castle Lower Walkway"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 49 }]
+
+[[scenes]]
+id = "0x0B0"
+name = "Magus's Castle Conveyor Hall"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x25"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 29, y = 29 }]
+
+[[scenes]]
+id = "0x0B1"
+name = "Ozzie's Fort Entrance"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 7, y = 19 }]
+
+[[scenes]]
+id = "0x0B2"
+name = "Ozzie's Fort Hall of Disregard"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 23 }]
+
+[[scenes]]
+id = "0x0B3"
+name = "Ozzie's Fort Guillotine Room"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 34 }]
+
+[[scenes]]
+id = "0x0B4"
+name = "Ozzie's Fort Trap Corridor"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 41, y = 22 }]
+
+[[scenes]]
+id = "0x0B5"
+name = "Ozzie's Fort Throne Room"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 23, y = 45 }]
+
+[[scenes]]
+id = "0x0B6"
+name = "Ozzie's Fort Secret Treasure Room"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x24"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x0B7"
+name = "Ozzie's Fort Final Chamber A"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 45 }]
+
+[[scenes]]
+id = "0x0B8"
+name = "Ozzie's Fort Final Chamber B"
+era = "600ad"
+region = "ozzies_fort"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 45 }]
+
+[[scenes]]
+id = "0x0B9"
+name = "Choras Residence (600 A.D.)"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 36, y = 28 }]
+
+[[scenes]]
+id = "0x0BA"
+name = "Choras Carpenter's House 1F"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 45 }]
+
+[[scenes]]
+id = "0x0BB"
+name = "Choras Carpenter's House 2F"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 22, y = 38 }]
+
+[[scenes]]
+id = "0x0BC"
+name = "Choras Cafe (600 A.D.)"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 35, y = 20 }]
+
+[[scenes]]
+id = "0x0BD"
+name = "Choras Inn (600 A.D.)"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 52, y = 20 }]
+
+[[scenes]]
+id = "0x0BE"
+name = "Choras Market (600 A.D.)"
+era = "600ad"
+region = "choras_village_600"
+tileset = "0x05"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 28 }]
+
+[[scenes]]
+id = "0x0BF"
+name = "Sun Keep (600 A.D.)"
+era = "600ad"
+region = "sun_keep"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x0C0"
+name = "Placeholder Slot 0x0C0"
+era = "600ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0C1"
+name = "Placeholder Slot 0x0C1"
+era = "600ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0C2"
+name = "Placeholder Slot 0x0C2"
+era = "600ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0C3"
+name = "Giant's Claw Entrance Cavern"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 12, y = 36 }]
+
+[[scenes]]
+id = "0x0C4"
+name = "Giant's Claw Deep Caverns"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 27, y = 44 }]
+
+[[scenes]]
+id = "0x0C5"
+name = "Giant's Claw Rainbow Shell Chamber"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x34"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 60 }]
+
+[[scenes]]
+id = "0x0C6"
+name = "Manoria Cathedral Prison West"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 22 }]
+
+[[scenes]]
+id = "0x0C7"
+name = "Manoria Cathedral Barracks"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 12 }]
+
+[[scenes]]
+id = "0x0C8"
+name = "Manoria Cathedral Command Room"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 12 }]
+
+[[scenes]]
+id = "0x0C9"
+name = "Manoria Cathedral Kitchen"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 28 }]
+
+[[scenes]]
+id = "0x0CA"
+name = "Manoria Cathedral Storage"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 28 }]
+
+[[scenes]]
+id = "0x0CB"
+name = "Manoria Cathedral Prison East"
+era = "600ad"
+region = "cathedral"
+tileset = "0x0B"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 22 }]
+
+[[scenes]]
+id = "0x0CC"
+name = "Guardia Forest (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x03"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 23 }]
+
+[[scenes]]
+id = "0x0CD"
+name = "Denadoro Mts (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x14"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x0CE"
+name = "Guardia Castle (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x04"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 31, y = 29 }]
+
+[[scenes]]
+id = "0x0CF"
+name = "Placeholder Slot 0x0CF"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0D0"
+name = "Bangor Dome"
+era = "2300ad"
+region = "bangor_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x0D1"
+name = "Bangor Dome Sealed Room"
+era = "2300ad"
+region = "bangor_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 12 }]
+
+[[scenes]]
+id = "0x0D2"
+name = "Trann Dome"
+era = "2300ad"
+region = "trann_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "dome_entry", x = 16, y = 16 }]
+
+[[scenes]]
+id = "0x0D3"
+name = "Trann Dome Sealed Room"
+era = "2300ad"
+region = "trann_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x0D4"
+name = "Lab 16 West"
+era = "2300ad"
+region = "lab_16"
+tileset = "0x07"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 5, y = 62 }]
+
+[[scenes]]
+id = "0x0D5"
+name = "Lab 16 East"
+era = "2300ad"
+region = "lab_16"
+tileset = "0x07"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 59, y = 34 }]
+
+[[scenes]]
+id = "0x0D6"
+name = "Arris Dome"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 50, y = 29 }]
+
+[[scenes]]
+id = "0x0D7"
+name = "Arris Dome Infestation Hall"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 43 }]
+
+[[scenes]]
+id = "0x0D8"
+name = "Arris Dome Lower Passage"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 45, y = 41 }]
+
+[[scenes]]
+id = "0x0D9"
+name = "Arris Dome Guardian Chamber"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 4, y = 45 }]
+
+[[scenes]]
+id = "0x0DA"
+name = "Arris Dome Command Center"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 45 }]
+
+[[scenes]]
+id = "0x0DB"
+name = "Arris Dome Info Center"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x2B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x0DC"
+name = "Arris Dome Sealed Room"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 43 }]
+
+[[scenes]]
+id = "0x0DD"
+name = "Arris Dome Food Storage"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 4, y = 46 }]
+
+[[scenes]]
+id = "0x0DE"
+name = "Reptite Lair Deep Passage"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 60, y = 59 }]
+
+[[scenes]]
+id = "0x0DF"
+name = "Lab 32 West"
+era = "2300ad"
+region = "lab_32"
+tileset = "0x07"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 35, y = 30 }]
+
+[[scenes]]
+id = "0x0E0"
+name = "Lab 32 Highway (Jet Bike)"
+era = "2300ad"
+region = "lab_32"
+tileset = "0x07"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 7 }]
+
+[[scenes]]
+id = "0x0E1"
+name = "Lab 32 East"
+era = "2300ad"
+region = "lab_32"
+tileset = "0x07"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 57, y = 12 }]
+
+[[scenes]]
+id = "0x0E2"
+name = "Proto Dome"
+era = "2300ad"
+region = "proto_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 45 }]
+
+[[scenes]]
+id = "0x0E3"
+name = "Proto Dome Sealed Room"
+era = "2300ad"
+region = "proto_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 11 }]
+
+[[scenes]]
+id = "0x0E4"
+name = "Factory Ruins Entrance"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 10, y = 24 }]
+
+[[scenes]]
+id = "0x0E5"
+name = "Factory Ruins Power Core"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 34, y = 7 }]
+
+[[scenes]]
+id = "0x0E6"
+name = "Factory Ruins Data Core"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 27, y = 35 }]
+
+[[scenes]]
+id = "0x0E7"
+name = "Factory Ruins Main Floor"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 4, y = 30 }]
+
+[[scenes]]
+id = "0x0E8"
+name = "Factory Ruins Conveyor Room"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 5, y = 42 }]
+
+[[scenes]]
+id = "0x0E9"
+name = "Factory Ruins Crane Control"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 21, y = 45 }]
+
+[[scenes]]
+id = "0x0EA"
+name = "Factory Ruins Storage Room"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 45 }]
+
+[[scenes]]
+id = "0x0EB"
+name = "Factory Ruins Security Center"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 43, y = 43 }]
+
+[[scenes]]
+id = "0x0EC"
+name = "Sewer Access Upper"
+era = "2300ad"
+region = "sewer_access"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 14, y = 3 }]
+
+[[scenes]]
+id = "0x0ED"
+name = "Sewer Access Lower"
+era = "2300ad"
+region = "sewer_access"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 13, y = 3 }]
+
+[[scenes]]
+id = "0x0EE"
+name = "Placeholder Slot 0x0EE"
+era = "2300ad"
+region = "placeholder"
+tileset = "0x0C"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0EF"
+name = "Unused Slot 0x0EF"
+era = "2300ad"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x0F0"
+name = "Unused Slot 0x0F0"
+era = "2300ad"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x0F1"
+name = "Keeper's Dome"
+era = "2300ad"
+region = "keepers_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 34, y = 45 }]
+
+[[scenes]]
+id = "0x0F2"
+name = "Keeper's Dome Corridor"
+era = "2300ad"
+region = "keepers_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 20, y = 11 }]
+
+[[scenes]]
+id = "0x0F3"
+name = "Keeper's Dome Hangar (Epoch)"
+era = "2300ad"
+region = "keepers_dome"
+tileset = "0x27"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x0F4"
+name = "Death Peak Entrance"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 55, y = 61 }]
+
+[[scenes]]
+id = "0x0F5"
+name = "Death Peak South Face"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 23, y = 46 }]
+
+[[scenes]]
+id = "0x0F6"
+name = "Death Peak Northeast Face"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 33, y = 25 }]
+
+[[scenes]]
+id = "0x0F7"
+name = "Death Peak Winding Ridge"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 56 }]
+
+[[scenes]]
+id = "0x0F8"
+name = "Geno Dome Entrance"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 9, y = 60 }]
+
+[[scenes]]
+id = "0x0F9"
+name = "Geno Dome Conveyor Belt"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 60 }]
+
+[[scenes]]
+id = "0x0FA"
+name = "Geno Dome Main Hall"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 55 }]
+
+[[scenes]]
+id = "0x0FB"
+name = "Sun Palace"
+era = "2300ad"
+region = "sun_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 16, y = 45 }]
+
+[[scenes]]
+id = "0x0FC"
+name = "Leene Square (1999 A.D. Cutscene)"
+era = "2300ad"
+region = "endings"
+tileset = "0x00"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 33 }]
+
+[[scenes]]
+id = "0x0FD"
+name = "Sun Keep (12,000 B.C.)"
+era = "12000bc"
+region = "sun_keep"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x0FE"
+name = "Placeholder Slot 0x0FE"
+era = "2300ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x0FF"
+name = "Sun Keep (2300 A.D.)"
+era = "2300ad"
+region = "sun_keep"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x100"
+name = "Geno Dome Factory Floor"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 27, y = 46 }]
+
+[[scenes]]
+id = "0x101"
+name = "Geno Dome Robot Storage"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 54, y = 9 }]
+
+[[scenes]]
+id = "0x102"
+name = "Geno Dome Laser Corridor"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 53, y = 23 }]
+
+[[scenes]]
+id = "0x103"
+name = "Factory Ruins Acid Room"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 52, y = 45 }]
+
+[[scenes]]
+id = "0x104"
+name = "Death Peak Upper Slope"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 39, y = 62 }]
+
+[[scenes]]
+id = "0x105"
+name = "Tyrano Lair Exterior Cliff"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x29"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 55, y = 29 }]
+
+[[scenes]]
+id = "0x106"
+name = "Death Peak Cave West"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x2F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 30, y = 11 }]
+
+[[scenes]]
+id = "0x107"
+name = "Death Peak Cave East"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x2F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 3, y = 30 }]
+
+[[scenes]]
+id = "0x108"
+name = "Death Peak Guardian Cavern"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 9, y = 28 }]
+
+[[scenes]]
+id = "0x109"
+name = "Death Peak Summit"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x28"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 30 }]
+
+[[scenes]]
+id = "0x10A"
+name = "Placeholder Slot 0x10A"
+era = "2300ad"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x10B"
+name = "Geno Dome Mainframe Access"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 38 }]
+
+[[scenes]]
+id = "0x10C"
+name = "Geno Dome Mother Brain Core"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 39, y = 33 }]
+
+[[scenes]]
+id = "0x10D"
+name = "Geno Dome Atropos Chamber"
+era = "2300ad"
+region = "geno_dome"
+tileset = "0x09"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 30, y = 14 }]
+
+[[scenes]]
+id = "0x10E"
+name = "Leene Square (Prehistoric Cutscene)"
+era = "65mbc"
+region = "endings"
+tileset = "0x00"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 11 }]
+
+[[scenes]]
+id = "0x10F"
+name = "Unused Slot 0x10F"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x110"
+name = "Mystic Mountains Summit"
+era = "65mbc"
+region = "mystic_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "mountain_summit", x = 10, y = 12 }]
+
+[[scenes]]
+id = "0x111"
+name = "Mystic Mountains Gulch"
+era = "65mbc"
+region = "mystic_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 6, y = 2 }]
+
+[[scenes]]
+id = "0x112"
+name = "Mystic Mountains Entrance"
+era = "65mbc"
+region = "mystic_mts"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 62 }]
+
+[[scenes]]
+id = "0x113"
+name = "Ioka Chief's Hut"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 18 }]
+
+[[scenes]]
+id = "0x114"
+name = "Ioka Trading Post"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 14 }]
+
+[[scenes]]
+id = "0x115"
+name = "Ioka Sweet Water Hut"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 14 }]
+
+[[scenes]]
+id = "0x116"
+name = "Ioka Hut East"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 14 }]
+
+[[scenes]]
+id = "0x117"
+name = "Ioka Meeting Site"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x1B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 13, y = 30 }]
+
+[[scenes]]
+id = "0x118"
+name = "Ioka Meeting Site (Party Night)"
+era = "65mbc"
+region = "ioka_village"
+tileset = "0x1B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x119"
+name = "Forest Maze North"
+era = "65mbc"
+region = "forest_maze"
+tileset = "0x0E"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 9, y = 2 }]
+
+[[scenes]]
+id = "0x11A"
+name = "Forest Maze"
+era = "65mbc"
+region = "forest_maze"
+tileset = "0x0E"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 7, y = 46 }]
+
+[[scenes]]
+id = "0x11B"
+name = "Reptite Lair Entrance"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 6, y = 7 }]
+
+[[scenes]]
+id = "0x11C"
+name = "Reptite Lair Weevil Burrows A"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 10 }]
+
+[[scenes]]
+id = "0x11D"
+name = "Reptite Lair Weevil Burrows B"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 31, y = 47 }]
+
+[[scenes]]
+id = "0x11E"
+name = "Reptite Lair Commons"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 16 }]
+
+[[scenes]]
+id = "0x11F"
+name = "Reptite Lair Tunnel"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 27, y = 45 }]
+
+[[scenes]]
+id = "0x120"
+name = "Reptite Lair Azala's Room"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 4, y = 54 }]
+
+[[scenes]]
+id = "0x121"
+name = "Reptite Lair Nizbel's Arena"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 55, y = 28 }]
+
+[[scenes]]
+id = "0x122"
+name = "Reptite Lair Side Burrow"
+era = "65mbc"
+region = "reptite_lair"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 37, y = 39 }]
+
+[[scenes]]
+id = "0x123"
+name = "Hunting Range"
+era = "65mbc"
+region = "hunting_range"
+tileset = "0x0E"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 34, y = 46 }]
+
+[[scenes]]
+id = "0x124"
+name = "Laruba Ruins"
+era = "65mbc"
+region = "laruba_ruins"
+tileset = "0x1B"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 30 }]
+
+[[scenes]]
+id = "0x125"
+name = "Dactyl Nest Lower"
+era = "65mbc"
+region = "dactyl_nest"
+tileset = "0x14"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 7, y = 62 }]
+
+[[scenes]]
+id = "0x126"
+name = "Dactyl Nest Upper"
+era = "65mbc"
+region = "dactyl_nest"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 17, y = 57 }]
+
+[[scenes]]
+id = "0x127"
+name = "Dactyl Nest Summit"
+era = "65mbc"
+region = "dactyl_nest"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 5, y = 30 }]
+
+[[scenes]]
+id = "0x128"
+name = "Giant's Claw East Keep"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 57, y = 33 }]
+
+[[scenes]]
+id = "0x129"
+name = "Giant's Claw Upper Lair"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 49, y = 7 }]
+
+[[scenes]]
+id = "0x12A"
+name = "Tyrano Lair Exterior Courtyard"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x29"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 49 }]
+
+[[scenes]]
+id = "0x12B"
+name = "Tyrano Lair Entrance"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 54, y = 60 }]
+
+[[scenes]]
+id = "0x12C"
+name = "Tyrano Lair Main Cellblock"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 49, y = 26 }]
+
+[[scenes]]
+id = "0x12D"
+name = "Tyrano Lair Keep (Black Tyrano)"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x29"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 30 }]
+
+[[scenes]]
+id = "0x12E"
+name = "Tyrano Lair Main Hall"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 15, y = 16 }]
+
+[[scenes]]
+id = "0x12F"
+name = "Tyrano Lair Throne Hall"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 29, y = 25 }]
+
+[[scenes]]
+id = "0x130"
+name = "Tyrano Lair Stairway"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 25 }]
+
+[[scenes]]
+id = "0x131"
+name = "Tyrano Lair West Keep"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 36, y = 60 }]
+
+[[scenes]]
+id = "0x132"
+name = "Unused Slot 0x132"
+era = "65mbc"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x133"
+name = "Lair Ruins (Time Gate)"
+era = "65mbc"
+region = "lair_ruins"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 12 }]
+
+[[scenes]]
+id = "0x134"
+name = "Black Omen 1F Entrance"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 12, y = 8 }]
+
+[[scenes]]
+id = "0x135"
+name = "Black Omen 1F Walkway"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 44 }]
+
+[[scenes]]
+id = "0x136"
+name = "Black Omen 1F Defense Corridor"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 29 }]
+
+[[scenes]]
+id = "0x137"
+name = "Black Omen 1F Stairway"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 46 }]
+
+[[scenes]]
+id = "0x138"
+name = "Black Omen 1F Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 14, y = 44 }]
+
+[[scenes]]
+id = "0x139"
+name = "Black Omen 2F Mega Mutant Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 16, y = 6 }]
+
+[[scenes]]
+id = "0x13A"
+name = "Black Omen 2F Corridor"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 49, y = 44 }]
+
+[[scenes]]
+id = "0x13B"
+name = "Black Omen 2F Defense Room"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x13C"
+name = "Black Omen 3F Grand Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 61 }]
+
+[[scenes]]
+id = "0x13D"
+name = "Black Omen 3F West Passage"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 45 }]
+
+[[scenes]]
+id = "0x13E"
+name = "Black Omen 3F North Passage"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 19, y = 5 }]
+
+[[scenes]]
+id = "0x13F"
+name = "Black Omen 3F East Passage"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 51, y = 61 }]
+
+[[scenes]]
+id = "0x140"
+name = "Black Omen 3F Nu Shop"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 45 }]
+
+[[scenes]]
+id = "0x141"
+name = "Black Omen 3F Sanctuary"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 21 }]
+
+[[scenes]]
+id = "0x142"
+name = "Black Omen 3F Giga Mutant Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 28, y = 62 }]
+
+[[scenes]]
+id = "0x143"
+name = "Black Omen 3F Bridge"
+era = "special"
+region = "black_omen"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 46 }]
+
+[[scenes]]
+id = "0x144"
+name = "Black Omen 4F Terra Mutant Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 12, y = 6 }]
+
+[[scenes]]
+id = "0x145"
+name = "Black Omen 4F Elder Spawn Hall"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x146"
+name = "Black Omen 4F Ascension Stairs"
+era = "special"
+region = "black_omen"
+tileset = "0x18"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 6 }]
+
+[[scenes]]
+id = "0x147"
+name = "Sun Keep (65,000,000 B.C.)"
+era = "65mbc"
+region = "sun_keep"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 29 }]
+
+[[scenes]]
+id = "0x148"
+name = "Zeal Palace Schala's Room"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 52, y = 27 }]
+
+[[scenes]]
+id = "0x149"
+name = "Zeal Palace Hall of the Mammon Machine"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 9 }]
+
+[[scenes]]
+id = "0x14A"
+name = "Zeal Palace Throne Room"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 9 }]
+
+[[scenes]]
+id = "0x14B"
+name = "Zeal Palace Regal Hall A"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x11"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 7, y = 8 }]
+
+[[scenes]]
+id = "0x14C"
+name = "Zeal Palace Regal Hall B"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x11"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 23, y = 8 }]
+
+[[scenes]]
+id = "0x14D"
+name = "Zeal Palace Regal Hall C"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x11"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 7, y = 8 }]
+
+[[scenes]]
+id = "0x14E"
+name = "Zeal Palace Regal Hall D"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x11"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "center", x = 23, y = 8 }]
+
+[[scenes]]
+id = "0x14F"
+name = "Placeholder Slot 0x14F"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x150"
+name = "Land Bridge South"
+era = "12000bc"
+region = "skyways"
+tileset = "0x2D"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x151"
+name = "Skyway South"
+era = "12000bc"
+region = "skyways"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 27 }]
+
+[[scenes]]
+id = "0x152"
+name = "Developer's Room: Kitchen"
+era = "special"
+region = "dev_ending"
+tileset = "0x02"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 3, y = 5 }]
+
+[[scenes]]
+id = "0x153"
+name = "Developer's Room: Forest"
+era = "special"
+region = "dev_ending"
+tileset = "0x0E"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 8, y = 2 }]
+
+[[scenes]]
+id = "0x154"
+name = "Developer's Room: Ocean Palace"
+era = "special"
+region = "dev_ending"
+tileset = "0x12"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 8, y = 5 }]
+
+[[scenes]]
+id = "0x155"
+name = "Developer's Room: Prison"
+era = "special"
+region = "dev_ending"
+tileset = "0x21"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 13, y = 14 }]
+
+[[scenes]]
+id = "0x156"
+name = "Developer's Room: Cave"
+era = "special"
+region = "dev_ending"
+tileset = "0x13"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 9, y = 5 }]
+
+[[scenes]]
+id = "0x157"
+name = "Developer's Room: Castle"
+era = "special"
+region = "dev_ending"
+tileset = "0x04"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 7, y = 12 }]
+
+[[scenes]]
+id = "0x158"
+name = "Arris Dome Rafters"
+era = "2300ad"
+region = "arris_dome"
+tileset = "0x06"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 12 }]
+
+[[scenes]]
+id = "0x159"
+name = "Lucca's House (Ending Cutscene)"
+era = "special"
+region = "endings"
+tileset = "0x26"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 10 }]
+
+[[scenes]]
+id = "0x15A"
+name = "Epilogue Hub"
+era = "special"
+region = "endings"
+tileset = "0x2B"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 39, y = 8 }]
+
+[[scenes]]
+id = "0x15B"
+name = "Epilogue Prison Cell"
+era = "special"
+region = "endings"
+tileset = "0x20"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 43, y = 14 }]
+
+[[scenes]]
+id = "0x15C"
+name = "Epilogue Cave"
+era = "special"
+region = "endings"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 5, y = 42 }]
+
+[[scenes]]
+id = "0x15D"
+name = "Epilogue Bridge"
+era = "special"
+region = "endings"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 29, y = 44 }]
+
+[[scenes]]
+id = "0x15E"
+name = "Epilogue Grotto"
+era = "special"
+region = "endings"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 23, y = 7 }]
+
+[[scenes]]
+id = "0x15F"
+name = "Dark Ages Cave (Time Gate)"
+era = "12000bc"
+region = "dark_ages"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x160"
+name = "Land Bridge Enhasa"
+era = "12000bc"
+region = "skyways"
+tileset = "0x2D"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 12 }]
+
+[[scenes]]
+id = "0x161"
+name = "Land Bridge Kajar"
+era = "12000bc"
+region = "skyways"
+tileset = "0x2D"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x162"
+name = "Skyway Enhasa"
+era = "12000bc"
+region = "skyways"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x163"
+name = "Enhasa"
+era = "12000bc"
+region = "enhasa"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 17, y = 28 }]
+
+[[scenes]]
+id = "0x164"
+name = "Skyway Kajar"
+era = "12000bc"
+region = "skyways"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x165"
+name = "Kajar"
+era = "12000bc"
+region = "kajar"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 5, y = 29 }]
+
+[[scenes]]
+id = "0x166"
+name = "Kajar Study"
+era = "12000bc"
+region = "kajar"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 43 }]
+
+[[scenes]]
+id = "0x167"
+name = "Kajar Secret Room"
+era = "12000bc"
+region = "kajar"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 43 }]
+
+[[scenes]]
+id = "0x168"
+name = "Kajar Black Room"
+era = "12000bc"
+region = "kajar"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 28 }]
+
+[[scenes]]
+id = "0x169"
+name = "Enhasa Secret Room"
+era = "12000bc"
+region = "enhasa"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 43 }]
+
+[[scenes]]
+id = "0x16A"
+name = "Blackbird Scaffolding"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x22"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 9, y = 30 }]
+
+[[scenes]]
+id = "0x16B"
+name = "Blackbird Left Wing"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x22"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 61, y = 13 }]
+
+[[scenes]]
+id = "0x16C"
+name = "Blackbird Right Wing"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x22"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 18, y = 40 }]
+
+[[scenes]]
+id = "0x16D"
+name = "Blackbird Rear Wing"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x22"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 13, y = 40 }]
+
+[[scenes]]
+id = "0x16E"
+name = "Blackbird Exterior Sky"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x2A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x16F"
+name = "Blackbird Hull Deck"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x170"
+name = "Blackbird West Corridor"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 16, y = 6 }]
+
+[[scenes]]
+id = "0x171"
+name = "Blackbird East Corridor"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 48, y = 30 }]
+
+[[scenes]]
+id = "0x172"
+name = "Blackbird Cell"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 4 }]
+
+[[scenes]]
+id = "0x173"
+name = "Blackbird Armory"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 25, y = 4 }]
+
+[[scenes]]
+id = "0x174"
+name = "Blackbird Inventory"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 43, y = 13 }]
+
+[[scenes]]
+id = "0x175"
+name = "Blackbird Lounge"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 53, y = 13 }]
+
+[[scenes]]
+id = "0x176"
+name = "Blackbird Hangar"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 4, y = 28 }]
+
+[[scenes]]
+id = "0x177"
+name = "Blackbird Access Room"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 28, y = 28 }]
+
+[[scenes]]
+id = "0x178"
+name = "Blackbird Air Ducts"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 7, y = 52 }]
+
+[[scenes]]
+id = "0x179"
+name = "Epoch Deck (Dalton Battle)"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 31 }]
+
+[[scenes]]
+id = "0x17A"
+name = "Developer's Room: Lab"
+era = "special"
+region = "dev_ending"
+tileset = "0x09"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 3, y = 6 }]
+
+[[scenes]]
+id = "0x17B"
+name = "Developer's Ending Hub"
+era = "special"
+region = "dev_ending"
+tileset = "0x0A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 12, y = 8 }]
+
+[[scenes]]
+id = "0x17C"
+name = "Algetty Commons"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 45, y = 26 }]
+
+[[scenes]]
+id = "0x17D"
+name = "Algetty Inn"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 11 }]
+
+[[scenes]]
+id = "0x17E"
+name = "Algetty Elder's Grotto"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 9, y = 11 }]
+
+[[scenes]]
+id = "0x17F"
+name = "Algetty Shop"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 12, y = 25 }]
+
+[[scenes]]
+id = "0x180"
+name = "Algetty Residence"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 27, y = 27 }]
+
+[[scenes]]
+id = "0x181"
+name = "Placeholder Slot 0x181"
+era = "12000bc"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x182"
+name = "Algetty Entrance"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x13"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 56, y = 55 }]
+
+[[scenes]]
+id = "0x183"
+name = "Placeholder Slot 0x183"
+era = "12000bc"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x184"
+name = "Terra Cave Beast Nest"
+era = "12000bc"
+region = "terra_cave"
+tileset = "0x31"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 8 }]
+
+[[scenes]]
+id = "0x185"
+name = "Mt. Woe Chain Cave"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x13"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 9, y = 21 }]
+
+[[scenes]]
+id = "0x186"
+name = "Developer's Room: Hut"
+era = "special"
+region = "dev_ending"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x187"
+name = "Developer's Room: Sanctuary"
+era = "special"
+region = "dev_ending"
+tileset = "0x23"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "entrance", x = 8, y = 12 }]
+
+[[scenes]]
+id = "0x188"
+name = "Mt. Woe Western Face"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x16"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 62, y = 48 }]
+
+[[scenes]]
+id = "0x189"
+name = "Mt. Woe Lower Eastern Face"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x16"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 1, y = 54 }]
+
+[[scenes]]
+id = "0x18A"
+name = "Mt. Woe Middle Eastern Face"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x16"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 61, y = 62 }]
+
+[[scenes]]
+id = "0x18B"
+name = "Mt. Woe Upper Eastern Face"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x16"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 42, y = 21 }]
+
+[[scenes]]
+id = "0x18C"
+name = "Placeholder Slot 0x18C"
+era = "12000bc"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x18D"
+name = "Mt. Woe Summit (Giga Gaia)"
+era = "12000bc"
+region = "mt_woe"
+tileset = "0x30"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 14 }]
+
+[[scenes]]
+id = "0x18E"
+name = "Zeal Palace Exterior"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x00"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 5, y = 45 }]
+
+[[scenes]]
+id = "0x18F"
+name = "Zeal Palace Study"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x02"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 45, y = 23 }]
+
+[[scenes]]
+id = "0x190"
+name = "Unused Slot 0x190"
+era = "12000bc"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x191"
+name = "Zeal Palace Main Hall"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 21, y = 45 }]
+
+[[scenes]]
+id = "0x192"
+name = "Zeal Palace Regal Antechamber"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 61, y = 7 }]
+
+[[scenes]]
+id = "0x193"
+name = "Zeal Palace Nu Room"
+era = "12000bc"
+region = "zeal_palace"
+tileset = "0x32"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 16 }]
+
+[[scenes]]
+id = "0x194"
+name = "Ocean Palace Piazza"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x195"
+name = "Ocean Palace Side Rooms"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 5 }]
+
+[[scenes]]
+id = "0x196"
+name = "Ocean Palace Forward Area"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 16 }]
+
+[[scenes]]
+id = "0x197"
+name = "Ocean Palace B3 Landing"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 33, y = 23 }]
+
+[[scenes]]
+id = "0x198"
+name = "Ocean Palace Grand Stairwell"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 5 }]
+
+[[scenes]]
+id = "0x199"
+name = "Ocean Palace B20 Landing (Elevator)"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 10, y = 2 }]
+
+[[scenes]]
+id = "0x19A"
+name = "Ocean Palace Southern Hall"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 22, y = 2 }]
+
+[[scenes]]
+id = "0x19B"
+name = "Ocean Palace Security Pool"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x19C"
+name = "Ocean Palace Security Esplanade"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 29, y = 13 }]
+
+[[scenes]]
+id = "0x19D"
+name = "Ocean Palace Regal Antechamber"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 16, y = 21 }]
+
+[[scenes]]
+id = "0x19E"
+name = "Ocean Palace Throneroom Approach"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x12"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 28 }]
+
+[[scenes]]
+id = "0x19F"
+name = "Ocean Palace Throne of Strength (Lavos)"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x18"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 44 }]
+
+[[scenes]]
+id = "0x1A0"
+name = "Ocean Palace Sealed Chamber"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x1A1"
+name = "Ocean Palace East Alcove"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x1A2"
+name = "Ocean Palace West Alcove"
+era = "12000bc"
+region = "ocean_palace"
+tileset = "0x33"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 13 }]
+
+[[scenes]]
+id = "0x1A3"
+name = "Placeholder Slot 0x1A3"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1A4"
+name = "Placeholder Slot 0x1A4"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1A5"
+name = "Placeholder Slot 0x1A5"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1A6"
+name = "Time Gate Warp Backdrop"
+era = "special"
+region = "lavos"
+tileset = "0x1D"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x1A7"
+name = "Lavos Emergence Arena"
+era = "special"
+region = "lavos"
+tileset = "0x1D"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x1A8"
+name = "Last Village Commons"
+era = "12000bc"
+region = "last_village"
+tileset = "0x08"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 4, y = 30 }]
+
+[[scenes]]
+id = "0x1A9"
+name = "Last Village Empty Hut"
+era = "12000bc"
+region = "last_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 24, y = 29 }]
+
+[[scenes]]
+id = "0x1AA"
+name = "Last Village Shop"
+era = "12000bc"
+region = "last_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 29 }]
+
+[[scenes]]
+id = "0x1AB"
+name = "Last Village Residence"
+era = "12000bc"
+region = "last_village"
+tileset = "0x0F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 29 }]
+
+[[scenes]]
+id = "0x1AC"
+name = "North Cape"
+era = "12000bc"
+region = "last_village"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 9, y = 30 }]
+
+[[scenes]]
+id = "0x1AD"
+name = "Death Peak Summit (Revival)"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x28"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 15 }]
+
+[[scenes]]
+id = "0x1AE"
+name = "Tyrano Lair Nizbel II Arena"
+era = "65mbc"
+region = "tyrano_lair"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 11, y = 34 }]
+
+[[scenes]]
+id = "0x1AF"
+name = "Placeholder Slot 0x1AF"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1B0"
+name = "Blackbird Sky Cutscene"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 31 }]
+
+[[scenes]]
+id = "0x1B1"
+name = "Unused Slot 0x1B1"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x1B2"
+name = "Millennial Fair Tent Interior"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x21"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 11 }]
+
+[[scenes]]
+id = "0x1B3"
+name = "Magic Cave Exterior (Opened)"
+era = "600ad"
+region = "magic_cave"
+tileset = "0x14"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 12 }]
+
+[[scenes]]
+id = "0x1B4"
+name = "Fiona's Forest"
+era = "600ad"
+region = "fionas_forest"
+tileset = "0x03"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "campfire_clearing", x = 8, y = 10 }]
+
+[[scenes]]
+id = "0x1B5"
+name = "Factory Ruins Auxiliary Room"
+era = "2300ad"
+region = "factory_ruins"
+tileset = "0x09"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 39, y = 39 }]
+
+[[scenes]]
+id = "0x1B6"
+name = "Guardia Courtroom (Trial)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x1C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 19 }]
+
+[[scenes]]
+id = "0x1B7"
+name = "Leene Square North (Gato & Bell)"
+era = "1000ad"
+region = "leene_square"
+tileset = "0x00"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 24, y = 20 }]
+
+[[scenes]]
+id = "0x1B8"
+name = "Guardia Castle Spire (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 52, y = 61 }]
+
+[[scenes]]
+id = "0x1B9"
+name = "Guardia Castle Barracks (1000 A.D.)"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 9 }]
+
+[[scenes]]
+id = "0x1BA"
+name = "Blackbird Guard Room A"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 28 }]
+
+[[scenes]]
+id = "0x1BB"
+name = "Blackbird Guard Room B"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 56, y = 28 }]
+
+[[scenes]]
+id = "0x1BC"
+name = "Blackbird Barracks A"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 10, y = 43 }]
+
+[[scenes]]
+id = "0x1BD"
+name = "Blackbird Barracks B"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 22, y = 43 }]
+
+[[scenes]]
+id = "0x1BE"
+name = "Magus's Castle Ozzie Pit"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x25"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 27, y = 35 }]
+
+[[scenes]]
+id = "0x1BF"
+name = "Magus's Castle Sanctum Approach"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x25"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 16, y = 30 }]
+
+[[scenes]]
+id = "0x1C0"
+name = "Placeholder Slot 0x1C0"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1C1"
+name = "Black Omen Exterior Entrance"
+era = "special"
+region = "black_omen"
+tileset = "0x22"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 6 }]
+
+[[scenes]]
+id = "0x1C2"
+name = "Black Omen Celestial Gate"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 15 }]
+
+[[scenes]]
+id = "0x1C3"
+name = "Black Omen Throne of Zeal"
+era = "special"
+region = "black_omen"
+tileset = "0x19"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 8, y = 43 }]
+
+[[scenes]]
+id = "0x1C4"
+name = "Placeholder Slot 0x1C4"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1C5"
+name = "Placeholder Slot 0x1C5"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1C6"
+name = "Placeholder Slot 0x1C6"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1C7"
+name = "Placeholder Slot 0x1C7"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1C8"
+name = "Black Omen Frozen Cave Vision"
+era = "special"
+region = "black_omen"
+tileset = "0x0C"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x1C9"
+name = "Black Omen Castle Vision"
+era = "special"
+region = "black_omen"
+tileset = "0x23"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 23 }]
+
+[[scenes]]
+id = "0x1CA"
+name = "Black Omen Tyrano Vision"
+era = "special"
+region = "black_omen"
+tileset = "0x29"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 24 }]
+
+[[scenes]]
+id = "0x1CB"
+name = "Black Omen Summit Vision"
+era = "special"
+region = "black_omen"
+tileset = "0x30"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x1CC"
+name = "Unused Slot 0x1CC"
+era = "special"
+region = "unused"
+tileset = "none"
+status = "skip"
+priority = "skip"
+notes = "Unused ROM slot (tile_set = 0xFF)"
+
+[[scenes]]
+id = "0x1CD"
+name = "Placeholder Slot 0x1CD"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1CE"
+name = "Placeholder Slot 0x1CE"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1CF"
+name = "Placeholder Slot 0x1CF"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1D0"
+name = "End of Time"
+era = "eot"
+region = "end_of_time"
+tileset = "0x0A"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 31, y = 16 }]
+
+[[scenes]]
+id = "0x1D1"
+name = "Spekkio's Room"
+era = "eot"
+region = "end_of_time"
+tileset = "0x0A"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "entrance", x = 6, y = 13 }]
+
+[[scenes]]
+id = "0x1D2"
+name = "Inside Lavos Shell"
+era = "special"
+region = "lavos"
+tileset = "0x1D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "center", x = 7, y = 23 }]
+
+[[scenes]]
+id = "0x1D3"
+name = "Lavos Core Arena"
+era = "special"
+region = "lavos"
+tileset = "0x1D"
+status = "unstarted"
+priority = "P0"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x1D4"
+name = "Guardia Castle Tower (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 40 }]
+
+[[scenes]]
+id = "0x1D5"
+name = "Magus's Castle Flea Corridor"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 23, y = 45 }]
+
+[[scenes]]
+id = "0x1D6"
+name = "Magus's Castle Upper Stairs"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 40, y = 6 }]
+
+[[scenes]]
+id = "0x1D7"
+name = "Magus's Castle North Balcony"
+era = "600ad"
+region = "magus_castle"
+tileset = "0x23"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x1D8"
+name = "Epoch Hangar (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x27"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 8 }]
+
+[[scenes]]
+id = "0x1D9"
+name = "Epoch Flight (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x1A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 16, y = 8 }]
+
+[[scenes]]
+id = "0x1DA"
+name = "Canyon Cliffs (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x14"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 32 }]
+
+[[scenes]]
+id = "0x1DB"
+name = "Day of Lavos Ruins (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x2E"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 6 }]
+
+[[scenes]]
+id = "0x1DC"
+name = "Future Dome (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x09"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x1DD"
+name = "Sky Clouds (Ending)"
+era = "special"
+region = "endings"
+tileset = "0x1A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 16 }]
+
+[[scenes]]
+id = "0x1DE"
+name = "Blackbird Wing Access"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 7, y = 4 }]
+
+[[scenes]]
+id = "0x1DF"
+name = "The End Screen"
+era = "special"
+region = "endings"
+tileset = "0x35"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 7, y = 7 }]
+
+[[scenes]]
+id = "0x1E0"
+name = "Guardia Castle Queen's Tower (600 A.D.)"
+era = "600ad"
+region = "guardia_castle_600"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 7 }]
+
+[[scenes]]
+id = "0x1E1"
+name = "Blackbird Sky Approach"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x2A"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 15, y = 15 }]
+
+[[scenes]]
+id = "0x1E2"
+name = "Blackbird Room Variant A"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 32, y = 24 }]
+
+[[scenes]]
+id = "0x1E3"
+name = "Blackbird Room Variant B"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 32, y = 24 }]
+
+[[scenes]]
+id = "0x1E4"
+name = "Blackbird Room Variant C"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 32, y = 24 }]
+
+[[scenes]]
+id = "0x1E5"
+name = "Blackbird Room Variant D"
+era = "12000bc"
+region = "blackbird"
+tileset = "0x1F"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 32, y = 24 }]
+
+[[scenes]]
+id = "0x1E6"
+name = "Guardia Castle West Tower Upper"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 7 }]
+
+[[scenes]]
+id = "0x1E7"
+name = "Guardia Castle West Tower Lower"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 40 }]
+
+[[scenes]]
+id = "0x1E8"
+name = "Guardia Castle East Tower Upper"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 25 }]
+
+[[scenes]]
+id = "0x1E9"
+name = "Guardia Castle East Tower Lower"
+era = "1000ad"
+region = "guardia_castle_1000"
+tileset = "0x04"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 8, y = 40 }]
+
+[[scenes]]
+id = "0x1EA"
+name = "Giant's Claw Lower Keep"
+era = "600ad"
+region = "giants_claw"
+tileset = "0x2C"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 15, y = 39 }]
+
+[[scenes]]
+id = "0x1EB"
+name = "Placeholder Slot 0x1EB"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1EC"
+name = "Placeholder Slot 0x1EC"
+era = "special"
+region = "placeholder"
+tileset = "0x12"
+status = "skip"
+priority = "skip"
+notes = "Blank or script-only placeholder slot (layout = 0)"
+
+[[scenes]]
+id = "0x1ED"
+name = "North Cape Cliff (Variant)"
+era = "12000bc"
+region = "last_village"
+tileset = "0x0D"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 16 }]
+
+[[scenes]]
+id = "0x1EE"
+name = "Dark Ages Mountain Path"
+era = "12000bc"
+region = "dark_ages"
+tileset = "0x14"
+status = "unstarted"
+priority = "P2"
+viewpoints = [{ label = "center", x = 8, y = 16 }]
+
+[[scenes]]
+id = "0x1EF"
+name = "Death Peak Lower Ridge"
+era = "2300ad"
+region = "death_peak"
+tileset = "0x08"
+status = "unstarted"
+priority = "P1"
+viewpoints = [{ label = "entrance", x = 36, y = 37 }]
+
+[[scenes]]
+id = "0x1F0"
+name = "1000 A.D. Overworld"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F1"
+name = "600 A.D. Overworld"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F2"
+name = "2300 A.D. Overworld"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F3"
+name = "65,000,000 B.C. Overworld"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F4"
+name = "12,000 B.C. Dark Ages"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F5"
+name = "12,000 B.C. Kingdom of Zeal"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+canary = true
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F6"
+name = "12,000 B.C. After the Fall"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+viewpoints = [{ label = "default" }]
+
+[[scenes]]
+id = "0x1F7"
+name = "1999 A.D. Day of Lavos"
+era = "overworld"
+region = "overworld"
+tileset = "overworld"
+status = "review"
+priority = "P0"
+viewpoints = [{ label = "default" }]
+
+# Standalone SceneKind sequences (intro clock, warp, race, flight, endings/credits).
+# These run in native/ct/src/scene/ outside field place IDs 0x000..0x1F7 and require
+# an engine hook in picture_lighting.c before TOML lighting/particles can drive them.
+
+[[sequences]]
+id = "title_clock"
+name = "Intro Pendulum Clock & Title Screen"
+scene_kind = "SCENE_TITLE"
+source = "native/ct/src/scene/title_screen.c"
+category = "intro"
+status = "unstarted"
+priority = "P0"
+requires_engine_hook = true
+notes = "Candidate for warm brass pendulum specular glint and subtle floating dust motes"
+
+[[sequences]]
+id = "time_warp"
+name = "Time Gate Warp Tunnel"
+scene_kind = "SCENE_WARP"
+source = "native/ct/src/scene/warp.c"
+category = "transition"
+status = "unstarted"
+priority = "P0"
+requires_engine_hook = true
+notes = "Candidate for cyan/violet vortex bloom and streaking time-gate particles"
+
+[[sequences]]
+id = "epoch_flight"
+name = "Epoch Flight & Ending Flight"
+scene_kind = "SCENE_FLIGHT"
+source = "native/ct/src/scene/flight_start.c"
+category = "ending"
+status = "unstarted"
+priority = "P0"
+requires_engine_hook = true
+notes = "Covers SCENE_FLIGHT, SCENE_FLIGHT_READY, SCENE_FLIGHT_SECOND, SCENE_FLIGHT_THIRD"
+
+[[sequences]]
+id = "staff_roll"
+name = "Ending Credits Staff Roll"
+scene_kind = "SCENE_ROLL_SLOW"
+source = "native/ct/src/scene/staff_roll.c"
+category = "ending"
+status = "unstarted"
+priority = "P0"
+requires_engine_hook = true
+notes = "Covers SCENE_ROLL_SLOW and SCENE_ROLL_FAST; candidate for starfield glow and motes"
+
+[[sequences]]
+id = "staff_pages"
+name = "Ending Credits Pages"
+scene_kind = "SCENE_STAFF_PAGES"
+source = "native/ct/src/scene/staff_pages.c"
+category = "ending"
+status = "unstarted"
+priority = "P1"
+requires_engine_hook = true
+notes = "Ending credits page cards"
+
+[[sequences]]
+id = "future_refused"
+name = "1999 A.D. Day of Lavos (Future Refused)"
+scene_kind = "SCENE_FUTURE"
+source = "native/ct/src/scene/future_refused.c"
+category = "cutscene"
+status = "unstarted"
+priority = "P1"
+requires_engine_hook = true
+notes = "Covers SCENE_FUTURE and SCENE_FUTURE_OTHER; candidate for ash/embers and red flashes"
+
+[[sequences]]
+id = "bike_race"
+name = "2300 A.D. Jet Bike Race"
+scene_kind = "SCENE_RACE"
+source = "native/ct/src/scene/race_course.c"
+category = "minigame"
+status = "unstarted"
+priority = "P1"
+requires_engine_hook = true
+notes = "Covers SCENE_RACE and SCENE_RACE_OTHER; candidate for boost sparks and headlamp cones"
+
+[[sequences]]
+id = "craft_flight"
+name = "Epoch / Blackbird Craft Cutscene"
+scene_kind = "SCENE_CRAFT"
+source = "native/ct/src/scene/craft_flight.c"
+category = "cutscene"
+status = "unstarted"
+priority = "P1"
+requires_engine_hook = true
+notes = "Airship flight cutscene sequence"
+
+[[sequences]]
+id = "whirl_scene"
+name = "Vortex / Ending Whirl Sequence"
+scene_kind = "SCENE_WHIRL"
+source = "native/ct/src/scene/whirl_scene.c"
+category = "ending"
+status = "unstarted"
+priority = "P2"
+requires_engine_hook = true
+notes = "Whirlpool / vortex cutscene sequence"
+
+[[sequences]]
+id = "turning_picture"
+name = "Ending Turning Picture"
+scene_kind = "SCENE_TURNING_PICTURE"
+source = "native/ct/src/scene/turning_picture.c"
+category = "ending"
+status = "unstarted"
+priority = "P2"
+requires_engine_hook = true
+notes = "Rotating ending illustration sequence"
