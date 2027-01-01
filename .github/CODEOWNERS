@@ -1,0 +1,4 @@
+# Require explicit maintainer visual sign-off on all lighting configs and checks.
+/native/ct/lighting/ @meteorfox
+/tools/common/lighting_check.py @meteorfox
+/.github/ @meteorfox
