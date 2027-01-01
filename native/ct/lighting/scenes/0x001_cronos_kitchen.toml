@@ -62,3 +62,12 @@ y = 56.0
 casts_shadows = true
 phase = 1.40
 
+# Solid middle wall dividing the kitchen from the stairway and sofa area
+[[blockers]]
+name = "DIVIDING WALL"
+x0 = 129.0
+y0 = 16.0
+x1 = 129.0
+y1 = 102.0
+opacity = 0.95
+softness = 3.5
