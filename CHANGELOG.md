@@ -17,11 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Surface-aware battle VFX:** Elemental Tech effects reacting to seven ground surfaces, plus tiered caster auras and HUD-safe impact shake.
 - **TOML lighting configs (`schema_version = "1.0"`):** Hot-reloadable global, preset, and per-scene files under `native/ct/lighting/` with built-in fallback defaults.
 - **Developer lighting tools:** Optional in-game editor (`[F9]` / `[F10]`), scene warp (`CT_DEV_SCENE` and Android `dev_scene.txt`), and `ct_sandbox` VFX harness.
+- **2D wall light blockers, volumetric shafts, and canopy dapple:** Analytic blocker walls, fluted window sunbeams with tunable dark streaks, and swaying forest dapple.
+  - Attach beam-aligned turbulent dust motes with pop-in visibility directly to directional window and doorway lights.
+  - Adds `glimmer` and `snow_flurries` particle presets plus per-light angle overrides and expanded preset caps.
+- **In-game lighting inspector and blocker editor:** Right-side secondary inspector panel for shaft and particle tuning, plus interactive 2D blocker editing.
+  - Hold `Space` to temporarily hide dev UI overlays and gizmos while inspecting live scene lighting.
 - **Project documentation:** Dedicated Project Luminaire [README.md](README.md), verbatim [README.upstream.md](README.upstream.md), lighting authoring guide, and showcase media.
 
 ### Changed
 
 - **Upstream sync:** Merged upstream `chronotrigger` v1.5 and `nativeshvc` 6.43.1, adding 60 FPS phone pacing, merged tile draws, and 120 Hz CRT support.
+- **Split `[F10]` debug guides pass:** Moved lighting debug wireframes into an on-demand overlay pass so normal gameplay pays zero shader overhead.
 
 ### Fixed
 
@@ -29,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PowerVR missing tile layers:** Simplified `tiles_frag.glsl` to a single exit so tile layers render cleanly on Pixel 10 Pro XL.
 - **Floating Time Gate shadows:** Excluded floating Time Gate portals from casting dark oval shadows onto the ground.
 - **Battle spell light filtering:** Stopped physical attacks, enemy throws, and Layer-3 battle effects from spawning unintended spell lights or particle trails.
+- **In-game TOML save persistence:** Stopped incremental builds and hot-reload polling from clobbering newer lighting saves made in the dev editor.
+- **Android lighting TOML loading:** Bundled `native/ct/lighting/` into mobile app assets with an `nshvc_asset_open` fallback so scenes load on phones.
 
 ---
 
