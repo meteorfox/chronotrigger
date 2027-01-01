@@ -252,20 +252,20 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     dev_canvas_text_centered(c, CP_PASTE_ON_X, cp_y + 5, CP_PASTE_ON_W, "P.ON",
                              can_paste_on ? p->track_cyan : p->txt_dim);
 
-    bool has_motes = has_src && dev_ui.live_scene.sources[src].has_particles;
-    const char *mote_lbl = !has_src ? "MOTE:---"
-                         : !has_motes ? "MOTE:OFF"
-                         : dev_ui.live_scene.sources[src].particle_kind == PARTICLE_GLIMMER ? "MOTE:GLIM"
-                         : dev_ui.live_scene.sources[src].particle_kind == PARTICLE_EMBERS  ? "MOTE:EMBR"
-                         : dev_ui.live_scene.sources[src].particle_kind == PARTICLE_SPORES  ? "MOTE:SPOR"
-                         : dev_ui.live_scene.sources[src].particle_kind == PARTICLE_SPARKS  ? "MOTE:SPRK"
-                         : "MOTE:DUST";
+    bool has_beam_fx = has_src && (dev_ui.live_scene.sources[src].shaft_strength > 0.005f ||
+                                   dev_ui.live_scene.sources[src].has_particles);
+    bool insp_open = (dev_ui.inspector_kind == INSP_LIGHT_BEAM);
+    const char *mote_lbl = !has_src ? "BEAM/FX"
+                         : insp_open ? "BEAM/FX <"
+                         : has_beam_fx ? "BEAM:ON >"
+                         : "BEAM/FX >";
     dev_canvas_fill(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H,
-                    has_motes ? p->tab_active
+                    insp_open ? p->tab_active
                     : (has_src && dev_ui.hover_ctrl == HOVER_LIGHT_MOTES) ? p->btn_hot : p->btn_bg);
-    dev_canvas_stroke(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H, has_motes ? p->track_hot : p->border);
+    dev_canvas_stroke(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H,
+                      (insp_open || has_beam_fx) ? p->track_hot : p->border);
     dev_canvas_text_centered(c, CP_MOTES_X, cp_y + 5, CP_MOTES_W, mote_lbl,
-                             has_motes ? p->track_hot : (has_src ? p->txt_dim : p->txt_dim));
+                             (insp_open || has_beam_fx) ? p->track_hot : (has_src ? p->txt : p->txt_dim));
 
     /* Era Light Presets bar: [ERA] [<] [PRESET NAME] [>] [+] [=] */
     int era_n = dev_ui_count_templates_in_era(dev_ui.preset_era);
@@ -467,6 +467,23 @@ static void render_sliders(DevCanvas *c, const UiPalette *p)
             snprintf(vbuf, sizeof vbuf, "%.2f", val);
         }
         dev_canvas_text(c, VAL_X, ry + 3, vbuf, modified ? p->track_hot : p->txt);
+    }
+
+    if (dev_ui.current_tab == TAB_SCENE) {
+        int by = sy0 + scount * rh + 10;
+        bool open_atmos = (dev_ui.inspector_kind == INSP_SCENE_ATMOS);
+        bool any_atmos = dev_ui.live_scene.warmth_lift > 0.005f
+                      || dev_ui.live_scene.cloud_shadow > 0.005f
+                      || dev_ui.live_scene.water_shimmer > 0.005f
+                      || dev_ui.live_scene.canopy_dapple > 0.005f;
+        dev_canvas_fill(c, PAD_X, by, PANEL_W - 2 * PAD_X, 18,
+                        open_atmos ? p->tab_active
+                        : (dev_ui.hover_ctrl == HOVER_SCENE_ATMOS ? p->btn_hot : p->btn_bg));
+        dev_canvas_stroke(c, PAD_X, by, PANEL_W - 2 * PAD_X, 18,
+                          (open_atmos || any_atmos) ? p->track_cyan : p->border);
+        dev_canvas_text_centered(c, PAD_X, by + 6, PANEL_W - 2 * PAD_X,
+                                 open_atmos ? "ATMOSPHERE & CANOPY  <" : "ATMOSPHERE & CANOPY  >",
+                                 (open_atmos || any_atmos) ? p->track_cyan : p->txt);
     }
 
     if (dev_ui.current_tab == TAB_GLOBAL) {

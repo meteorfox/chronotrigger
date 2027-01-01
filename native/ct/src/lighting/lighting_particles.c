@@ -317,6 +317,11 @@ static bool apply_live_emitter_overrides(const ParticleStepCtx *ctx, SimParticle
                 return false;
             }
         }
+        /* Live editor feedback for beam-attached motes */
+        pt->alpha = ls_clampf(src->particle_alpha, 0.05f, 1.0f);
+        if (pt->kind == PARTICLE_DUST) {
+            pt->u.mote.pulse_depth = ls_clampf(src->particle_pulse, 0.0f, 1.0f);
+        }
         return true;
     }
     if (pt->emitter_idx < 0 || ctx->scene == NULL || pt->emitter_idx >= ctx->scene->emitter_count) {
@@ -473,14 +478,19 @@ static void step_light_attached_emitters(const ParticleStepCtx *ctx)
                 pt->u.burst.swirl_amp = lp_rand_range(4.0f, 9.0f);
                 pt->u.burst.swirl_omega = lp_rand_range(3.2f, 5.4f);
             } else {
-                /* Default PARTICLE_DUST: sunlit motes drifting gently along the beam. */
+                /* Default PARTICLE_DUST: sparse, softly turbulent circling motes that pop in/out. */
                 pt->kind = PARTICLE_DUST;
-                pt->life = lp_rand_range(3.2f, 5.0f);
-                float drift = (src->shape == NSHVC_LIGHT_POINT) ? 0.0f : 1.6f;
-                pt->vx = ex * drift + lp_rand_range(-0.9f, 1.1f);
-                pt->vy = ey * drift + lp_rand_range(0.5f, 1.8f);
-                pt->u.mote.glint_start = lp_rand_range(0.18f, 0.68f);
-                pt->u.mote.jitter_timer = lp_rand_range(22.0f, 40.0f);
+                pt->life = lp_rand_range(3.8f, 6.2f);
+                float swirl = ls_clampf(src->particle_swirl, 0.0f, 2.5f);
+                float drift = (src->shape == NSHVC_LIGHT_POINT) ? 0.0f : 0.45f;
+                pt->vx = ex * drift + lp_rand_range(-0.55f, 0.55f);
+                pt->vy = ey * drift + lp_rand_range(-0.35f, 0.65f);
+                pt->u.mote.glint_start = lp_rand_range(0.18f, 0.72f);
+                pt->u.mote.swirl_amp = lp_rand_range(2.8f, 6.0f) * swirl;
+                pt->u.mote.swirl_omega = lp_rand_range(0.65f, 1.45f) * (0.45f + 0.55f * swirl)
+                                       * (lp_rand01() < 0.5f ? -1.0f : 1.0f);
+                pt->u.mote.pulse_freq = lp_rand_range(1.20f, 2.40f);
+                pt->u.mote.pulse_depth = ls_clampf(src->particle_pulse, 0.0f, 1.0f);
             }
         }
     }

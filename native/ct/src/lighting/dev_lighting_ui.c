@@ -36,7 +36,9 @@ DevUiState dev_ui = {
     .last_mode = LIGHTING_OFF,
     .last_on_mode = LIGHTING_SMOOTH,
     .stamp_kind = -1,
-    .blocker_snap_hv = true
+    .blocker_snap_hv = true,
+    .inspector_active_slider = -1,
+    .inspector_hover_slider = -1
 };
 
 static nshvc_image overlay_img;
@@ -95,6 +97,11 @@ static void ensure_init(void)
         } else if (strcmp(tab, "fx") == 0) {
             dev_ui.current_tab = TAB_FX;
         }
+    }
+    const char *ienv = getenv("CT_DEV_INSPECTOR");
+    if (ienv != NULL && ienv[0] != '\0' && strcmp(ienv, "0") != 0) {
+        dev_ui.inspector_kind = (dev_ui.current_tab == TAB_LIGHT) ? INSP_LIGHT_BEAM : INSP_SCENE_ATMOS;
+        dev_ui.dirty = true;
     }
 }
 
@@ -387,6 +394,11 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
             if (row >= 0 && row < scount) {
                 new_hover_slider = row;
             }
+        } else if (dev_ui.current_tab == TAB_SCENE) {
+            int by = sy0 + scount * rh + 10;
+            if (ly >= by && ly < by + 18 && lx >= PAD_X && lx < PANEL_W - PAD_X) {
+                new_hover_ctrl = HOVER_SCENE_ATMOS;
+            }
         }
     }
 
@@ -490,6 +502,7 @@ static void handle_panel_click(float lx)
             dev_ui.stamp_dragging = false;
             dev_ui.fx_drag_mode = FX_DRAG_NONE;
         }
+        dev_ui_inspector_sync_tab(dev_ui.current_tab);
         dev_ui.dirty = true;
         break;
     case HOVER_SUB_PREV:
@@ -553,38 +566,12 @@ static void handle_panel_click(float lx)
         dev_ui_paste_onto_selected_light();
         break;
     case HOVER_LIGHT_MOTES:
-        if (dev_ui.live_scene.source_count > 0 &&
-            dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count) {
-            static const int mote_cycle[] = {
-                PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, PARTICLE_SPORES, PARTICLE_SPARKS
-            };
-            LightSourceTuning *s = &dev_ui.live_scene.sources[dev_ui.selected_source];
-            if (!s->has_particles) {
-                s->has_particles = true;
-                s->particle_kind = mote_cycle[0];
-                s->particle_rate = 4.0f;
-                s->particle_alpha = 0.72f;
-            } else {
-                int next = -1;
-                for (int mi = 0; mi < 5; mi++) {
-                    if (s->particle_kind == mote_cycle[mi]) {
-                        next = mi + 1;
-                        break;
-                    }
-                }
-                if (next < 0 || next >= 5) {
-                    s->has_particles = false;
-                    s->particle_rate = 0.0f;
-                    s->particle_alpha = 0.0f;
-                } else {
-                    s->particle_kind = mote_cycle[next];
-                    if (s->particle_rate <= 0.1f) s->particle_rate = 4.0f;
-                    if (s->particle_alpha <= 0.1f) s->particle_alpha = 0.72f;
-                }
-            }
-            lighting_source_detach_if_modified(s);
-            dev_ui.dirty = true;
+        if (dev_ui.live_scene.source_count > 0) {
+            dev_ui_inspector_toggle(INSP_LIGHT_BEAM);
         }
+        break;
+    case HOVER_SCENE_ATMOS:
+        dev_ui_inspector_toggle(INSP_SCENE_ATMOS);
         break;
     case HOVER_PRS_ERA:
         dev_ui_cycle_preset_era(1);
@@ -963,6 +950,13 @@ bool dev_lighting_update(const nshvc_input *input)
     int scount = 0;
     dev_ui_tab_sliders(&defs, &scount);
 
+    bool in_inspector = dev_ui_inspector_handle_input(input, px, py, scale, pressed, down, rpressed);
+    if (in_inspector) {
+        dev_ui.mouse_was_down = down;
+        dev_ui.rmouse_was_down = rdown;
+        return true;
+    }
+
     bool in_dd = false;
     hit_test_panel(lx, ly, inside, scount, &in_dd);
 
@@ -1039,6 +1033,7 @@ void dev_lighting_draw(void)
     if (!dev_ui.open) {
         if (dev_ui.overlay_shown) {
             nshvc_overlay_set(DEV_OVERLAY_ID, (nshvc_image){ 0 }, NULL, 0.0f);
+            dev_ui_inspector_hide();
             dev_fps_hide();
             dev_ui_fx_hide_gizmos();
             dev_ui.overlay_shown = false;
@@ -1063,6 +1058,7 @@ void dev_lighting_draw(void)
     float h = (float)PANEL_H * scale;
     float corners[6] = { px, py, px + w, py, px, py + h };
     nshvc_overlay_set(DEV_OVERLAY_ID, overlay_img, corners, 1.0f);
+    dev_ui_inspector_draw(px, py, scale);
     dev_fps_draw(px, py, h, scale);
     dev_ui.overlay_shown = true;
 }

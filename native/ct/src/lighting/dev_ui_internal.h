@@ -11,6 +11,7 @@
 #include "system/types.h"
 
 enum {
+    DEV_INSPECTOR_OVERLAY_ID = NSHVC_OVERLAYS - 4,
     DEV_GIZMO_OVERLAY_ID = NSHVC_OVERLAYS - 3,
     DEV_OVERLAY_ID = NSHVC_OVERLAYS - 2,
     DEV_FPS_OVERLAY_ID = NSHVC_OVERLAYS - 1,
@@ -146,7 +147,14 @@ enum {
     HOVER_BLK_DRAW = 49,
     HOVER_BLK_SNAP = 50,
     HOVER_BLK_DEL = 51,
-    HOVER_BLK_WHEN = 52
+    HOVER_BLK_WHEN = 52,
+    HOVER_SCENE_ATMOS = 53
+};
+
+enum {
+    INSP_NONE = 0,
+    INSP_LIGHT_BEAM = 1,
+    INSP_SCENE_ATMOS = 2
 };
 
 enum {
@@ -273,6 +281,12 @@ typedef struct DevUiState {
     bool hover_in_pic;
     float hover_pic_x;
     float hover_pic_y;
+
+    /* Reusable right-side secondary inspector drawer */
+    int inspector_kind;
+    int inspector_active_slider;
+    int inspector_hover_slider;
+    int inspector_hover_ctrl;
 } DevUiState;
 
 extern DevUiState dev_ui;
@@ -391,6 +405,14 @@ void dev_ui_blockers_render_bars(DevCanvas *c);
 int dev_ui_blockers_hit_test_panel(float lx, float ly);
 bool dev_ui_blockers_handle_panel_click(int hover_ctrl);
 bool dev_ui_blockers_handle_world(const nshvc_input *input, bool pressed, bool down, bool rdown, bool inside_panel);
+
+/* ---- dev_ui_inspector.c ---- */
+void dev_ui_inspector_toggle(int kind);
+void dev_ui_inspector_sync_tab(int tab);
+bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float left_y, float scale,
+                                   bool pressed, bool down, bool rpressed);
+void dev_ui_inspector_draw(float left_x, float left_y, float scale);
+void dev_ui_inspector_hide(void);
 
 /* ---- dev_ui_fx.c ---- */
 const char *dev_ui_fx_kind_label(int kind);

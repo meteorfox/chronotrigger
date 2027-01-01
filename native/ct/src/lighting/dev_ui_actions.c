@@ -42,11 +42,7 @@ static const SliderDef scene_sliders[] = {
     { "DIR B",  0.00f, 1.00f, 0.02f, 2, 3, OFF_T(dir_b, LIGHT_MOOD_DIR_COLOR) },
     { "DIR I",  0.00f, 1.50f, 0.05f, 2, 4, OFF_T(dir_intensity, LIGHT_MOOD_DIR_INTENSITY) },
     { "DIR A",  0.00f, 360.0f, 5.00f, 0, 4, OFF_T(dir_angle, LIGHT_MOOD_DIR_ANGLE) },
-    { "DIR S",  0.30f, 2.50f, 0.05f, 2, 4, OFF_T(dir_shadow_scale, LIGHT_MOOD_DIR_SHADOW_SCL) },
-    { "GLOW",   0.00f, 1.00f, 0.02f, 2, 0, OFF_T(warmth_lift, LIGHT_MOOD_WARMTH_LIFT) },
-    { "CLD SHD", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(cloud_shadow, LIGHT_MOOD_CLOUD_SHADOW) },
-    { "WTR SHM", 0.00f, 1.00f, 0.05f, 2, 4, OFF_T(water_shimmer, LIGHT_MOOD_WATER_SHIMMER) },
-    { "CANOPY",  0.00f, 1.00f, 0.05f, 2, 2, OFF_T(canopy_dapple, LIGHT_MOOD_CANOPY_DAPPLE) }
+    { "DIR S",  0.30f, 2.50f, 0.05f, 2, 4, OFF_T(dir_shadow_scale, LIGHT_MOOD_DIR_SHADOW_SCL) }
 };
 
 static const SliderDef light_sliders[] = {
@@ -61,7 +57,6 @@ static const SliderDef light_sliders[] = {
     { "CORE",    0.00f, 3.00f, 0.05f, 2, 0, OFF_S(core_intensity) },
     { "ANGLE",   0.00f, 360.0f, 5.00f, 0, 4, OFF_S(dir_angle) },
     { "CONE",   10.00f, 85.00f, 2.00f, 0, 4, OFF_S(cone_deg) },
-    { "SHAFT",   0.00f, 1.00f, 0.05f, 2, 0, OFF_S(shaft_strength) },
     { "WIDTH",   4.00f, 120.0f, 2.00f, 0, 4, OFF_S(width) }
 };
 
@@ -142,7 +137,7 @@ void dev_ui_tab_sliders(const SliderDef **out_defs, int *out_count)
             int src = (dev_ui.selected_source >= 0 && dev_ui.selected_source < dev_ui.live_scene.source_count)
                     ? dev_ui.selected_source : 0;
             int sh = dev_ui.live_scene.sources[src].shape;
-            *out_count = (sh == NSHVC_LIGHT_AREA) ? 13 : (sh == NSHVC_LIGHT_SPOT) ? 12 : 9;
+            *out_count = (sh == NSHVC_LIGHT_AREA) ? 12 : (sh == NSHVC_LIGHT_SPOT) ? 11 : 9;
         }
     } else if (dev_ui.current_tab == TAB_BLK) {
         dev_ui_blockers_sliders(out_defs, out_count);
@@ -631,10 +626,15 @@ static bool sources_tuning_equal(const LightSourceTuning *a, const LightSourceTu
         || fabsf(a->intensity - b->intensity) >= 1e-3f || fabsf(a->falloff - b->falloff) >= 1e-3f
         || fabsf(a->flicker_amt - b->flicker_amt) >= 1e-3f || fabsf(a->core_intensity - b->core_intensity) >= 1e-3f
         || fabsf(a->shaft_strength - b->shaft_strength) >= 1e-3f
+        || (a->shaft_strength > 0.005f &&
+            (fabsf(a->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
+             fabsf(a->shaft_streaks - b->shaft_streaks) >= 0.2f))
         || a->has_particles != b->has_particles
         || (a->has_particles && (a->particle_kind != b->particle_kind
                                  || fabsf(a->particle_rate - b->particle_rate) >= 0.05f
-                                 || fabsf(a->particle_alpha - b->particle_alpha) >= 1e-3f))
+                                 || fabsf(a->particle_alpha - b->particle_alpha) >= 1e-3f
+                                 || fabsf(a->particle_swirl - b->particle_swirl) >= 1e-2f
+                                 || fabsf(a->particle_pulse - b->particle_pulse) >= 1e-2f))
         || a->floor_up != b->floor_up || a->sigil_glow != b->sigil_glow || a->bg_only != b->bg_only) {
         return false;
     }

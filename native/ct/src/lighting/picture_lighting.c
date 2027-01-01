@@ -446,7 +446,9 @@ static void build_scene_lighting(nshvc_lighting *L,
             .dir_angle = pl_angle,
             .cone_deg = src->cone_deg,
             .width = src->width * pl->radius_scale,
-            .shaft_strength = src->shaft_strength
+            .shaft_strength = src->shaft_strength,
+            .shaft_contrast = src->shaft_contrast,
+            .shaft_streaks = src->shaft_streaks
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -532,7 +534,9 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .dir_angle = src->dir_angle,
                             .cone_deg = src->cone_deg,
                             .width = src->width * tr->scale,
-                            .shaft_strength = src->shaft_strength
+                            .shaft_strength = src->shaft_strength,
+                            .shaft_contrast = src->shaft_contrast,
+                            .shaft_streaks = src->shaft_streaks
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){

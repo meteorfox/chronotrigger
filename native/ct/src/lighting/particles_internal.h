@@ -68,6 +68,10 @@ typedef struct SimParticle {
         struct {
             float glint_start;
             float jitter_timer;
+            float swirl_amp;
+            float swirl_omega;
+            float pulse_freq;
+            float pulse_depth;
             float excl_x, excl_y, excl_r;
         } mote;
         struct {

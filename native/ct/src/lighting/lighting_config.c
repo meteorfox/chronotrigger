@@ -153,16 +153,24 @@ void lc_sanitize_source(LightSourceTuning *s)
     s->cone_deg = lc_clampf_safe(s->cone_deg, 10.0f, 85.0f, s->shape == NSHVC_LIGHT_AREA ? 65.0f : 45.0f);
     s->width = lc_clampf_safe(s->width, 4.0f, 120.0f, 28.0f);
     s->shaft_strength = lc_clampf_safe(s->shaft_strength, 0.0f, 1.0f, 0.0f);
+    s->shaft_contrast = (s->shaft_contrast > 0.0f || s->shaft_strength > 0.0f)
+                      ? lc_clampf_safe(s->shaft_contrast, 0.0f, 1.0f, 0.72f) : 0.72f;
+    s->shaft_streaks = (s->shaft_streaks > 0.5f)
+                     ? lc_clampf_safe(s->shaft_streaks, 2.0f, 10.0f, 4.0f) : 4.0f;
     if (s->has_particles) {
         if (s->particle_kind < PARTICLE_EMBERS || s->particle_kind > PARTICLE_ERA_SNOW) {
             s->particle_kind = PARTICLE_DUST;
         }
-        s->particle_rate = lc_clampf_safe(s->particle_rate, 0.5f, 30.0f, 4.0f);
-        s->particle_alpha = lc_clampf_safe(s->particle_alpha, 0.10f, 1.0f, 0.70f);
+        s->particle_rate = lc_clampf_safe(s->particle_rate, 0.3f, 20.0f, 2.4f);
+        s->particle_alpha = lc_clampf_safe(s->particle_alpha, 0.08f, 1.0f, 0.72f);
+        s->particle_swirl = lc_clampf_safe(s->particle_swirl, 0.0f, 2.5f, 1.00f);
+        s->particle_pulse = lc_clampf_safe(s->particle_pulse, 0.0f, 1.0f, 0.75f);
     } else {
         s->particle_kind = PARTICLE_DUST;
         s->particle_rate = 0.0f;
         s->particle_alpha = 0.0f;
+        s->particle_swirl = 1.00f;
+        s->particle_pulse = 0.75f;
     }
 }
 
@@ -807,7 +815,10 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
     }
     if (src->shape != NSHVC_LIGHT_POINT) {
         if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f ||
-            fabsf(src->shaft_strength - b->shaft_strength) >= 1e-3f) {
+            fabsf(src->shaft_strength - b->shaft_strength) >= 1e-3f ||
+            (src->shaft_strength > 0.005f &&
+             (fabsf(src->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
+              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f))) {
             return false;
         }
         if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {
@@ -820,7 +831,9 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
     if (src->has_particles &&
         (src->particle_kind != b->particle_kind ||
          fabsf(src->particle_rate - b->particle_rate) >= 0.05f ||
-         fabsf(src->particle_alpha - b->particle_alpha) >= 1e-3f)) {
+         fabsf(src->particle_alpha - b->particle_alpha) >= 1e-3f ||
+         fabsf(src->particle_swirl - b->particle_swirl) >= 1e-2f ||
+         fabsf(src->particle_pulse - b->particle_pulse) >= 1e-2f)) {
         return false;
     }
     return true;

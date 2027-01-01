@@ -213,14 +213,22 @@ def validate_light_presets(path: Path, errors: list[str]) -> set[str]:
             check_num(block["intensity"], 0.0, 4.0, f"light_presets.toml [light.{lid}].intensity", errors)
         if "shaft" in block:
             check_num(block["shaft"], 0.0, 1.0, f"light_presets.toml [light.{lid}].shaft", errors)
+        if "shaft_contrast" in block:
+            check_num(block["shaft_contrast"], 0.0, 1.0, f"light_presets.toml [light.{lid}].shaft_contrast", errors)
+        if "shaft_streaks" in block:
+            check_num(block["shaft_streaks"], 2.0, 10.0, f"light_presets.toml [light.{lid}].shaft_streaks", errors)
         if "particles" in block:
             pk = str(block["particles"]).lower()
             if pk not in ("", "none", "off") and pk not in VALID_PARTICLE_KINDS:
                 errors.append(f"light_presets.toml [light.{lid}].particles: unknown kind {pk!r}")
         if "particle_rate" in block:
-            check_num(block["particle_rate"], 0.0, 30.0, f"light_presets.toml [light.{lid}].particle_rate", errors)
+            check_num(block["particle_rate"], 0.0, 20.0, f"light_presets.toml [light.{lid}].particle_rate", errors)
         if "particle_alpha" in block:
             check_num(block["particle_alpha"], 0.0, 1.0, f"light_presets.toml [light.{lid}].particle_alpha", errors)
+        if "particle_swirl" in block:
+            check_num(block["particle_swirl"], 0.0, 2.5, f"light_presets.toml [light.{lid}].particle_swirl", errors)
+        if "particle_pulse" in block:
+            check_num(block["particle_pulse"], 0.0, 1.0, f"light_presets.toml [light.{lid}].particle_pulse", errors)
     return ids
 
 
@@ -403,8 +411,12 @@ def validate_scene_file(
             ("cone", (5.0, 88.0)),
             ("width", (0.0, 160.0)),
             ("shaft", (0.0, 1.0)),
-            ("particle_rate", (0.0, 30.0)),
+            ("shaft_contrast", (0.0, 1.0)),
+            ("shaft_streaks", (2.0, 10.0)),
+            ("particle_rate", (0.0, 20.0)),
             ("particle_alpha", (0.0, 1.0)),
+            ("particle_swirl", (0.0, 2.5)),
+            ("particle_pulse", (0.0, 1.0)),
         ):
             if num_key in src:
                 check_num(src[num_key], lo, hi, f"{ctx}.{num_key}", errors)

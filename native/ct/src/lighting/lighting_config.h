@@ -124,10 +124,14 @@ typedef struct LightSourceTuning {
     bool sigil_glow;        /* NSHVC_PLIGHT_SIGIL_GLOW: LED-style emissive floor rune glow */
     bool bg_only;           /* NSHVC_PLIGHT_BG_ONLY: illuminates floor/BG only, keeping silhouettes sharp */
     float shaft_strength;   /* 0..1 volumetric god-ray light shaft strength (SPOT/AREA) */
+    float shaft_contrast;   /* 0..1 darker shadow-streak depth inside the shaft (default 0.72) */
+    float shaft_streaks;    /* 2..10 fluted ray/streak count across the beam (default 4.0) */
     bool has_particles;     /* true: auto-spawn beam-aligned atmospheric particles for this source */
     int particle_kind;      /* PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, etc. */
-    float particle_rate;    /* attached particle spawn rate per second (0.5..30.0) */
+    float particle_rate;    /* attached particle spawn rate per second (0.3..15.0, calm default 2.4) */
     float particle_alpha;   /* attached particle peak opacity (0.1..1.0) */
+    float particle_swirl;   /* 0..2.5 soft turbulent circling/floating speed (default 1.0) */
+    float particle_pulse;   /* 0..1.0 pop-in / pop-out visibility modulation depth (default 0.75) */
 } LightSourceTuning;
 
 /* World-space placed point light belonging to a scene. */

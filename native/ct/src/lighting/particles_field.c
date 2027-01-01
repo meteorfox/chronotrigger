@@ -466,10 +466,13 @@ static void spawn_dust(const ParticleStepCtx *ctx, int em_idx, const ParticleEmi
 
     SimParticle *pt = init_field_particle(em_idx, em, sx, sy, fade, NSHVC_LIGHT_ALL);
     pt->life = em->life * lp_rand_range(0.75f, 1.25f);
-    pt->vx = lp_rand_range(-2.4f, 3.2f) * em->speed;
-    pt->vy = lp_rand_range(1.4f, 3.6f) * em->speed;
+    pt->vx = lp_rand_range(-0.6f, 0.7f) * em->speed;
+    pt->vy = lp_rand_range(-0.3f, 0.9f) * em->speed;
     pt->u.mote.glint_start = lp_rand_range(0.18f, 0.68f);
-    pt->u.mote.jitter_timer = lp_rand_range(22.0f, 40.0f);
+    pt->u.mote.swirl_amp = lp_rand_range(2.6f, 5.2f) * em->speed;
+    pt->u.mote.swirl_omega = lp_rand_range(0.65f, 1.35f) * (lp_rand01() < 0.5f ? -1.0f : 1.0f);
+    pt->u.mote.pulse_freq = lp_rand_range(1.25f, 2.35f);
+    pt->u.mote.pulse_depth = 0.72f;
 }
 
 static void dust_step_emitter(const ParticleStepCtx *ctx, int em_idx,
@@ -480,16 +483,20 @@ static void dust_step_emitter(const ParticleStepCtx *ctx, int em_idx,
 
 static bool dust_step_particle(const ParticleStepCtx *ctx, SimParticle *pt)
 {
-    float sway = sinf(pt->age * 1.4f + pt->phase) * 2.2f;
-    pt->x += (pt->vx + sway) * ctx->dt;
-    pt->y += pt->vy * ctx->dt;
-    if (pt->u.mote.jitter_timer > 0.0f) {
-        pt->u.mote.jitter_timer -= ctx->dt_frames;
-        if (pt->u.mote.jitter_timer <= 0.0f) {
-            pt->x += (lp_rand01() < 0.5f) ? -1.0f : 1.0f;
-            pt->u.mote.jitter_timer = lp_rand_range(26.0f, 44.0f);
-        }
-    }
+    /* Layered soft turbulent air currents: motes float, curl, and gently circle. */
+    float t = pt->age;
+    float p = pt->phase;
+    float w1 = pt->u.mote.swirl_omega;
+    float amp = pt->u.mote.swirl_amp;
+    float w2 = fabsf(w1) * 0.57f + 0.31f;
+
+    float turb_x = cosf(t * w1 + p) * amp
+                 + sinf(t * w2 + p * 1.73f) * (amp * 0.48f);
+    float turb_y = sinf(t * w1 + p) * (amp * 0.82f)
+                 + cosf(t * w2 * 0.83f + p * 2.17f) * (amp * 0.42f);
+
+    pt->x += (pt->vx + turb_x) * ctx->dt;
+    pt->y += (pt->vy + turb_y) * ctx->dt;
     return true;
 }
 
@@ -499,24 +506,27 @@ static bool dust_render_particle(const ParticleRenderCtx *ctx, const SimParticle
     (void)ctx;
     int tick = 0;
     float frac = lp_tick15_frac(pt->age, pt->life, &tick);
-    if (frac >= 0.85f && (tick & 1) != 0) {
-        return false;
-    }
-    bool glint = (frac >= pt->u.mote.glint_start && frac <= pt->u.mote.glint_start + 0.16f);
-    float env = frac < 0.15f ? (frac / 0.15f)
-              : frac > 0.78f ? (1.0f - (frac - 0.78f) / 0.22f)
+    /* Smooth life fade-in / fade-out envelope */
+    float env = frac < 0.18f ? (frac / 0.18f)
+              : frac > 0.76f ? (1.0f - (frac - 0.76f) / 0.24f)
               : 1.0f;
-    float r = pt->r, g = pt->g, b = pt->b;
-    float a = pt->alpha * env * (glint ? 1.00f : 0.72f);
-    if (glint) {
-        r = r + (1.0f - r) * 0.55f;
-        g = g + (1.0f - g) * 0.55f;
-        b = b + (1.0f - b) * 0.55f;
-    }
-    if (a <= 0.02f) {
+
+    /* Pop-in / pop-out visibility modulation as motes drift through turbulent sunlit eddies. */
+    float pw = 0.5f + 0.5f * sinf(pt->age * pt->u.mote.pulse_freq + pt->phase * 1.9f);
+    float pop_vis = ls_clampf((pw - 0.24f) / 0.52f, 0.0f, 1.0f);
+    pop_vis = pop_vis * pop_vis * (3.0f - 2.0f * pop_vis);
+    float vis = 1.0f + (pop_vis - 1.0f) * ls_clampf(pt->u.mote.pulse_depth, 0.0f, 1.0f);
+
+    bool glint = (vis > 0.76f && frac >= pt->u.mote.glint_start && frac <= pt->u.mote.glint_start + 0.22f);
+    float r = pt->r + (1.0f - pt->r) * (glint ? 0.65f : 0.22f);
+    float g = pt->g + (1.0f - pt->g) * (glint ? 0.65f : 0.22f);
+    float b = pt->b + (1.0f - pt->b) * (glint ? 0.65f : 0.22f);
+    float a = pt->alpha * env * vis * (glint ? 1.00f : 0.85f);
+    if (a <= 0.03f) {
         return false;
     }
     lp_emit_pixel(out, px, py, 1.0f, 1.0f, r, g, b, a, pt->layer_mask);
+    out->additivity = (glint ? 0.65f : 0.42f) * vis;
     return true;
 }
 

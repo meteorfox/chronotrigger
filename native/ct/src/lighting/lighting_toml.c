@@ -561,6 +561,10 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->width = fv;
     } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
         src->shaft_strength = fv;
+    } else if (lc_str_ieq(k, "shaft_contrast") && parse_float(v, &fv)) {
+        src->shaft_contrast = fv;
+    } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
+        src->shaft_streaks = fv;
     } else if (lc_str_ieq(k, "particles")) {
         char pb[32];
         if (parse_string(v, pb, sizeof pb)) {
@@ -571,8 +575,10 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
                 if (pk >= 0) {
                     src->has_particles = true;
                     src->particle_kind = pk;
-                    if (src->particle_rate <= 0.0f) src->particle_rate = 4.0f;
-                    if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.70f;
+                    if (src->particle_rate <= 0.0f) src->particle_rate = 2.4f;
+                    if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.72f;
+                    if (src->particle_swirl <= 0.0f) src->particle_swirl = 1.00f;
+                    if (src->particle_pulse <= 0.0f) src->particle_pulse = 0.75f;
                 }
             }
         }
@@ -580,6 +586,10 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->particle_rate = fv;
     } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
         src->particle_alpha = fv;
+    } else if (lc_str_ieq(k, "particle_swirl") && parse_float(v, &fv)) {
+        src->particle_swirl = fv;
+    } else if (lc_str_ieq(k, "particle_pulse") && parse_float(v, &fv)) {
+        src->particle_pulse = fv;
     } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
         src->floor_up = bv;
     } else if (lc_str_ieq(k, "sigil_glow") && parse_bool(v, &bv)) {
@@ -927,12 +937,16 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1u << 13))) src->cone_deg = t->cone_deg;
                         if (!(m & (1u << 14))) src->width = t->width;
                         if (!(m & (1u << 15))) src->shaft_strength = t->shaft_strength;
+                        if (!(m & (1u << 19))) src->shaft_contrast = t->shaft_contrast;
+                        if (!(m & (1u << 20))) src->shaft_streaks = t->shaft_streaks;
                         if (!(m & (1u << 16))) {
                             src->has_particles = t->has_particles;
                             src->particle_kind = t->particle_kind;
                         }
                         if (!(m & (1u << 17))) src->particle_rate = t->particle_rate;
                         if (!(m & (1u << 18))) src->particle_alpha = t->particle_alpha;
+                        if (!(m & (1u << 21))) src->particle_swirl = t->particle_swirl;
+                        if (!(m & (1u << 22))) src->particle_pulse = t->particle_pulse;
                     } else {
                         fprintf(stderr, "lighting: unknown light preset '%s' in place 0x%03X\n",
                                 pid, (unsigned)place);
@@ -977,6 +991,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "shaft") && parse_float(v, &fv)) {
                 src->shaft_strength = fv;
                 src_set_mask[si] |= (1u << 15);
+            } else if (lc_str_ieq(k, "shaft_contrast") && parse_float(v, &fv)) {
+                src->shaft_contrast = fv;
+                src_set_mask[si] |= (1u << 19);
+            } else if (lc_str_ieq(k, "shaft_streaks") && parse_float(v, &fv)) {
+                src->shaft_streaks = fv;
+                src_set_mask[si] |= (1u << 20);
             } else if (lc_str_ieq(k, "particles")) {
                 char pb[32];
                 if (parse_string(v, pb, sizeof pb)) {
@@ -988,8 +1008,10 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (pk >= 0) {
                             src->has_particles = true;
                             src->particle_kind = pk;
-                            if (src->particle_rate <= 0.0f) src->particle_rate = 4.0f;
-                            if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.70f;
+                            if (src->particle_rate <= 0.0f) src->particle_rate = 2.4f;
+                            if (src->particle_alpha <= 0.0f) src->particle_alpha = 0.72f;
+                            if (src->particle_swirl <= 0.0f) src->particle_swirl = 1.00f;
+                            if (src->particle_pulse <= 0.0f) src->particle_pulse = 0.75f;
                             src_set_mask[si] |= (1u << 16);
                         }
                     }
@@ -1000,6 +1022,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "particle_alpha") && parse_float(v, &fv)) {
                 src->particle_alpha = fv;
                 src_set_mask[si] |= (1u << 18);
+            } else if (lc_str_ieq(k, "particle_swirl") && parse_float(v, &fv)) {
+                src->particle_swirl = fv;
+                src_set_mask[si] |= (1u << 21);
+            } else if (lc_str_ieq(k, "particle_pulse") && parse_float(v, &fv)) {
+                src->particle_pulse = fv;
+                src_set_mask[si] |= (1u << 22);
             } else if (lc_str_ieq(k, "floor_up") && parse_bool(v, &bv)) {
                 src->floor_up = bv;
                 src_set_mask[si] |= (1u << 8);
@@ -1307,12 +1335,16 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 13))) ds->cone_deg = fs->cone_deg;
             if (!(m & (1u << 14))) ds->width = fs->width;
             if (!(m & (1u << 15))) ds->shaft_strength = fs->shaft_strength;
+            if (!(m & (1u << 19))) ds->shaft_contrast = fs->shaft_contrast;
+            if (!(m & (1u << 20))) ds->shaft_streaks = fs->shaft_streaks;
             if (!(m & (1u << 16))) {
                 ds->has_particles = fs->has_particles;
                 ds->particle_kind = fs->particle_kind;
             }
             if (!(m & (1u << 17))) ds->particle_rate = fs->particle_rate;
             if (!(m & (1u << 18))) ds->particle_alpha = fs->particle_alpha;
+            if (!(m & (1u << 21))) ds->particle_swirl = fs->particle_swirl;
+            if (!(m & (1u << 22))) ds->particle_pulse = fs->particle_pulse;
         }
     }
     for (int i = 0; i < out->source_count; i++) {
@@ -1664,12 +1696,15 @@ bool lighting_config_save_scene(const LightingScene *in)
                 fprintf(f, "width = %.1f\n", nz(s->width));
             }
             if (s->shaft_strength > 0.005f) {
-                fprintf(f, "shaft = %.2f\n", nz(s->shaft_strength));
+                fprintf(f, "shaft = %.2f\nshaft_contrast = %.2f\nshaft_streaks = %.1f\n",
+                        nz(s->shaft_strength), nz(s->shaft_contrast), nz(s->shaft_streaks));
             }
         }
         if (s->has_particles) {
-            fprintf(f, "particles = \"%s\"\nparticle_rate = %.1f\nparticle_alpha = %.2f\n",
-                    particle_kind_name(s->particle_kind), nz(s->particle_rate), nz(s->particle_alpha));
+            fprintf(f, "particles = \"%s\"\nparticle_rate = %.1f\nparticle_alpha = %.2f\n"
+                       "particle_swirl = %.2f\nparticle_pulse = %.2f\n",
+                    particle_kind_name(s->particle_kind), nz(s->particle_rate), nz(s->particle_alpha),
+                    nz(s->particle_swirl), nz(s->particle_pulse));
         }
         if (s->floor_up)   fprintf(f, "floor_up = true\n");
         if (s->sigil_glow) fprintf(f, "sigil_glow = true\n");
