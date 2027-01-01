@@ -9,4 +9,4 @@ shadow_strength = 1.00         # 0.00 .. 2.00 master shadow darkness multiplier
 rim_scale = 1.00               # 0.00 .. 2.00 master rim highlight multiplier
 light_scale = 1.00             # 0.00 .. 2.00 master point-light brightness multiplier
 ambient_lift = 0.00            # -0.25 .. 0.50 global shadow floor lift
-default_preset = "daylight"    # fallback mood preset for unauthored maps
+default_preset = "1000ad_outdoor" # fallback mood preset for unauthored maps

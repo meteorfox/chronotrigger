@@ -3,7 +3,7 @@
 
 [scene]
 name = "Crono's Kitchen"
-preset = "candle_interior"
+preset = "1000ad_indoor"
 indoor = true
 shadow_layers = "all"
 ambient = [0.36, 0.35, 0.40]
@@ -61,3 +61,4 @@ x = 200.0
 y = 56.0
 casts_shadows = true
 phase = 1.40
+

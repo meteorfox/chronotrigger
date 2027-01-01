@@ -1,25 +1,80 @@
-# Curated mood presets for Chrono Trigger scenes.
+# Curated era-locked mood presets for Chrono Trigger scenes.
 # Pick any preset from the SCENE tab (< MOOD >) in-game, or reference it with
 # `preset = "<id>"` in any lighting/scenes/0xNNN_*.toml file.
-# Add your own `[preset.my_mood]` block below to share new moods!
+# Every era has paired outdoor (`indoor = false`) and indoor (`indoor = true`) moods
+# so walking between exteriors and interiors keeps era-consistent color and contrast.
 
-[preset.daylight]
-label = "DAYLIGHT"
-ambient = [0.76, 0.78, 0.84]
-dir_color = [1.00, 0.95, 0.84]
-dir_intensity = 0.28
-dir_angle = 245.0
-dir_shadow_scale = 0.95
-warmth_lift = 0.00
-shadow_opacity = 0.55
-shadow_length = 1.00
-shadow_softness = 0.45
-rim_strength = 0.30
-body_shade = 0.40
+# ---- 1000 A.D. (Present / Guardia) ----
+
+[preset.1000ad_outdoor]
+label = "1000AD OUTDOOR"
+indoor = false
+ambient = [0.76, 0.80, 0.88]
+dir_color = [1.00, 0.94, 0.80]
+dir_intensity = 0.34
+dir_angle = 235.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.06
+shadow_opacity = 0.50
+shadow_length = 0.95
+shadow_softness = 0.46
+rim_strength = 0.32
+body_shade = 0.38
+contact_ao = 0.42
+
+[preset.1000ad_indoor]
+label = "1000AD INDOOR"
+indoor = true
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.93, 0.76]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.08
+shadow_opacity = 0.62
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.54
 contact_ao = 0.45
 
-[preset.night_forest]
-label = "NIGHT FOREST"
+# ---- 600 A.D. (Middle Ages / Magus's Castle) ----
+
+[preset.600ad_outdoor]
+label = "600AD OUTDOOR"
+indoor = false
+ambient = [0.68, 0.73, 0.82]
+dir_color = [1.00, 0.90, 0.74]
+dir_intensity = 0.28
+dir_angle = 240.0
+dir_shadow_scale = 0.95
+warmth_lift = 0.10
+shadow_opacity = 0.58
+shadow_length = 0.98
+shadow_softness = 0.50
+rim_strength = 0.38
+body_shade = 0.42
+contact_ao = 0.45
+
+[preset.600ad_indoor]
+label = "600AD INDOOR"
+indoor = true
+ambient = [0.32, 0.26, 0.24]
+dir_color = [1.00, 0.82, 0.58]
+dir_intensity = 0.00
+dir_angle = 260.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.16
+shadow_opacity = 0.70
+shadow_length = 0.95
+shadow_softness = 0.48
+rim_strength = 0.48
+body_shade = 0.58
+contact_ao = 0.50
+
+[preset.600ad_night]
+label = "600AD NIGHT"
+indoor = false
 ambient = [0.20, 0.24, 0.44]
 dir_color = [0.58, 0.72, 1.00]
 dir_intensity = 0.22
@@ -33,38 +88,9 @@ rim_strength = 0.52
 body_shade = 0.65
 contact_ao = 0.50
 
-[preset.candle_interior]
-label = "CANDLE INTERIOR"
-ambient = [0.36, 0.30, 0.28]
-dir_color = [1.00, 0.82, 0.58]
-dir_intensity = 0.14
-dir_angle = 255.0
-dir_shadow_scale = 0.80
-warmth_lift = 0.16
-shadow_opacity = 0.68
-shadow_length = 0.95
-shadow_softness = 0.48
-rim_strength = 0.45
-body_shade = 0.55
-contact_ao = 0.50
-
-[preset.dungeon_torch]
-label = "DUNGEON TORCH"
-ambient = [0.22, 0.22, 0.30]
-dir_color = [0.60, 0.68, 0.90]
-dir_intensity = 0.06
-dir_angle = 270.0
-dir_shadow_scale = 0.90
-warmth_lift = 0.16
-shadow_opacity = 0.78
-shadow_length = 1.05
-shadow_softness = 0.42
-rim_strength = 0.65
-body_shade = 0.62
-contact_ao = 0.52
-
 [preset.magus_castle]
-label = "MAGUS CASTLE"
+label = "600AD MAGUS"
+indoor = false
 ambient = [0.16, 0.18, 0.32]
 dir_color = [0.55, 0.65, 1.00]
 dir_intensity = 0.00
@@ -78,11 +104,180 @@ rim_strength = 0.85
 body_shade = 0.65
 contact_ao = 0.50
 
+# ---- 2300 A.D. (Ruined Future / Domes & Factory) ----
+
+[preset.2300ad_outdoor]
+label = "2300AD OUTDOOR"
+indoor = false
+ambient = [0.54, 0.58, 0.56]
+dir_color = [0.84, 0.86, 0.78]
+dir_intensity = 0.22
+dir_angle = 260.0
+dir_shadow_scale = 1.10
+warmth_lift = 0.04
+shadow_opacity = 0.58
+shadow_length = 1.02
+shadow_softness = 0.62
+rim_strength = 0.34
+body_shade = 0.46
+contact_ao = 0.46
+
+[preset.2300ad_indoor]
+label = "2300AD INDOOR"
+indoor = true
+ambient = [0.22, 0.27, 0.29]
+dir_color = [0.76, 0.94, 0.86]
+dir_intensity = 0.00
+dir_angle = 270.0
+dir_shadow_scale = 0.95
+warmth_lift = 0.02
+shadow_opacity = 0.72
+shadow_length = 0.95
+shadow_softness = 0.46
+rim_strength = 0.55
+body_shade = 0.58
+contact_ao = 0.50
+
+# ---- 65,000,000 B.C. (Prehistory) ----
+
+[preset.65mbc_outdoor]
+label = "65MBC OUTDOOR"
+indoor = false
+ambient = [0.78, 0.78, 0.74]
+dir_color = [1.00, 0.92, 0.72]
+dir_intensity = 0.38
+dir_angle = 225.0
+dir_shadow_scale = 0.88
+warmth_lift = 0.10
+shadow_opacity = 0.52
+shadow_length = 0.95
+shadow_softness = 0.42
+rim_strength = 0.36
+body_shade = 0.40
+contact_ao = 0.44
+
+[preset.65mbc_indoor]
+label = "65MBC INDOOR"
+indoor = true
+ambient = [0.32, 0.24, 0.19]
+dir_color = [1.00, 0.76, 0.44]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.18
+shadow_opacity = 0.72
+shadow_length = 0.95
+shadow_softness = 0.46
+rim_strength = 0.48
+body_shade = 0.58
+contact_ao = 0.54
+
+# ---- 12,000 B.C. (Kingdom of Zeal / Dark Ages / Black Omen) ----
+
+[preset.zeal_outdoor]
+label = "12KBC ZEAL OUT"
+indoor = false
+ambient = [0.74, 0.82, 0.96]
+dir_color = [1.00, 0.97, 0.88]
+dir_intensity = 0.36
+dir_angle = 230.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.14
+shadow_opacity = 0.44
+shadow_length = 0.88
+shadow_softness = 0.48
+rim_strength = 0.52
+body_shade = 0.42
+contact_ao = 0.38
+
+[preset.zeal_indoor]
+label = "12KBC ZEAL IN"
+indoor = true
+ambient = [0.46, 0.52, 0.64]
+dir_color = [0.88, 0.94, 1.00]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.10
+shadow_opacity = 0.52
+shadow_length = 0.90
+shadow_softness = 0.52
+rim_strength = 0.48
+body_shade = 0.46
+contact_ao = 0.42
+
+[preset.dark_ages_outdoor]
+label = "12KBC SNOW OUT"
+indoor = false
+ambient = [0.52, 0.62, 0.80]
+dir_color = [0.80, 0.90, 1.00]
+dir_intensity = 0.24
+dir_angle = 255.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.10
+shadow_opacity = 0.50
+shadow_length = 0.92
+shadow_softness = 0.60
+rim_strength = 0.48
+body_shade = 0.44
+contact_ao = 0.42
+
+[preset.omen_indoor]
+label = "12KBC OMEN IN"
+indoor = true
+ambient = [0.18, 0.14, 0.28]
+dir_color = [0.68, 0.36, 1.00]
+dir_intensity = 0.00
+dir_angle = 270.0
+dir_shadow_scale = 1.00
+warmth_lift = 0.14
+shadow_opacity = 0.78
+shadow_length = 1.00
+shadow_softness = 0.40
+rim_strength = 0.80
+body_shade = 0.66
+contact_ao = 0.52
+
+# ---- Special Eras & Generic Underground ----
+
+[preset.eot_void]
+label = "END OF TIME"
+indoor = false
+ambient = [0.18, 0.22, 0.34]
+dir_color = [0.64, 0.76, 1.00]
+dir_intensity = 0.08
+dir_angle = 260.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.12
+shadow_opacity = 0.72
+shadow_length = 0.96
+shadow_softness = 0.48
+rim_strength = 0.62
+body_shade = 0.58
+contact_ao = 0.48
+
+[preset.1999ad_outdoor]
+label = "1999AD LAVOS"
+indoor = false
+ambient = [0.54, 0.42, 0.44]
+dir_color = [1.00, 0.62, 0.34]
+dir_intensity = 0.36
+dir_angle = 260.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.20
+shadow_opacity = 0.58
+shadow_length = 0.96
+shadow_softness = 0.54
+rim_strength = 0.60
+body_shade = 0.50
+contact_ao = 0.44
+
 [preset.cave_dark]
-label = "DARK CAVE"
+label = "CAVE DARK"
+indoor = true
 ambient = [0.18, 0.20, 0.28]
 dir_color = [0.52, 0.65, 0.85]
-dir_intensity = 0.04
+dir_intensity = 0.00
 dir_angle = 270.0
 dir_shadow_scale = 0.95
 warmth_lift = 0.12
@@ -93,32 +288,18 @@ rim_strength = 0.55
 body_shade = 0.60
 contact_ao = 0.55
 
-[preset.ruined_2300]
-label = "RUINED 2300 AD"
-ambient = [0.54, 0.58, 0.56]
-dir_color = [0.82, 0.86, 0.78]
-dir_intensity = 0.22
-dir_angle = 260.0
-dir_shadow_scale = 1.10
-warmth_lift = 0.04
-shadow_opacity = 0.60
+[preset.dungeon_torch]
+label = "DUNGEON TORCH"
+indoor = true
+ambient = [0.22, 0.22, 0.30]
+dir_color = [0.60, 0.68, 0.90]
+dir_intensity = 0.00
+dir_angle = 270.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.16
+shadow_opacity = 0.78
 shadow_length = 1.05
-shadow_softness = 0.58
-rim_strength = 0.32
-body_shade = 0.48
-contact_ao = 0.48
-
-[preset.zeal_sky]
-label = "ZEAL SKY"
-ambient = [0.68, 0.76, 0.92]
-dir_color = [1.00, 0.96, 0.88]
-dir_intensity = 0.36
-dir_angle = 235.0
-dir_shadow_scale = 0.85
-warmth_lift = 0.14
-shadow_opacity = 0.48
-shadow_length = 0.90
-shadow_softness = 0.46
-rim_strength = 0.55
-body_shade = 0.45
-contact_ao = 0.40
+shadow_softness = 0.42
+rim_strength = 0.65
+body_shade = 0.62
+contact_ao = 0.52

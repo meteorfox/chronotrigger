@@ -5,7 +5,7 @@
 
 [scene]
 name = "Crono's Bedroom"
-preset = "candle_interior"
+preset = "1000ad_indoor"
 indoor = true
 shadow_layers = "all"
 ambient = [0.25, 0.25, 0.34]

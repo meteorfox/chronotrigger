@@ -1,11 +1,10 @@
 # Chrono Trigger Lighting Scene - Place 0x1F5 (12,000 B.C. Kingdom of Zeal)
 # Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
 
-name = "12,000 B.C. Kingdom of Zeal"
-preset = "zeal_sky"
-shadow_layers = "bg2"
-
 [scene]
+name = "12,000 B.C. Kingdom of Zeal"
+preset = "zeal_outdoor"
+shadow_layers = "bg2"
 ambient = [0.74, 0.82, 0.96]
 dir_color = [1.00, 0.97, 0.88]
 dir_intensity = 0.36

@@ -1,10 +1,9 @@
 # Chrono Trigger Lighting Scene - Place 0x1F6 (12,000 B.C. After the Fall)
 # Drag-and-drop into lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
 
-name = "12,000 B.C. After the Fall"
-preset = "night_forest"
-
 [scene]
+name = "12,000 B.C. After the Fall"
+preset = "dark_ages_outdoor"
 ambient = [0.42, 0.48, 0.64]
 dir_color = [0.76, 0.82, 0.96]
 dir_intensity = 0.20
