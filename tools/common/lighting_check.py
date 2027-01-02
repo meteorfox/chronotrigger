@@ -190,17 +190,18 @@ def validate_presets(path: Path, errors: list[str]) -> set[str]:
     return ids
 
 
-def validate_shaft_profiles(path: Path, errors: list[str]) -> set[str]:
+def validate_shaft_profiles(path: Path, errors: list[str]) -> tuple[set[str], set[str]]:
     ids: set[str] = set(BUILTIN_SHAFT_PROFILES)
+    gobo_ids: set[str] = {"none", "off"}
     if not path.is_file():
-        return ids
+        return ids, gobo_ids
     data = load_toml(path, errors)
     if data is None:
-        return ids
+        return ids, gobo_ids
     profiles = data.get("profile", {})
     if not isinstance(profiles, dict):
         errors.append("shaft_profiles.toml: expected [profile.<id>] tables")
-        return ids
+        profiles = {}
     if len(profiles) > CAP_SHAFT_PROFILES:
         errors.append(
             f"shaft_profiles.toml: {len(profiles)} profiles exceeds engine cap {CAP_SHAFT_PROFILES}"
@@ -246,10 +247,70 @@ def validate_shaft_profiles(path: Path, errors: list[str]) -> set[str]:
             errors.append(
                 f"shaft_profiles.toml [profile.{pid}].default_secondary: unknown profile {sec!r}"
             )
-    return ids
+    gobos = data.get("gobo", {})
+    if not isinstance(gobos, dict):
+        errors.append("shaft_profiles.toml: expected [gobo.<id>] tables")
+        gobos = {}
+    if len(gobos) > 15:
+        errors.append(f"shaft_profiles.toml: {len(gobos)} gobos exceeds engine cap 15")
+    for gid, block in gobos.items():
+        if gid.lower() in ("none", "off"):
+            errors.append("shaft_profiles.toml: 'none'/'off' are reserved for gobo slot 0")
+            continue
+        gobo_ids.add(gid.lower())
+        ctx = f"shaft_profiles.toml [gobo.{gid}]"
+        if not isinstance(block, dict):
+            errors.append(f"{ctx}: expected table")
+            continue
+        kind = str(block.get("kind", block.get("type", "grid"))).lower()
+        if kind not in ("grid", "mosaic"):
+            errors.append(f"{ctx}.kind: expected 'grid' or 'mosaic', got {kind!r}")
+        for key, (lo, hi) in (
+            ("arch", (0.0, 0.8)),
+            ("mullion", (0.0, 0.5)),
+            ("transom", (0.0, 0.5)),
+            ("border", (0.0, 0.4)),
+            ("edge_softness", (0.0, 0.2)),
+        ):
+            if key in block:
+                check_num(block[key], lo, hi, f"{ctx}.{key}", errors)
+        if "color" in block:
+            check_rgb(block["color"], f"{ctx}.color", errors)
+        if kind == "mosaic":
+            pal = block.get("palette", {})
+            if not isinstance(pal, dict) or not pal:
+                errors.append(f"{ctx}.palette: expected non-empty table")
+            else:
+                if len(pal) > 16:
+                    errors.append(f"{ctx}.palette: {len(pal)} entries exceeds cap 16")
+                for pk, pv in pal.items():
+                    if len(pk) != 1:
+                        errors.append(f"{ctx}.palette.{pk}: key must be 1 character")
+                    if (
+                        not isinstance(pv, list)
+                        or len(pv) not in (3, 4)
+                        or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in pv)
+                    ):
+                        errors.append(f"{ctx}.palette.{pk}: expected [a, r, g, b] or [r, g, b]")
+            rows = block.get("rows", [])
+            if not isinstance(rows, list) or not rows:
+                errors.append(f"{ctx}.rows: expected non-empty array of strings")
+            elif len(rows) > 32:
+                errors.append(f"{ctx}.rows: {len(rows)} rows exceeds cap 32")
+            else:
+                for ri, rs in enumerate(rows):
+                    if not isinstance(rs, str) or len(rs) > 32:
+                        errors.append(f"{ctx}.rows[{ri}]: expected string <= 32 chars")
+        else:
+            for key in ("cols", "rows"):
+                if key in block:
+                    check_num(block[key], 1, 12, f"{ctx}.{key}", errors)
+    return ids, gobo_ids
 
 
-def validate_light_presets(path: Path, shaft_profile_ids: set[str], errors: list[str]) -> set[str]:
+def validate_light_presets(
+    path: Path, shaft_profile_ids: set[str], gobo_ids: set[str], errors: list[str]
+) -> set[str]:
     ids: set[str] = set()
     if not path.is_file():
         errors.append("native/ct/lighting/light_presets.toml: file missing")
@@ -305,9 +366,17 @@ def validate_light_presets(path: Path, shaft_profile_ids: set[str], errors: list
             ("shaft_uv_scale", (0.25, 4.0)),
             ("shaft_offset", (0.0, 1.0)),
             ("shaft_uv_offset", (0.0, 1.0)),
+            ("gobo_start", (0.0, 0.98)),
+            ("gobo_end", (0.02, 1.0)),
+            ("gobo_width", (0.25, 4.0)),
         ):
             if s_key in block:
                 check_num(block[s_key], lo, hi, f"light_presets.toml [light.{lid}].{s_key}", errors)
+        if "gobo_profile" in block and str(block["gobo_profile"]).strip() != "":
+            if str(block["gobo_profile"]).lower() not in gobo_ids:
+                errors.append(
+                    f"light_presets.toml [light.{lid}].gobo_profile: unknown gobo {block['gobo_profile']!r}"
+                )
         if "shaft_mirror" in block and not isinstance(block["shaft_mirror"], bool):
             errors.append(f"light_presets.toml [light.{lid}].shaft_mirror: expected boolean")
         if "particles" in block:
@@ -370,6 +439,7 @@ def validate_scene_file(
     preset_ids: set[str],
     light_template_ids: set[str],
     shaft_profile_ids: set[str],
+    gobo_ids: set[str],
     errors: list[str],
     warnings: list[str],
 ) -> tuple[str | None, dict[str, Any]]:
@@ -513,6 +583,9 @@ def validate_scene_file(
             ("shaft_uv_scale", (0.25, 4.0)),
             ("shaft_offset", (0.0, 1.0)),
             ("shaft_uv_offset", (0.0, 1.0)),
+            ("gobo_start", (0.0, 0.98)),
+            ("gobo_end", (0.02, 1.0)),
+            ("gobo_width", (0.25, 4.0)),
             ("particle_rate", (0.0, 20.0)),
             ("particle_alpha", (0.0, 1.0)),
             ("particle_swirl", (0.0, 2.5)),
@@ -524,6 +597,9 @@ def validate_scene_file(
             if sp_key in src and str(src[sp_key]).strip() != "":
                 if str(src[sp_key]).lower() not in shaft_profile_ids:
                     errors.append(f"{ctx}.{sp_key}: unknown profile {src[sp_key]!r}")
+        if "gobo_profile" in src and str(src["gobo_profile"]).strip() != "":
+            if str(src["gobo_profile"]).lower() not in gobo_ids:
+                errors.append(f"{ctx}.gobo_profile: unknown gobo {src['gobo_profile']!r}")
         if "shaft_motion" in src and str(src["shaft_motion"]).lower() not in VALID_SHAFT_MOTIONS:
             errors.append(f"{ctx}.shaft_motion: invalid value {src['shaft_motion']!r}")
         if "shaft_mirror" in src and not isinstance(src["shaft_mirror"], bool):
@@ -797,9 +873,9 @@ def main() -> int:
     should_validate_tomls = args.all or bool(lighting_changed)
     if should_validate_tomls and lighting_dir.is_dir():
         preset_ids = validate_presets(lighting_dir / "presets.toml", errors)
-        shaft_profile_ids = validate_shaft_profiles(lighting_dir / "shaft_profiles.toml", errors)
+        shaft_profile_ids, gobo_ids = validate_shaft_profiles(lighting_dir / "shaft_profiles.toml", errors)
         light_template_ids = validate_light_presets(
-            lighting_dir / "light_presets.toml", shaft_profile_ids, errors
+            lighting_dir / "light_presets.toml", shaft_profile_ids, gobo_ids, errors
         )
         validate_global(lighting_dir / "global.toml", preset_ids, errors)
 
@@ -807,7 +883,7 @@ def main() -> int:
         if scenes_dir.is_dir():
             for sp in sorted(scenes_dir.glob("*.toml")):
                 pid, metrics = validate_scene_file(
-                    sp, preset_ids, light_template_ids, shaft_profile_ids, errors, warnings
+                    sp, preset_ids, light_template_ids, shaft_profile_ids, gobo_ids, errors, warnings
                 )
                 scene_metrics.append(metrics)
                 if pid is not None:

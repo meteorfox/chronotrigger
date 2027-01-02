@@ -35,6 +35,8 @@ typedef struct LightingConfigStore {
     LightTemplate light_templates[LIGHT_TEMPLATES_MAX];
     int shaft_profile_count;
     ShaftProfileDef shaft_profiles[LIGHT_SHAFT_PROFILES_MAX];
+    int gobo_count;
+    GoboDef gobos[LIGHT_GOBOS_MAX];
 } LightingConfigStore;
 
 extern LightingConfigStore lc_store;
@@ -50,6 +52,8 @@ void lc_sanitize_source(LightSourceTuning *s);
 void lc_sanitize_light_template(LightTemplate *lt);
 void lc_sanitize_shaft_profile(ShaftProfileDef *p);
 void lc_upload_shaft_profiles(void);
+void lc_sanitize_gobo(GoboDef *g);
+void lc_upload_gobos(void);
 void lc_sanitize_state(LightingState *st, int index);
 void lc_sanitize_scene(LightingScene *sc);
 

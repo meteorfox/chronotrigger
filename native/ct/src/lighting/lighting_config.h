@@ -27,8 +27,33 @@ enum {
     LIGHT_BLOCKERS_MAX       = 24,
     LIGHT_TEMPLATES_MAX      = 96,
     LIGHT_SHAFT_PROFILES_MAX = 16,
-    LIGHT_SHAFT_SPANS_MAX    = 12
+    LIGHT_SHAFT_SPANS_MAX    = 12,
+    LIGHT_GOBOS_MAX          = NSHVC_GOBOS_MAX,
+    LIGHT_GOBO_KIND_GRID     = 0,
+    LIGHT_GOBO_KIND_MOSAIC   = 1,
+    LIGHT_GOBO_PALETTE_MAX   = 16,
+    LIGHT_GOBO_ROWS_MAX      = 32,
+    LIGHT_GOBO_COLS_MAX      = 32
 };
+
+/* Declarative 2D RGBA projected gobo pattern loaded from lighting/shaft_profiles.toml (slot 0 = none). */
+typedef struct GoboDef {
+    char id[24];
+    char label[20];
+    int kind;               /* LIGHT_GOBO_KIND_GRID or LIGHT_GOBO_KIND_MOSAIC */
+    int cols, rows;         /* grid cell counts (GRID) */
+    float arch;             /* 0..0.8 fraction of height tapered into a pointed Gothic arch */
+    float mullion;          /* 0..0.5 vertical bar width fraction (GRID) */
+    float transom;          /* 0..0.5 horizontal bar height fraction (GRID) */
+    float border;           /* 0..0.4 outer frame width fraction (GRID) */
+    float edge_softness;    /* 0..0.2 edge feathering */
+    float r, g, b;          /* tint color (GRID) */
+    int palette_count;
+    char pal_key[LIGHT_GOBO_PALETTE_MAX];
+    float pal_rgba[LIGHT_GOBO_PALETTE_MAX][4]; /* [a, r, g, b] */
+    int row_count;
+    char grid_rows[LIGHT_GOBO_ROWS_MAX][LIGHT_GOBO_COLS_MAX + 4];
+} GoboDef;
 
 enum {
     LIGHT_SHAFT_MOTION_AUTO = -1 /* use the selected shaft profile's default_motion */
@@ -159,6 +184,10 @@ typedef struct LightSourceTuning {
     float shaft_uv_scale;   /* 0.25..4.0 horizontal profile UV scale (default 1.0) */
     float shaft_uv_offset;  /* 0..1 horizontal profile UV offset */
     bool shaft_mirror;      /* true: horizontally mirror 1D profile UV */
+    char gobo_profile[24];  /* "" or "none" = slot 0 / 1D fallback; else [gobo.<id>] in shaft_profiles.toml */
+    float gobo_start;       /* 0..0.98 normalized start distance along beam for 2D gobo */
+    float gobo_end;         /* 0..1.0 normalized end distance along beam for 2D gobo */
+    float gobo_width;       /* 0.25..4.0 horizontal landing width scale (default 1.0) */
     bool has_particles;     /* true: auto-spawn beam-aligned atmospheric particles for this source */
     int particle_kind;      /* PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, etc. */
     float particle_rate;    /* attached particle spawn rate per second (0.3..15.0, calm default 2.4) */
@@ -402,6 +431,11 @@ const ShaftProfileDef *lighting_config_shaft_profile_at(int slot);
 int lighting_config_find_shaft_profile(const char *id);
 void lighting_config_resolve_shaft(const LightSourceTuning *src,
                                    uint8_t *out_prof, uint8_t *out_sec, uint8_t *out_motion);
+
+/* Declarative 2D RGBA projected gobos (lighting/shaft_profiles.toml; slot 0 = none) */
+int lighting_config_gobo_count(void);
+const GoboDef *lighting_config_gobo_at(int slot);
+int lighting_config_find_gobo(const char *id);
 
 /* Per-scene loading, factory reset, and TOML saving */
 void lighting_config_load_scene(u16 place, LightingScene *out);

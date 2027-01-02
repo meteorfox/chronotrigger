@@ -425,6 +425,7 @@ static void build_scene_lighting(nshvc_lighting *L,
         float pl_angle = pl->has_angle ? pl->dir_angle : src->dir_angle;
         uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
         lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
+        uint8_t gobo_prof = (uint8_t)lighting_config_find_gobo(src->gobo_profile);
         bool sh_mirror = pl->has_shaft_mirror ? pl->shaft_mirror : src->shaft_mirror;
         float sh_offset = pl->has_shaft_offset ? pl->shaft_uv_offset : src->shaft_uv_offset;
         lights[(*light_count)++] = (nshvc_point_light){
@@ -452,7 +453,11 @@ static void build_scene_lighting(nshvc_lighting *L,
             .shaft_blur = src->shaft_blur,
             .shaft_gobo = src->shaft_gobo,
             .shaft_uv_scale = src->shaft_uv_scale,
-            .shaft_uv_offset = sh_offset
+            .shaft_uv_offset = sh_offset,
+            .gobo_profile = gobo_prof,
+            .gobo_start = src->gobo_start,
+            .gobo_end = src->gobo_end,
+            .gobo_width = src->gobo_width
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -526,6 +531,7 @@ static void build_scene_lighting(nshvc_lighting *L,
                                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
                         uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
                         lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
+                        uint8_t gobo_prof = (uint8_t)lighting_config_find_gobo(src->gobo_profile);
                         lights[(*light_count)++] = (nshvc_point_light){
                             .x = lx, .y = ly,
                             .radius = ls_clampf(rad + drad, 4.0f, 280.0f),
@@ -550,7 +556,11 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .shaft_blur = src->shaft_blur,
                             .shaft_gobo = src->shaft_gobo,
                             .shaft_uv_scale = src->shaft_uv_scale,
-                            .shaft_uv_offset = src->shaft_uv_offset
+                            .shaft_uv_offset = src->shaft_uv_offset,
+                            .gobo_profile = gobo_prof,
+                            .gobo_start = src->gobo_start,
+                            .gobo_end = src->gobo_end,
+                            .gobo_width = src->gobo_width
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){

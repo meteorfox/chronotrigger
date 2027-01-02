@@ -715,9 +715,98 @@ static void apply_shaft_profile_kv(ShaftProfileDef *sp, const char *k, const cha
     }
 }
 
+static void load_factory_gobos(void)
+{
+    memset(&lc_store.gobos[0], 0, sizeof lc_store.gobos[0]);
+    lc_copy_str(lc_store.gobos[0].id, sizeof lc_store.gobos[0].id, "none");
+    lc_copy_str(lc_store.gobos[0].label, sizeof lc_store.gobos[0].label, "NONE");
+    lc_store.gobo_count = 1;
+}
+
+static void apply_gobo_kv(GoboDef *g, const char *k, const char *v)
+{
+    float fv;
+    float arr[4];
+    char sb[64];
+    if (lc_str_ieq(k, "label") || lc_str_ieq(k, "name")) {
+        parse_string(v, g->label, sizeof g->label);
+    } else if (lc_str_ieq(k, "kind") || lc_str_ieq(k, "type")) {
+        if (parse_string(v, sb, sizeof sb)) {
+            g->kind = lc_str_ieq(sb, "mosaic") ? LIGHT_GOBO_KIND_MOSAIC : LIGHT_GOBO_KIND_GRID;
+        }
+    } else if (lc_str_ieq(k, "cols") && parse_float(v, &fv)) {
+        g->cols = (int)lroundf(fv);
+    } else if (lc_str_ieq(k, "rows") && parse_float(v, &fv)) {
+        g->rows = (int)lroundf(fv);
+    } else if (lc_str_ieq(k, "arch") && parse_float(v, &fv)) {
+        g->arch = fv;
+    } else if (lc_str_ieq(k, "mullion") && parse_float(v, &fv)) {
+        g->mullion = fv;
+    } else if (lc_str_ieq(k, "transom") && parse_float(v, &fv)) {
+        g->transom = fv;
+    } else if (lc_str_ieq(k, "border") && parse_float(v, &fv)) {
+        g->border = fv;
+    } else if (lc_str_ieq(k, "edge_softness") && parse_float(v, &fv)) {
+        g->edge_softness = fv;
+    } else if (lc_str_ieq(k, "color") && parse_float_array(v, arr, 3) == 3) {
+        g->r = arr[0]; g->g = arr[1]; g->b = arr[2];
+    }
+}
+
+static void add_gobo_palette_entry(GoboDef *g, const char *k, const char *v)
+{
+    float arr[4];
+    if (k[0] == '\0' || k[1] != '\0') {
+        return;
+    }
+    int n = parse_float_array(v, arr, 4);
+    if (n != 4 && n != 3) {
+        return;
+    }
+    float a = (n == 4) ? arr[0] : 1.0f;
+    float r = (n == 4) ? arr[1] : arr[0];
+    float gg = (n == 4) ? arr[2] : arr[1];
+    float b = (n == 4) ? arr[3] : arr[2];
+    int idx = -1;
+    for (int i = 0; i < g->palette_count; i++) {
+        if (g->pal_key[i] == k[0]) { idx = i; break; }
+    }
+    if (idx < 0 && g->palette_count < LIGHT_GOBO_PALETTE_MAX) {
+        idx = g->palette_count++;
+    }
+    if (idx >= 0) {
+        g->pal_key[idx] = k[0];
+        g->pal_rgba[idx][0] = a;
+        g->pal_rgba[idx][1] = r;
+        g->pal_rgba[idx][2] = gg;
+        g->pal_rgba[idx][3] = b;
+    }
+}
+
+static int parse_gobo_rows_text(const char *text, char out[][LIGHT_GOBO_COLS_MAX + 4], int max_rows)
+{
+    int count = 0;
+    const char *p = text;
+    while (*p != '\0' && count < max_rows) {
+        while (*p != '\0' && *p != '"') p++;
+        if (*p == '\0') break;
+        p++;
+        int len = 0;
+        while (*p != '\0' && *p != '"' && len < LIGHT_GOBO_COLS_MAX) {
+            out[count][len++] = *p++;
+        }
+        out[count][len] = '\0';
+        while (*p != '\0' && *p != '"') p++;
+        if (*p == '"') p++;
+        if (len > 0) count++;
+    }
+    return count;
+}
+
 void lc_load_shaft_profiles_toml(void)
 {
     load_factory_shaft_profiles();
+    load_factory_gobos();
     char path[1100];
     snprintf(path, sizeof path, "%s/shaft_profiles.toml", lc_store.resolved_dir);
     TomlReader tr;
@@ -728,8 +817,11 @@ void lc_load_shaft_profiles_toml(void)
     char line[512];
     char span_buf[2048];
     bool in_spans = false;
+    bool in_gobo_rows = false;
     int span_depth = 0;
     ShaftProfileDef *cur = NULL;
+    GoboDef *cur_gobo = NULL;
+    bool in_gobo_pal = false;
     bool first_line = true;
 
     while (toml_reader_gets(&tr, line, sizeof line) != NULL) {
@@ -760,9 +852,24 @@ void lc_load_shaft_profiles_toml(void)
             }
             continue;
         }
+        if (in_gobo_rows && cur_gobo != NULL) {
+            size_t cur_len = strlen(span_buf);
+            size_t add_len = strlen(s);
+            if (cur_len + add_len + 2 < sizeof span_buf) {
+                span_buf[cur_len++] = ' ';
+                memcpy(span_buf + cur_len, s, add_len + 1);
+            }
+            if (strchr(s, ']') != NULL) {
+                in_gobo_rows = false;
+                cur_gobo->row_count = parse_gobo_rows_text(span_buf, cur_gobo->grid_rows, LIGHT_GOBO_ROWS_MAX);
+            }
+            continue;
+        }
 
         if (*s == '[') {
             cur = NULL;
+            cur_gobo = NULL;
+            in_gobo_pal = false;
             if (strncmp(s, "[profile.", 9) == 0) {
                 char *end = strchr(s + 9, ']');
                 if (end != NULL) {
@@ -788,15 +895,69 @@ void lc_load_shaft_profiles_toml(void)
                         }
                     }
                 }
+            } else if (strncmp(s, "[gobo.", 6) == 0) {
+                char *end = strchr(s + 6, ']');
+                if (end != NULL) {
+                    *end = '\0';
+                    char *id = s + 6;
+                    char *dot = strchr(id, '.');
+                    if (dot != NULL) {
+                        if (lc_str_ieq(dot + 1, "palette")) {
+                            *dot = '\0';
+                            in_gobo_pal = true;
+                        } else {
+                            continue;
+                        }
+                    }
+                    if (!lc_str_ieq(id, "none") && !lc_str_ieq(id, "off")) {
+                        int idx = -1;
+                        for (int i = 1; i < lc_store.gobo_count; i++) {
+                            if (lc_str_ieq(lc_store.gobos[i].id, id)) {
+                                idx = i;
+                                break;
+                            }
+                        }
+                        if (idx >= 0) {
+                            cur_gobo = &lc_store.gobos[idx];
+                        } else if (lc_store.gobo_count < LIGHT_GOBOS_MAX) {
+                            cur_gobo = &lc_store.gobos[lc_store.gobo_count++];
+                            memset(cur_gobo, 0, sizeof *cur_gobo);
+                            lc_copy_str(cur_gobo->id, sizeof cur_gobo->id, id);
+                            lc_copy_str(cur_gobo->label, sizeof cur_gobo->label, id);
+                            cur_gobo->cols = 2;
+                            cur_gobo->rows = 2;
+                            cur_gobo->mullion = 0.12f;
+                            cur_gobo->transom = 0.12f;
+                            cur_gobo->border = 0.06f;
+                            cur_gobo->edge_softness = 0.03f;
+                            cur_gobo->r = cur_gobo->g = cur_gobo->b = 1.0f;
+                        }
+                    }
+                }
             }
             continue;
         }
-        if (cur == NULL) continue;
         char *eq = strchr(s, '=');
         if (eq == NULL) continue;
         *eq = '\0';
         char *k = trim_ws(s);
         char *v = trim_ws(eq + 1);
+        if (cur_gobo != NULL) {
+            if (in_gobo_pal) {
+                add_gobo_palette_entry(cur_gobo, k, v);
+            } else if (lc_str_ieq(k, "rows") && *v == '[') {
+                if (strchr(v, ']') != NULL) {
+                    cur_gobo->row_count = parse_gobo_rows_text(v, cur_gobo->grid_rows, LIGHT_GOBO_ROWS_MAX);
+                } else {
+                    lc_copy_str(span_buf, sizeof span_buf, v);
+                    in_gobo_rows = true;
+                }
+            } else {
+                apply_gobo_kv(cur_gobo, k, v);
+            }
+            continue;
+        }
+        if (cur == NULL) continue;
         if (lc_str_ieq(k, "spans") && *v == '[') {
             int depth = 0;
             for (const char *c = v; *c != '\0'; c++) {
@@ -820,6 +981,9 @@ void lc_load_shaft_profiles_toml(void)
     toml_reader_close(&tr);
     for (int i = 1; i < lc_store.shaft_profile_count; i++) {
         lc_sanitize_shaft_profile(&lc_store.shaft_profiles[i]);
+    }
+    for (int i = 1; i < lc_store.gobo_count; i++) {
+        lc_sanitize_gobo(&lc_store.gobos[i]);
     }
 }
 
@@ -895,6 +1059,14 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->shaft_uv_offset = fv;
     } else if (lc_str_ieq(k, "shaft_mirror") && parse_bool(v, &bv)) {
         src->shaft_mirror = bv;
+    } else if (lc_str_ieq(k, "gobo_profile")) {
+        parse_string(v, src->gobo_profile, sizeof src->gobo_profile);
+    } else if (lc_str_ieq(k, "gobo_start") && parse_float(v, &fv)) {
+        src->gobo_start = fv;
+    } else if (lc_str_ieq(k, "gobo_end") && parse_float(v, &fv)) {
+        src->gobo_end = fv;
+    } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
+        src->gobo_width = fv;
     } else if (lc_str_ieq(k, "particles")) {
         char pb[32];
         if (parse_string(v, pb, sizeof pb)) {
@@ -1056,7 +1228,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
     }
 
     LightingScene factory_snap = *out;
-    u32 src_set_mask[LIGHT_GROUPS_MAX];
+    u64 src_set_mask[LIGHT_GROUPS_MAX];
     bool src_has_name[LIGHT_GROUPS_MAX];
     bool src_has_preset[LIGHT_GROUPS_MAX];
     memset(src_set_mask, 0, sizeof src_set_mask);
@@ -1283,7 +1455,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                     if (ti >= 0) {
                         const LightTemplate *lt = lighting_config_light_template_at(ti);
                         const LightSourceTuning *t = &lt->tuning;
-                        u32 m = src_set_mask[si];
+                        u64 m = src_set_mask[si];
                         lc_copy_str(src->preset_id, sizeof src->preset_id, lt->id);
                         src_has_preset[si] = true;
                         if (!src_has_name[si]) {
@@ -1314,7 +1486,11 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1u << 27))) src->shaft_gobo = t->shaft_gobo;
                         if (!(m & (1u << 28))) src->shaft_uv_scale = t->shaft_uv_scale;
                         if (!(m & (1u << 29))) src->shaft_uv_offset = t->shaft_uv_offset;
-                        if (!(m & (1u << 30))) src->shaft_mirror = t->shaft_mirror;
+                        if (!(m & (1ULL << 30))) src->shaft_mirror = t->shaft_mirror;
+                        if (!(m & (1ULL << 31))) lc_copy_str(src->gobo_profile, sizeof src->gobo_profile, t->gobo_profile);
+                        if (!(m & (1ULL << 32))) src->gobo_start = t->gobo_start;
+                        if (!(m & (1ULL << 33))) src->gobo_end = t->gobo_end;
+                        if (!(m & (1ULL << 34))) src->gobo_width = t->gobo_width;
                         if (!(m & (1u << 16))) {
                             src->has_particles = t->has_particles;
                             src->particle_kind = t->particle_kind;
@@ -1396,7 +1572,19 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 src_set_mask[si] |= (1u << 29);
             } else if (lc_str_ieq(k, "shaft_mirror") && parse_bool(v, &bv)) {
                 src->shaft_mirror = bv;
-                src_set_mask[si] |= (1u << 30);
+                src_set_mask[si] |= (1ULL << 30);
+            } else if (lc_str_ieq(k, "gobo_profile")) {
+                parse_string(v, src->gobo_profile, sizeof src->gobo_profile);
+                src_set_mask[si] |= (1ULL << 31);
+            } else if (lc_str_ieq(k, "gobo_start") && parse_float(v, &fv)) {
+                src->gobo_start = fv;
+                src_set_mask[si] |= (1ULL << 32);
+            } else if (lc_str_ieq(k, "gobo_end") && parse_float(v, &fv)) {
+                src->gobo_end = fv;
+                src_set_mask[si] |= (1ULL << 33);
+            } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
+                src->gobo_width = fv;
+                src_set_mask[si] |= (1ULL << 34);
             } else if (lc_str_ieq(k, "particles")) {
                 char pb[32];
                 if (parse_string(v, pb, sizeof pb)) {
@@ -1724,7 +1912,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (fi < 0) continue;
             const LightSourceTuning *fs = &factory_snap.sources[fi];
             LightSourceTuning *ds = &out->sources[i];
-            u32 m = src_set_mask[i];
+            u64 m = src_set_mask[i];
             if (!(m & (1u << 0)))  { ds->r = fs->r; ds->g = fs->g; ds->b = fs->b; }
             if (!(m & (1u << 1)))  { ds->core_r = fs->core_r; ds->core_g = fs->core_g; ds->core_b = fs->core_b; }
             if (!(m & (1u << 2)))  ds->radius = fs->radius;
@@ -1750,7 +1938,11 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1u << 27))) ds->shaft_gobo = fs->shaft_gobo;
             if (!(m & (1u << 28))) ds->shaft_uv_scale = fs->shaft_uv_scale;
             if (!(m & (1u << 29))) ds->shaft_uv_offset = fs->shaft_uv_offset;
-            if (!(m & (1u << 30))) ds->shaft_mirror = fs->shaft_mirror;
+            if (!(m & (1ULL << 30))) ds->shaft_mirror = fs->shaft_mirror;
+            if (!(m & (1ULL << 31))) lc_copy_str(ds->gobo_profile, sizeof ds->gobo_profile, fs->gobo_profile);
+            if (!(m & (1ULL << 32))) ds->gobo_start = fs->gobo_start;
+            if (!(m & (1ULL << 33))) ds->gobo_end = fs->gobo_end;
+            if (!(m & (1ULL << 34))) ds->gobo_width = fs->gobo_width;
             if (!(m & (1u << 16))) {
                 ds->has_particles = fs->has_particles;
                 ds->particle_kind = fs->particle_kind;
@@ -2137,6 +2329,18 @@ bool lighting_config_save_scene(const LightingScene *in)
                 }
                 if (s->shaft_mirror) {
                     fprintf(f, "shaft_mirror = true\n");
+                }
+                if (s->gobo_profile[0] != '\0' && !lc_str_ieq(s->gobo_profile, "none")) {
+                    fprintf(f, "gobo_profile = \"%s\"\n", s->gobo_profile);
+                }
+                if (s->gobo_start > 0.005f) {
+                    fprintf(f, "gobo_start = %.2f\n", nz(s->gobo_start));
+                }
+                if (s->gobo_end > 0.005f && s->gobo_end < 0.995f) {
+                    fprintf(f, "gobo_end = %.2f\n", nz(s->gobo_end));
+                }
+                if (s->gobo_width > 0.05f && fabsf(s->gobo_width - 1.0f) > 0.005f) {
+                    fprintf(f, "gobo_width = %.2f\n", nz(s->gobo_width));
                 }
             }
         }
