@@ -1312,7 +1312,7 @@ name = "Manoria Cathedral Nave"
 era = "600ad"
 region = "cathedral"
 tileset = "0x0B"
-status = "unstarted"
+status = "review"
 priority = "P0"
 viewpoints = [{ label = "entrance", x = 8, y = 28 }]
 
@@ -1322,7 +1322,7 @@ name = "Manoria Cathedral Sanctuary"
 era = "600ad"
 region = "cathedral"
 tileset = "0x0B"
-status = "unstarted"
+status = "review"
 priority = "P0"
 viewpoints = [{ label = "entrance", x = 54, y = 45 }]
 

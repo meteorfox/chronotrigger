@@ -1,0 +1,79 @@
+# Chrono Trigger Lighting Scene - Place 0x082 (Manoria Cathedral Sanctuary)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Manoria Cathedral Sanctuary"
+preset = "600ad_indoor"
+indoor = true
+ambient = [0.32, 0.26, 0.24]
+dir_color = [1.00, 0.82, 0.58]
+dir_intensity = 0.00
+dir_angle = 260.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.16
+shadow_style = "sprite"
+shadow_opacity = 0.70
+shadow_length = 0.95
+shadow_softness = 0.48
+rim_strength = 0.48
+body_shade = 0.58
+contact_ao = 0.50
+
+[[sources]]
+name = "MEDIEVAL TORCH"
+type = "point"
+color = [1.00, 0.50, 0.14]
+core_color = [1.00, 0.82, 0.40]
+radius = 86.3
+inner_radius = 14.3
+intensity = 1.48
+falloff = 1.94
+flicker_amt = 0.80
+core_intensity = 0.04
+
+[[sources]]
+name = "600AD DOOR"
+type = "area"
+color = [1.00, 0.74, 0.40]
+core_color = [1.00, 0.90, 0.66]
+radius = 42.7
+inner_radius = 6.0
+intensity = 0.62
+falloff = 1.82
+flicker_amt = 0.14
+core_intensity = 0.05
+angle = 90.0
+cone = 10.7
+width = 22.0
+
+[[lights]]
+source = "MEDIEVAL TORCH"
+x = 641.0
+y = 633.0
+casts_shadows = true
+phase = 0.70
+jitter = true
+
+[[lights]]
+source = "MEDIEVAL TORCH"
+x = 528.0
+y = 631.0
+casts_shadows = true
+phase = 1.40
+jitter = true
+
+[[lights]]
+source = "MEDIEVAL TORCH"
+x = 752.0
+y = 632.0
+casts_shadows = true
+phase = 2.80
+jitter = true
+
+[[lights]]
+source = "600AD DOOR"
+x = 864.0
+y = 736.0
+casts_shadows = false
+phase = 4.20
+angle = 269.3
