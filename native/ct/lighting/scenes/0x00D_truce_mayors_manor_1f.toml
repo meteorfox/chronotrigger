@@ -1,0 +1,165 @@
+# Chrono Trigger Lighting Scene - Truce Mayor's Manor 1F (Place 0x00D)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Truce Mayor's Manor 1F"
+preset = "1000ad_indoor"
+indoor = true
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.93, 0.76]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.08
+shadow_style = "sprite"
+shadow_opacity = 0.62
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.54
+contact_ao = 0.45
+
+[[sources]]
+name = "COTTAGE WIN"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 132.8
+inner_radius = 8.0
+intensity = 1.05
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 62.0
+width = 22.0
+shaft = 0.05
+shaft_contrast = 0.72
+shaft_profile = "window"
+shaft_motion = "static"
+shaft_blur = 0.00
+shaft_gobo = 0.25
+shaft_scale = 2.10
+shaft_offset = 0.02
+particles = "dust"
+particle_rate = 0.8
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "COTTAGE WIN 2"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 148.0
+inner_radius = 8.0
+intensity = 1.05
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 62.0
+width = 12.0
+shaft = 0.10
+shaft_contrast = 0.72
+shaft_profile = "window"
+shaft_motion = "static"
+shaft_blur = 0.00
+shaft_gobo = 0.70
+shaft_scale = 4.00
+shaft_offset = 0.02
+particles = "dust"
+particle_rate = 0.8
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "1000AD EXIT"
+type = "area"
+color = [1.00, 0.94, 0.80]
+core_color = [1.00, 0.98, 0.92]
+radius = 76.3
+inner_radius = 10.0
+intensity = 0.94
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 62.0
+width = 26.0
+shaft = 0.24
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+
+[[sources]]
+name = "1000AD DOOR"
+type = "area"
+color = [1.00, 0.86, 0.62]
+core_color = [1.00, 0.96, 0.84]
+radius = 96.0
+inner_radius = 8.0
+intensity = 0.64
+falloff = 1.80
+flicker_amt = 0.00
+core_intensity = 0.04
+angle = 90.0
+cone = 16.6
+width = 14.2
+
+[[lights]]
+source = "COTTAGE WIN"
+x = 280.0
+y = 317.0
+casts_shadows = true
+
+[[lights]]
+source = "COTTAGE WIN"
+x = 200.0
+y = 315.0
+casts_shadows = true
+phase = 0.70
+
+[[lights]]
+source = "COTTAGE WIN 2"
+x = 88.0
+y = 322.0
+casts_shadows = true
+phase = 1.40
+
+[[lights]]
+source = "1000AD EXIT"
+x = 376.0
+y = 469.0
+casts_shadows = true
+phase = 2.10
+
+[[lights]]
+source = "1000AD DOOR"
+x = 283.0
+y = 405.0
+casts_shadows = false
+phase = 2.80
+angle = 129.6
+
+[[blockers]]
+name = "WALL 1"
+x0 = 336.0
+y0 = 328.0
+x1 = 336.0
+y1 = 431.0
+
+[[blockers]]
+name = "WALL 2"
+x0 = 209.0
+y0 = 384.0
+x1 = 302.0
+y1 = 384.0
+
+[[blockers]]
+name = "WALL 3"
+x0 = 48.0
+y0 = 328.0
+x1 = 48.0
+y1 = 484.0

@@ -5,7 +5,6 @@
 name = "Crono's Kitchen"
 preset = "1000ad_indoor"
 indoor = true
-shadow_layers = "all"
 ambient = [0.36, 0.35, 0.40]
 dir_color = [1.00, 0.92, 0.72]
 dir_intensity = 0.00
@@ -27,47 +26,95 @@ color = [1.00, 0.93, 0.75]
 core_color = [1.00, 0.98, 0.88]
 radius = 196.0
 inner_radius = 14.0
-intensity = 1.12
+intensity = 0.86
 falloff = 1.38
 flicker_amt = 0.00
 core_intensity = 0.10
 angle = 90.0
-cone = 66.0
-width = 20.0
+cone = 44.0
+width = 14.2
+shaft = 0.40
+shaft_contrast = 0.80
+shaft_profile = "window"
+shaft_secondary = "window"
+shaft_motion = "dual_sway"
+shaft_blur = 0.00
+particles = "dust"
+particle_rate = 0.8
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
 
 [[sources]]
-name = "STAIR LAMP"
+name = "TRUCE LAMP"
 type = "point"
-color = [1.00, 0.68, 0.28]
-core_color = [1.00, 0.92, 0.62]
-radius = 96.0
-inner_radius = 5.0
-intensity = 0.88
-falloff = 1.85
-flicker_amt = 0.22
-core_intensity = 0.26
+color = [1.00, 0.82, 0.50]
+core_color = [1.00, 0.96, 0.82]
+radius = 177.9
+inner_radius = 6.8
+intensity = 1.10
+falloff = 1.80
+flicker_amt = 0.08
+core_intensity = 0.45
 
-# North kitchen window above the stove (area emitter pouring daylight south into the room)
+[[sources]]
+name = "1000AD EXIT"
+type = "area"
+color = [1.00, 0.94, 0.80]
+core_color = [1.00, 0.98, 0.92]
+radius = 132.0
+inner_radius = 10.0
+intensity = 0.16
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 16.3
+width = 27.6
+shaft = 0.24
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+
 [[lights]]
 source = "KITCHEN WINDOW"
-x = 104.0
-y = 40.0
+x = 105.0
+y = 14.0
 casts_shadows = true
 
-# Glowing lamp on the upper stairway wall landing
 [[lights]]
-source = "STAIR LAMP"
+source = "TRUCE LAMP"
 x = 200.0
-y = 56.0
+y = 44.0
 casts_shadows = true
 phase = 1.40
 
-# Solid middle wall dividing the kitchen from the stairway and sofa area
+[[lights]]
+source = "1000AD EXIT"
+x = 176.0
+y = 195.0
+casts_shadows = true
+phase = 1.40
+
 [[blockers]]
 name = "DIVIDING WALL"
-x0 = 129.0
+x0 = 128.0
 y0 = 16.0
-x1 = 129.0
-y1 = 102.0
+x1 = 128.0
+y1 = 153.0
 opacity = 0.95
-softness = 3.5
+softness = 0.5
+
+[[blockers]]
+name = "WALL 2"
+x0 = 174.0
+y0 = 94.0
+x1 = 174.0
+y1 = 150.0
+softness = 13.5
+
+[[blockers]]
+name = "WALL 3"
+x0 = 128.0
+y0 = 95.0
+x1 = 175.0
+y1 = 95.0

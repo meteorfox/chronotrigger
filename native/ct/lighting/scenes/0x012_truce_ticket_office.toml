@@ -1,0 +1,112 @@
+# Chrono Trigger Lighting Scene - Truce Ticket Office (Place 0x012)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Truce Ticket Office"
+preset = "1000ad_indoor"
+indoor = true
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.93, 0.76]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.08
+shadow_style = "sprite"
+shadow_opacity = 0.62
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.54
+contact_ao = 0.45
+
+[[sources]]
+name = "COTTAGE WIN"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 148.0
+inner_radius = 8.0
+intensity = 1.05
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 62.0
+width = 19.6
+shaft = 0.15
+shaft_contrast = 0.72
+shaft_profile = "window"
+shaft_secondary = "window"
+shaft_motion = "dual_sway"
+shaft_blur = 0.00
+shaft_gobo = 0.35
+shaft_scale = 1.95
+shaft_offset = 0.02
+particles = "dust"
+particle_rate = 0.6
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "TRUCE LAMP"
+preset = "truce_lamp"
+
+[[sources]]
+name = "1000AD EXIT"
+type = "area"
+color = [1.00, 0.94, 0.80]
+core_color = [1.00, 0.98, 0.92]
+radius = 59.5
+inner_radius = 10.0
+intensity = 0.94
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 24.6
+width = 26.0
+shaft = 0.24
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+
+[[lights]]
+source = "COTTAGE WIN"
+x = 116.0
+y = 818.0
+casts_shadows = true
+
+[[lights]]
+source = "COTTAGE WIN"
+x = 164.0
+y = 819.0
+casts_shadows = true
+phase = 0.70
+
+[[lights]]
+source = "TRUCE LAMP"
+x = 58.0
+y = 831.0
+casts_shadows = true
+phase = 1.40
+
+[[lights]]
+source = "1000AD EXIT"
+x = 96.0
+y = 980.0
+casts_shadows = true
+phase = 2.10
+
+[[blockers]]
+name = "WALL 1"
+x0 = 49.0
+y0 = 926.0
+x1 = 112.0
+y1 = 926.0
+
+[[blockers]]
+name = "WALL 2"
+x0 = 97.0
+y0 = 846.0
+x1 = 97.0
+y1 = 910.0
