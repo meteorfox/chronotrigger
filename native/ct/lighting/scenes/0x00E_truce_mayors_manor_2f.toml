@@ -1,0 +1,80 @@
+# Chrono Trigger Lighting Scene - Truce Mayor's Manor 2F (Place 0x00E)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Truce Mayor's Manor 2F"
+preset = "1000ad_indoor"
+indoor = true
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.93, 0.76]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.08
+shadow_style = "sprite"
+shadow_opacity = 0.62
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.54
+contact_ao = 0.45
+
+[[sources]]
+name = "COTTAGE WIN"
+type = "area"
+color = [1.00, 0.94, 0.78]
+core_color = [1.00, 0.98, 0.90]
+radius = 120.6
+inner_radius = 8.0
+intensity = 1.05
+falloff = 1.85
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 90.0
+cone = 62.0
+width = 24.0
+shaft = 0.25
+shaft_contrast = 0.72
+shaft_profile = "window"
+shaft_secondary = "window"
+shaft_motion = "overlay_drift"
+shaft_blur = 0.00
+shaft_gobo = 0.55
+shaft_scale = 3.40
+shaft_offset = 0.06
+particles = "dust"
+particle_rate = 0.8
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "TRUCE LAMP"
+preset = "truce_lamp"
+
+[[lights]]
+source = "COTTAGE WIN"
+x = 664.0
+y = 76.0
+casts_shadows = true
+
+[[lights]]
+source = "TRUCE LAMP"
+x = 602.0
+y = 94.0
+casts_shadows = true
+phase = 0.70
+
+[[lights]]
+source = "TRUCE LAMP"
+x = 726.0
+y = 94.0
+casts_shadows = true
+phase = 1.40
+
+[[blockers]]
+name = "WALL 1"
+x0 = 592.0
+y0 = 86.0
+x1 = 592.0
+y1 = 175.0

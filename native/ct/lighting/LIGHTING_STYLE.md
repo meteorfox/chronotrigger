@@ -45,12 +45,12 @@ When authoring an interior or connected dungeon room, walk through its entrances
 - **2D Wall Light Blockers (`[[blockers]]`):** Use blockers to stop window, lamp, or doorway light from spilling through solid interior dividing walls (for example, the kitchen dividing wall in `0x001_cronos_kitchen.toml`).
   - Each segment defines `x0`, `y0`, `x1`, `y1`, `opacity` (`0.0..1.0`), `softness` (`0.5..32.0` px penumbra), and optional `only_when`.
   - Author and drag endpoints live in the `[F9]` `BLK` tab; toggle `[F10]` to inspect blocker segments and light cones.
-- **Volumetric Shafts & Beam Motes (Right-Side Inspector):** Any `spot` or `area` source can project a fluted god-ray shaft and spawn turbulent sunlit motes strictly clipped to its cone:
-  - `shaft` (`0.0..1.0`): overall shaft visibility.
-  - `shaft_contrast` (`0.0..1.0`): depth of the darker fluted shadow streaks inside the beam.
-  - `shaft_streaks` (`2.0..10.0`): number of fluted light/dark bands across the beam width.
-  - `particles` (`"dust"`, `"glimmer"`, `"spores"`, etc.), `particle_rate` (`0.0..20.0`, keep `1.5..3.5` for calm floating dust), `particle_alpha`, `particle_swirl` (`0.0..2.5` soft turbulent circling), and `particle_pulse` (`0.0..1.0` gentle pop-in/out visibility).
-  - Open `[BEAM & MOTES >]` in the `LIGHT` tab to tune these live in the right-edge inspector drawer.
+- **Volumetric Shafts & Beam Motes (Tabbed Right-Side Inspector):** Any `spot` or `area` source can project a carved-occlusion shaft, floor/sprite gobo, and turbulent sunlit motes strictly clipped to its cone:
+  - **1D RGBA Occluder Profiles (`shaft_profiles.toml`):** Slot 0 (`fluted`) is the built-in procedural cosine wave. Slots 1..15 are data-driven `[profile.<id>]` tables rasterized into a pre-convolved penumbra atlas. Starter profiles: `window`, `curtain_slit`, `bars`, `stone_piers`, `stained_cathedral`, `stained_zeal`, `canopy`, `cave_rim`, `ruined_slats`.
+  - **Core keys:** `shaft` (`0.0..1.0` air glow), `shaft_contrast` (`0.0..1.0` carved shadow depth), `shaft_gobo` (`0.0..1.0` floor/sprite gobo strength), `shaft_blur` (`0.0..1.0` distance penumbra softening), `shaft_streaks` (`2.0..10.0`, slot 0 `fluted` only).
+  - **Profile keys:** `shaft_profile`, `shaft_secondary` (used by `dual_sway` and `overlay_drift`), `shaft_motion` (`"none"`, `"dual_sway"`, `"overlay_drift"`, `"swell"`), `shaft_scale`, `shaft_offset`, `shaft_mirror`.
+  - **Beam motes:** `particles` (`"dust"`, `"glimmer"`, `"spores"`, etc.), `particle_rate` (`0.0..20.0`, keep `1.5..3.5` for calm floating dust), `particle_alpha`, `particle_swirl` (`0.0..2.5` soft turbulent circling), and `particle_pulse` (`0.0..1.0` gentle pop-in/out visibility).
+  - Open `[BEAM & MOTES >]` in the `LGT` tab to tune shafts (`[SHAFT]`) and motes (`[MOTES]`) live in the right-edge inspector drawer, and use `[SHD:ON/OFF]` on the `LGT` tab to toggle `casts_shadows` per light.
 - **Dappled Canopy (`canopy_dapple`):** Set `canopy_dapple` (`0.0..1.0`) in `[scene]` (or open `[SCENE ATMOS >]` in the `SCENE` tab) for animated komorebi sunlight filtering through forest canopies.
 - **Quick-Hide Preview (`Space`):** While `[F9]` is open, hold `Space` to temporarily hide all Dev UI panels, gizmos, and `[F10]` guides so you can inspect the full lit frame; release `Space` to bring the editor back.
 

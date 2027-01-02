@@ -142,7 +142,7 @@ name = "Truce Inn (1000 A.D.)"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P0"
 viewpoints = [{ label = "entrance", x = 52, y = 28 }]
 
@@ -152,7 +152,7 @@ name = "Truce Mayor's Manor 1F"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P1"
 viewpoints = [{ label = "entrance", x = 23, y = 28 }]
 
@@ -162,7 +162,7 @@ name = "Truce Mayor's Manor 2F"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P1"
 viewpoints = [{ label = "entrance", x = 37, y = 12 }]
 
@@ -172,7 +172,7 @@ name = "Truce Residence East (1000 A.D.)"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P1"
 viewpoints = [{ label = "entrance", x = 39, y = 28 }]
 
@@ -192,7 +192,7 @@ name = "Truce Market (1000 A.D.)"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P1"
 viewpoints = [{ label = "entrance", x = 22, y = 44 }]
 
@@ -202,7 +202,7 @@ name = "Truce Ticket Office"
 era = "1000ad"
 region = "truce_village_1000"
 tileset = "0x02"
-status = "unstarted"
+status = "review"
 priority = "P1"
 viewpoints = [{ label = "entrance", x = 6, y = 60 }]
 
@@ -1312,7 +1312,7 @@ name = "Manoria Cathedral Nave"
 era = "600ad"
 region = "cathedral"
 tileset = "0x0B"
-status = "unstarted"
+status = "review"
 priority = "P0"
 viewpoints = [{ label = "entrance", x = 8, y = 28 }]
 
@@ -1322,7 +1322,7 @@ name = "Manoria Cathedral Sanctuary"
 era = "600ad"
 region = "cathedral"
 tileset = "0x0B"
-status = "unstarted"
+status = "review"
 priority = "P0"
 viewpoints = [{ label = "entrance", x = 54, y = 45 }]
 

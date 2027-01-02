@@ -1,0 +1,55 @@
+# Chrono Trigger Lighting Scene - Truce Market (1000 A.D.) (Place 0x011)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Truce Market (1000 A.D.)"
+preset = "1000ad_indoor"
+indoor = true
+ambient = [0.36, 0.35, 0.40]
+dir_color = [1.00, 0.93, 0.76]
+dir_intensity = 0.00
+dir_angle = 265.0
+dir_shadow_scale = 0.90
+warmth_lift = 0.08
+shadow_style = "sprite"
+shadow_opacity = 0.62
+shadow_length = 0.90
+shadow_softness = 0.50
+rim_strength = 0.45
+body_shade = 0.54
+contact_ao = 0.45
+
+[[sources]]
+name = "TRUCE LAMP"
+preset = "truce_lamp"
+
+[[sources]]
+name = "1000AD EXIT"
+type = "area"
+color = [1.00, 0.94, 0.80]
+core_color = [1.00, 0.98, 0.92]
+radius = 100.0
+inner_radius = 10.0
+intensity = 0.94
+falloff = 2.54
+flicker_amt = 0.00
+core_intensity = 0.08
+angle = 270.0
+cone = 39.8
+width = 22.5
+shaft = 0.24
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+
+[[lights]]
+source = "TRUCE LAMP"
+x = 344.0
+y = 570.0
+casts_shadows = true
+
+[[lights]]
+source = "1000AD EXIT"
+x = 352.0
+y = 723.0
+casts_shadows = true
+phase = 0.70

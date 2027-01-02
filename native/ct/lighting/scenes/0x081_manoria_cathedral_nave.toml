@@ -1,0 +1,133 @@
+# Chrono Trigger Lighting Scene - Place 0x081 (Manoria Cathedral Nave)
+# Place in lighting/scenes/ to share. Click [RESET] in-game to restore defaults.
+
+[scene]
+name = "Manoria Cathedral Nave"
+preset = "600ad_indoor"
+indoor = true
+ambient = [0.32, 0.26, 0.24]
+dir_color = [1.00, 0.82, 0.58]
+dir_intensity = 0.00
+dir_angle = 260.0
+dir_shadow_scale = 0.85
+warmth_lift = 0.16
+shadow_style = "sprite"
+shadow_opacity = 0.70
+shadow_length = 0.95
+shadow_softness = 0.48
+rim_strength = 0.48
+body_shade = 0.58
+contact_ao = 0.50
+
+[[sources]]
+name = "SPIRE WINDOW"
+type = "area"
+color = [1.00, 0.96, 0.90]
+core_color = [1.00, 0.98, 0.92]
+radius = 182.5
+inner_radius = 8.0
+intensity = 0.88
+falloff = 1.65
+flicker_amt = 0.00
+core_intensity = 0.00
+angle = 90.0
+cone = 10.0
+width = 26.5
+shaft = 0.75
+shaft_contrast = 0.25
+shaft_profile = "stained_cathedral"
+shaft_secondary = "stained_cathedral"
+shaft_motion = "dual_sway"
+shaft_blur = 0.70
+shaft_gobo = 0.45
+shaft_scale = 1.30
+shaft_mirror = true
+gobo_start = 0.39
+gobo_end = 0.57
+gobo_width = 0.74
+gobo_capture_rect = [115.0, 34.0, 26.0, 44.0]
+gobo_capture_source = "bg1"
+gobo_capture_threshold = 0.36
+particles = "dust"
+particle_rate = 1.0
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "600AD WINDOW"
+type = "area"
+color = [1.00, 0.88, 0.68]
+core_color = [1.00, 0.95, 0.82]
+radius = 100.0
+inner_radius = 8.0
+intensity = 0.78
+falloff = 1.75
+flicker_amt = 0.00
+core_intensity = 0.00
+angle = 90.0
+cone = 11.0
+width = 10.5
+shaft = 0.40
+shaft_contrast = 0.70
+shaft_profile = "window"
+shaft_secondary = "window"
+shaft_motion = "swell"
+shaft_blur = 0.40
+shaft_gobo = 0.25
+shaft_scale = 0.90
+gobo_profile = "gothic_lancet"
+gobo_start = 0.54
+gobo_end = 0.78
+gobo_width = 0.56
+particles = "dust"
+particle_rate = 1.2
+particle_alpha = 0.72
+particle_swirl = 1.00
+particle_pulse = 0.75
+
+[[sources]]
+name = "600AD EXIT"
+type = "area"
+color = [0.96, 0.88, 0.74]
+core_color = [1.00, 0.95, 0.86]
+radius = 80.9
+inner_radius = 8.0
+intensity = 0.84
+falloff = 1.89
+flicker_amt = 0.00
+core_intensity = 0.06
+angle = 270.0
+cone = 12.1
+width = 24.0
+shaft = 0.22
+shaft_contrast = 0.65
+shaft_streaks = 3.0
+
+[[lights]]
+source = "SPIRE WINDOW"
+x = 128.0
+y = 39.0
+casts_shadows = true
+
+[[lights]]
+source = "600AD WINDOW"
+x = 88.0
+y = 66.0
+casts_shadows = true
+phase = 0.70
+
+[[lights]]
+source = "600AD WINDOW"
+x = 168.0
+y = 66.0
+casts_shadows = true
+phase = 1.40
+shaft_mirror = true
+
+[[lights]]
+source = "600AD EXIT"
+x = 128.0
+y = 480.0
+casts_shadows = true
+phase = 2.10
