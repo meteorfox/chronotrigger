@@ -377,6 +377,24 @@ def validate_light_presets(
                 errors.append(
                     f"light_presets.toml [light.{lid}].gobo_profile: unknown gobo {block['gobo_profile']!r}"
                 )
+        if "gobo_capture_source" in block:
+            gs = str(block["gobo_capture_source"]).lower()
+            if gs not in ("none", "off", "bg", "bg1", "bg2", "bg3", "sprites", "sprite", "bg+sprites", "bg_sprites"):
+                errors.append(
+                    f"light_presets.toml [light.{lid}].gobo_capture_source: invalid value {block['gobo_capture_source']!r}"
+                )
+        if "gobo_capture_rect" in block:
+            r = block["gobo_capture_rect"]
+            if (
+                not isinstance(r, list) or len(r) != 4
+                or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in r)
+                or r[2] <= 0 or r[3] <= 0
+            ):
+                errors.append(
+                    f"light_presets.toml [light.{lid}].gobo_capture_rect: expected [x, y, w, h] with w, h > 0"
+                )
+        if "gobo_capture_threshold" in block:
+            check_num(block["gobo_capture_threshold"], 0.0, 0.9, f"light_presets.toml [light.{lid}].gobo_capture_threshold", errors)
         if "shaft_mirror" in block and not isinstance(block["shaft_mirror"], bool):
             errors.append(f"light_presets.toml [light.{lid}].shaft_mirror: expected boolean")
         if "particles" in block:
@@ -600,6 +618,20 @@ def validate_scene_file(
         if "gobo_profile" in src and str(src["gobo_profile"]).strip() != "":
             if str(src["gobo_profile"]).lower() not in gobo_ids:
                 errors.append(f"{ctx}.gobo_profile: unknown gobo {src['gobo_profile']!r}")
+        if "gobo_capture_source" in src:
+            gs = str(src["gobo_capture_source"]).lower()
+            if gs not in ("none", "off", "bg", "bg1", "bg2", "bg3", "sprites", "sprite", "bg+sprites", "bg_sprites"):
+                errors.append(f"{ctx}.gobo_capture_source: invalid value {src['gobo_capture_source']!r}")
+        if "gobo_capture_rect" in src:
+            r = src["gobo_capture_rect"]
+            if (
+                not isinstance(r, list) or len(r) != 4
+                or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in r)
+                or r[2] <= 0 or r[3] <= 0
+            ):
+                errors.append(f"{ctx}.gobo_capture_rect: expected [x, y, w, h] with w, h > 0")
+        if "gobo_capture_threshold" in src:
+            check_num(src["gobo_capture_threshold"], 0.0, 0.9, f"{ctx}.gobo_capture_threshold", errors)
         if "shaft_motion" in src and str(src["shaft_motion"]).lower() not in VALID_SHAFT_MOTIONS:
             errors.append(f"{ctx}.shaft_motion: invalid value {src['shaft_motion']!r}")
         if "shaft_mirror" in src and not isinstance(src["shaft_mirror"], bool):
@@ -636,6 +668,14 @@ def validate_scene_file(
         for s_key in ("shaft_offset", "shaft_uv_offset"):
             if s_key in pl:
                 check_num(pl[s_key], 0.0, 1.0, f"{ctx}.{s_key}", errors)
+        if "gobo_capture_rect" in pl:
+            r = pl["gobo_capture_rect"]
+            if (
+                not isinstance(r, list) or len(r) != 4
+                or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in r)
+                or r[2] <= 0 or r[3] <= 0
+            ):
+                errors.append(f"{ctx}.gobo_capture_rect: expected [x, y, w, h] with w, h > 0")
         validate_only_when(pl.get("only_when"), state_ids, ctx, errors)
 
     # [[tile_lights]]

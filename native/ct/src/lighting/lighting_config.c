@@ -178,6 +178,17 @@ void lc_sanitize_source(LightSourceTuning *s)
                 ? lc_clampf_safe(s->gobo_end, 0.02f, 1.0f, 1.0f) : 1.0f;
     s->gobo_width = (s->gobo_width > 0.05f)
                   ? lc_clampf_safe(s->gobo_width, 0.25f, 4.0f, 1.0f) : 1.0f;
+    if (s->gobo_capture_source < LIGHT_GOBO_CAP_NONE || s->gobo_capture_source > LIGHT_GOBO_CAP_BG_SPRITES) {
+        s->gobo_capture_source = LIGHT_GOBO_CAP_NONE;
+    }
+    s->gobo_capture_w = lc_clampf_safe(s->gobo_capture_w, 0.0f, 128.0f, 0.0f);
+    s->gobo_capture_h = lc_clampf_safe(s->gobo_capture_h, 0.0f, 128.0f, 0.0f);
+    if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f && s->gobo_capture_source == LIGHT_GOBO_CAP_NONE) {
+        s->gobo_capture_source = LIGHT_GOBO_CAP_BG;
+    }
+    s->gobo_capture_threshold = (s->gobo_capture_threshold > 0.001f)
+                              ? lc_clampf_safe(s->gobo_capture_threshold, 0.0f, 0.90f, 0.22f)
+                              : 0.22f;
     if (s->has_particles) {
         if (s->particle_kind < PARTICLE_EMBERS || s->particle_kind > PARTICLE_ERA_SNOW) {
             s->particle_kind = PARTICLE_DUST;
@@ -1158,7 +1169,13 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
               !lc_str_ieq(src->gobo_profile, b->gobo_profile) ||
               fabsf(src->gobo_start - b->gobo_start) >= 1e-2f ||
               fabsf(src->gobo_end - b->gobo_end) >= 1e-2f ||
-              fabsf(src->gobo_width - b->gobo_width) >= 1e-2f))) {
+              fabsf(src->gobo_width - b->gobo_width) >= 1e-2f ||
+              src->gobo_capture_source != b->gobo_capture_source ||
+              fabsf(src->gobo_capture_x - b->gobo_capture_x) >= 0.1f ||
+              fabsf(src->gobo_capture_y - b->gobo_capture_y) >= 0.1f ||
+              fabsf(src->gobo_capture_w - b->gobo_capture_w) >= 0.1f ||
+              fabsf(src->gobo_capture_h - b->gobo_capture_h) >= 0.1f ||
+              fabsf(src->gobo_capture_threshold - b->gobo_capture_threshold) >= 1e-2f))) {
             return false;
         }
         if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {

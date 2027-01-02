@@ -1003,9 +1003,36 @@ static void load_factory_light_templates(void)
     }
 }
 
+static int parse_gobo_capture_source(const char *v, int fallback)
+{
+    char buf[32];
+    if (!parse_string(v, buf, sizeof buf)) return fallback;
+    if (lc_str_ieq(buf, "none") || lc_str_ieq(buf, "off") || buf[0] == '\0') return LIGHT_GOBO_CAP_NONE;
+    if (lc_str_ieq(buf, "bg")) return LIGHT_GOBO_CAP_BG;
+    if (lc_str_ieq(buf, "bg1")) return LIGHT_GOBO_CAP_BG1;
+    if (lc_str_ieq(buf, "bg2")) return LIGHT_GOBO_CAP_BG2;
+    if (lc_str_ieq(buf, "bg3")) return LIGHT_GOBO_CAP_BG3;
+    if (lc_str_ieq(buf, "sprites") || lc_str_ieq(buf, "sprite")) return LIGHT_GOBO_CAP_SPRITES;
+    if (lc_str_ieq(buf, "bg+sprites") || lc_str_ieq(buf, "bg_sprites")) return LIGHT_GOBO_CAP_BG_SPRITES;
+    return fallback;
+}
+
+static const char *gobo_capture_source_name(int src)
+{
+    switch (src) {
+    case LIGHT_GOBO_CAP_BG:         return "bg";
+    case LIGHT_GOBO_CAP_BG1:        return "bg1";
+    case LIGHT_GOBO_CAP_BG2:        return "bg2";
+    case LIGHT_GOBO_CAP_BG3:        return "bg3";
+    case LIGHT_GOBO_CAP_SPRITES:    return "sprites";
+    case LIGHT_GOBO_CAP_BG_SPRITES: return "bg+sprites";
+    default:                        return "none";
+    }
+}
+
 static void apply_light_template_kv(LightTemplate *lt, const char *k, const char *v)
 {
-    float arr[3], fv;
+    float arr[4], fv;
     bool bv;
     LightSourceTuning *src = &lt->tuning;
     if (lc_str_ieq(k, "name") || lc_str_ieq(k, "label")) {
@@ -1067,6 +1094,15 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->gobo_end = fv;
     } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
         src->gobo_width = fv;
+    } else if (lc_str_ieq(k, "gobo_capture_source")) {
+        src->gobo_capture_source = parse_gobo_capture_source(v, src->gobo_capture_source);
+    } else if (lc_str_ieq(k, "gobo_capture_rect") && parse_float_array(v, arr, 4) == 4) {
+        src->gobo_capture_x = arr[0];
+        src->gobo_capture_y = arr[1];
+        src->gobo_capture_w = arr[2];
+        src->gobo_capture_h = arr[3];
+    } else if (lc_str_ieq(k, "gobo_capture_threshold") && parse_float(v, &fv)) {
+        src->gobo_capture_threshold = fv;
     } else if (lc_str_ieq(k, "particles")) {
         char pb[32];
         if (parse_string(v, pb, sizeof pb)) {
@@ -1386,7 +1422,7 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
         *eq = '\0';
         char *k = trim_ws(s);
         char *v = trim_ws(eq + 1);
-        float arr[3], fv;
+        float arr[4], fv;
         int iv;
         bool bv;
 
@@ -1491,6 +1527,14 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1ULL << 32))) src->gobo_start = t->gobo_start;
                         if (!(m & (1ULL << 33))) src->gobo_end = t->gobo_end;
                         if (!(m & (1ULL << 34))) src->gobo_width = t->gobo_width;
+                        if (!(m & (1ULL << 35))) src->gobo_capture_source = t->gobo_capture_source;
+                        if (!(m & (1ULL << 36))) {
+                            src->gobo_capture_x = t->gobo_capture_x;
+                            src->gobo_capture_y = t->gobo_capture_y;
+                            src->gobo_capture_w = t->gobo_capture_w;
+                            src->gobo_capture_h = t->gobo_capture_h;
+                        }
+                        if (!(m & (1ULL << 37))) src->gobo_capture_threshold = t->gobo_capture_threshold;
                         if (!(m & (1u << 16))) {
                             src->has_particles = t->has_particles;
                             src->particle_kind = t->particle_kind;
@@ -1585,6 +1629,18 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
                 src->gobo_width = fv;
                 src_set_mask[si] |= (1ULL << 34);
+            } else if (lc_str_ieq(k, "gobo_capture_source")) {
+                src->gobo_capture_source = parse_gobo_capture_source(v, src->gobo_capture_source);
+                src_set_mask[si] |= (1ULL << 35);
+            } else if (lc_str_ieq(k, "gobo_capture_rect") && parse_float_array(v, arr, 4) == 4) {
+                src->gobo_capture_x = arr[0];
+                src->gobo_capture_y = arr[1];
+                src->gobo_capture_w = arr[2];
+                src->gobo_capture_h = arr[3];
+                src_set_mask[si] |= (1ULL << 36);
+            } else if (lc_str_ieq(k, "gobo_capture_threshold") && parse_float(v, &fv)) {
+                src->gobo_capture_threshold = fv;
+                src_set_mask[si] |= (1ULL << 37);
             } else if (lc_str_ieq(k, "particles")) {
                 char pb[32];
                 if (parse_string(v, pb, sizeof pb)) {
@@ -1651,6 +1707,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if ((lc_str_ieq(k, "shaft_offset") || lc_str_ieq(k, "shaft_uv_offset")) && parse_float(v, &fv)) {
                 pl->has_shaft_offset = true;
                 pl->shaft_uv_offset = fv;
+            } else if (lc_str_ieq(k, "gobo_capture_rect") && parse_float_array(v, arr, 4) == 4) {
+                pl->has_gobo_capture = true;
+                pl->gobo_capture_x = arr[0];
+                pl->gobo_capture_y = arr[1];
+                pl->gobo_capture_w = arr[2];
+                pl->gobo_capture_h = arr[3];
             } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
                 pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
             } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
@@ -1943,6 +2005,14 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1ULL << 32))) ds->gobo_start = fs->gobo_start;
             if (!(m & (1ULL << 33))) ds->gobo_end = fs->gobo_end;
             if (!(m & (1ULL << 34))) ds->gobo_width = fs->gobo_width;
+            if (!(m & (1ULL << 35))) ds->gobo_capture_source = fs->gobo_capture_source;
+            if (!(m & (1ULL << 36))) {
+                ds->gobo_capture_x = fs->gobo_capture_x;
+                ds->gobo_capture_y = fs->gobo_capture_y;
+                ds->gobo_capture_w = fs->gobo_capture_w;
+                ds->gobo_capture_h = fs->gobo_capture_h;
+            }
+            if (!(m & (1ULL << 37))) ds->gobo_capture_threshold = fs->gobo_capture_threshold;
             if (!(m & (1u << 16))) {
                 ds->has_particles = fs->has_particles;
                 ds->particle_kind = fs->particle_kind;
@@ -2342,6 +2412,19 @@ bool lighting_config_save_scene(const LightingScene *in)
                 if (s->gobo_width > 0.05f && fabsf(s->gobo_width - 1.0f) > 0.005f) {
                     fprintf(f, "gobo_width = %.2f\n", nz(s->gobo_width));
                 }
+                if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f) {
+                    fprintf(f, "gobo_capture_rect = [%.1f, %.1f, %.1f, %.1f]\n",
+                            nz(s->gobo_capture_x), nz(s->gobo_capture_y),
+                            nz(s->gobo_capture_w), nz(s->gobo_capture_h));
+                    if (s->gobo_capture_source != LIGHT_GOBO_CAP_NONE &&
+                        s->gobo_capture_source != LIGHT_GOBO_CAP_BG) {
+                        fprintf(f, "gobo_capture_source = \"%s\"\n",
+                                gobo_capture_source_name(s->gobo_capture_source));
+                    }
+                    if (fabsf(s->gobo_capture_threshold - 0.22f) > 0.005f) {
+                        fprintf(f, "gobo_capture_threshold = %.2f\n", nz(s->gobo_capture_threshold));
+                    }
+                }
             }
         }
         if (s->has_particles) {
@@ -2381,6 +2464,11 @@ bool lighting_config_save_scene(const LightingScene *in)
         }
         if (pl->has_shaft_offset) {
             fprintf(f, "shaft_offset = %.2f\n", nz(pl->shaft_uv_offset));
+        }
+        if (pl->has_gobo_capture) {
+            fprintf(f, "gobo_capture_rect = [%.1f, %.1f, %.1f, %.1f]\n",
+                    nz(pl->gobo_capture_x), nz(pl->gobo_capture_y),
+                    nz(pl->gobo_capture_w), nz(pl->gobo_capture_h));
         }
         if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);

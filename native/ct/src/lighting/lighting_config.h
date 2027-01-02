@@ -36,6 +36,17 @@ enum {
     LIGHT_GOBO_COLS_MAX      = 32
 };
 
+/* Live tilemap / sprite capture source for dynamic projected gobos. */
+enum {
+    LIGHT_GOBO_CAP_NONE       = 0,
+    LIGHT_GOBO_CAP_BG         = 1, /* enabled BG layers (1+2+3 composited in Mode 1 priority order) */
+    LIGHT_GOBO_CAP_BG1        = 2,
+    LIGHT_GOBO_CAP_BG2        = 3,
+    LIGHT_GOBO_CAP_BG3        = 4,
+    LIGHT_GOBO_CAP_SPRITES    = 5, /* active sprites in picture.sprites[] */
+    LIGHT_GOBO_CAP_BG_SPRITES = 6  /* active sprites composited over enabled BG layers */
+};
+
 /* Declarative 2D RGBA projected gobo pattern loaded from lighting/shaft_profiles.toml (slot 0 = none). */
 typedef struct GoboDef {
     char id[24];
@@ -188,6 +199,12 @@ typedef struct LightSourceTuning {
     float gobo_start;       /* 0..0.98 normalized start distance along beam for 2D gobo */
     float gobo_end;         /* 0..1.0 normalized end distance along beam for 2D gobo */
     float gobo_width;       /* 0.25..4.0 horizontal landing width scale (default 1.0) */
+    int gobo_capture_source;/* LIGHT_GOBO_CAP_* (defaults to BG when rect w,h > 0) */
+    float gobo_capture_x;   /* world-dot rect X for live BG/sprite gobo capture */
+    float gobo_capture_y;   /* world-dot rect Y */
+    float gobo_capture_w;   /* world-dot rect width (<= 0 disables capture) */
+    float gobo_capture_h;   /* world-dot rect height (<= 0 disables capture) */
+    float gobo_capture_threshold; /* 0..0.90 dark occluder cutoff (default 0.22) */
     bool has_particles;     /* true: auto-spawn beam-aligned atmospheric particles for this source */
     int particle_kind;      /* PARTICLE_DUST, PARTICLE_GLIMMER, PARTICLE_EMBERS, etc. */
     float particle_rate;    /* attached particle spawn rate per second (0.3..15.0, calm default 2.4) */
@@ -214,6 +231,11 @@ typedef struct PlacedLight {
     bool shaft_mirror;
     bool has_shaft_offset;  /* true: override source shaft_uv_offset for this placed light */
     float shaft_uv_offset;
+    bool has_gobo_capture;  /* true: override source gobo_capture_rect for this placed light */
+    float gobo_capture_x;
+    float gobo_capture_y;
+    float gobo_capture_w;
+    float gobo_capture_h;
 } PlacedLight;
 
 /* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */
