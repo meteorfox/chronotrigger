@@ -103,6 +103,9 @@ void settings_start(void)
     }
     {
         const char *env_light = getenv("CT_DEV_LIGHTING");
+        const char *env_part = getenv("CT_DEV_PARTICLES");
+        const char *env_crt = getenv("CT_DEV_CATHODE");
+        lighting_dev_warp_settings(&env_light, &env_part, &env_crt);
         if (env_light != NULL) {
             if (strcmp(env_light, "smooth") == 0) {
                 wants_lighting = LIGHTING_SMOOTH;
@@ -112,7 +115,6 @@ void settings_start(void)
                 wants_lighting = LIGHTING_OFF;
             }
         }
-        const char *env_part = getenv("CT_DEV_PARTICLES");
         if (env_part != NULL) {
             if (strcmp(env_part, "on") == 0 || strcmp(env_part, "1") == 0) {
                 wants_particles = true;
@@ -120,7 +122,6 @@ void settings_start(void)
                 wants_particles = false;
             }
         }
-        const char *env_crt = getenv("CT_DEV_CATHODE");
         if (env_crt != NULL) {
             if (strcmp(env_crt, "on") == 0 || strcmp(env_crt, "1") == 0) {
                 wants_cathode_ray = true;

@@ -5,7 +5,7 @@
  * Set CT_DEV_SCENE=campfire | magus | magus_gate | gate | battle | 1000ad | 600ad | 2300ad | 65mbc |
  * 12000bc | zeal | fall | 1999ad | 0xNNN (plus optional CT_DEV_X, CT_DEV_Y, CT_DEV_STORY_PROG,
  * CT_DEV_STATE) to jump straight into a map on startup. On Android, falls back to reading
- * key=value lines (scene, x, y, story_prog, state) from
+ * key=value lines (scene, x, y, story_prog, state, lighting, particles, cathode) from
  * /sdcard/Android/data/com.nativeshvc.ct/files/dev_scene.txt.
  * Kept out of gameplay state (NOT_STATE).
  */
@@ -24,12 +24,19 @@
 static char dev_warp_state_buf[32];
 
 #ifdef __ANDROID__
+static char dev_warp_lighting_buf[16];
+static char dev_warp_particles_buf[16];
+static char dev_warp_cathode_buf[16];
+
 typedef struct {
     char scene[64];
     char x[16];
     char y[16];
     char story_prog[16];
     char state[32];
+    char lighting[16];
+    char particles[16];
+    char cathode[16];
 } AndroidDevWarp;
 
 static bool read_android_dev_warp(AndroidDevWarp *out)
@@ -78,12 +85,54 @@ static bool read_android_dev_warp(AndroidDevWarp *out)
             snprintf(out->story_prog, sizeof(out->story_prog), "%s", val);
         } else if (strcmp(key, "state") == 0) {
             snprintf(out->state, sizeof(out->state), "%s", val);
+        } else if (strcmp(key, "lighting") == 0) {
+            snprintf(out->lighting, sizeof(out->lighting), "%s", val);
+        } else if (strcmp(key, "particles") == 0) {
+            snprintf(out->particles, sizeof(out->particles), "%s", val);
+        } else if (strcmp(key, "cathode") == 0) {
+            snprintf(out->cathode, sizeof(out->cathode), "%s", val);
         }
     }
     fclose(fp);
-    return out->scene[0] != '\0';
+    return true;
 }
 #endif
+
+void lighting_dev_warp_settings(const char **out_lighting, const char **out_particles, const char **out_cathode)
+{
+#ifdef __ANDROID__
+    dev_warp_lighting_buf[0] = '\0';
+    dev_warp_particles_buf[0] = '\0';
+    dev_warp_cathode_buf[0] = '\0';
+
+    AndroidDevWarp file_warp;
+    if (!read_android_dev_warp(&file_warp)) {
+        return;
+    }
+    if (file_warp.lighting[0] != '\0') {
+        snprintf(dev_warp_lighting_buf, sizeof(dev_warp_lighting_buf), "%s", file_warp.lighting);
+        if (out_lighting != NULL && (*out_lighting == NULL || (*out_lighting)[0] == '\0')) {
+            *out_lighting = dev_warp_lighting_buf;
+        }
+    }
+    if (file_warp.particles[0] != '\0') {
+        snprintf(dev_warp_particles_buf, sizeof(dev_warp_particles_buf), "%s", file_warp.particles);
+        if (out_particles != NULL && (*out_particles == NULL || (*out_particles)[0] == '\0')) {
+            *out_particles = dev_warp_particles_buf;
+        }
+    }
+    if (file_warp.cathode[0] != '\0') {
+        snprintf(dev_warp_cathode_buf, sizeof(dev_warp_cathode_buf), "%s", file_warp.cathode);
+        if (out_cathode != NULL && (*out_cathode == NULL || (*out_cathode)[0] == '\0')) {
+            *out_cathode = dev_warp_cathode_buf;
+        }
+    }
+#else
+    (void)out_lighting;
+    (void)out_particles;
+    (void)out_cathode;
+#endif
+}
 
 const char *lighting_dev_warp_state_override(void)
 {
@@ -100,7 +149,9 @@ bool lighting_dev_warp(void)
 #ifdef __ANDROID__
     AndroidDevWarp file_warp;
     if ((scene == NULL || scene[0] == '\0') && read_android_dev_warp(&file_warp)) {
-        scene = file_warp.scene;
+        if (file_warp.scene[0] != '\0') {
+            scene = file_warp.scene;
+        }
         if ((env_x == NULL || env_x[0] == '\0') && file_warp.x[0] != '\0') {
             env_x = file_warp.x;
         }

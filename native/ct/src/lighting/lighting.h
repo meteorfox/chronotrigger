@@ -32,6 +32,7 @@ void lighting_editor_toggle(void);
 bool lighting_update(const nshvc_input *input);
 void lighting_draw_overlay(void);
 bool lighting_dev_warp(void);
+void lighting_dev_warp_settings(const char **out_lighting, const char **out_particles, const char **out_cathode);
 #else
 static inline bool lighting_editor_available(void) { return false; }
 static inline bool lighting_editor_is_open(void) { return false; }
@@ -39,6 +40,12 @@ static inline void lighting_editor_toggle(void) {}
 static inline bool lighting_update(const nshvc_input *input) { (void)input; return false; }
 static inline void lighting_draw_overlay(void) {}
 static inline bool lighting_dev_warp(void) { return false; }
+static inline void lighting_dev_warp_settings(const char **out_lighting, const char **out_particles, const char **out_cathode)
+{
+    (void)out_lighting;
+    (void)out_particles;
+    (void)out_cathode;
+}
 #endif
 
 #endif
