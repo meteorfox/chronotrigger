@@ -178,6 +178,8 @@ void lc_sanitize_source(LightSourceTuning *s)
                 ? lc_clampf_safe(s->gobo_end, 0.02f, 1.0f, 1.0f) : 1.0f;
     s->gobo_width = (s->gobo_width > 0.05f)
                   ? lc_clampf_safe(s->gobo_width, 0.25f, 4.0f, 1.0f) : 1.0f;
+    s->gobo_angle = lc_clampf_safe(s->gobo_angle, -90.0f, 90.0f, 0.0f);
+    s->gobo_offset_x = lc_clampf_safe(s->gobo_offset_x, -128.0f, 128.0f, 0.0f);
     if (s->gobo_capture_source < LIGHT_GOBO_CAP_NONE || s->gobo_capture_source > LIGHT_GOBO_CAP_BG_SPRITES) {
         s->gobo_capture_source = LIGHT_GOBO_CAP_NONE;
     }
@@ -1170,6 +1172,8 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
               fabsf(src->gobo_start - b->gobo_start) >= 1e-2f ||
               fabsf(src->gobo_end - b->gobo_end) >= 1e-2f ||
               fabsf(src->gobo_width - b->gobo_width) >= 1e-2f ||
+              fabsf(src->gobo_angle - b->gobo_angle) >= 0.1f ||
+              fabsf(src->gobo_offset_x - b->gobo_offset_x) >= 0.1f ||
               src->gobo_capture_source != b->gobo_capture_source ||
               fabsf(src->gobo_capture_x - b->gobo_capture_x) >= 0.1f ||
               fabsf(src->gobo_capture_y - b->gobo_capture_y) >= 0.1f ||

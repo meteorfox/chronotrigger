@@ -291,7 +291,7 @@ typedef struct DevUiState {
 
     /* Reusable right-side secondary inspector drawer */
     int inspector_kind;
-    int inspector_beam_tab; /* 0 = SHAFT, 1 = MOTES */
+    int inspector_beam_tab; /* 0 = SHAFT, 1 = GOBO, 2 = MOTES */
     int inspector_active_slider;
     int inspector_hover_slider;
     int inspector_hover_ctrl;

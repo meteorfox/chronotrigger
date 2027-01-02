@@ -369,6 +369,8 @@ def validate_light_presets(
             ("gobo_start", (0.0, 0.98)),
             ("gobo_end", (0.02, 1.0)),
             ("gobo_width", (0.25, 4.0)),
+            ("gobo_angle", (-90.0, 90.0)),
+            ("gobo_offset_x", (-128.0, 128.0)),
         ):
             if s_key in block:
                 check_num(block[s_key], lo, hi, f"light_presets.toml [light.{lid}].{s_key}", errors)
@@ -604,6 +606,8 @@ def validate_scene_file(
             ("gobo_start", (0.0, 0.98)),
             ("gobo_end", (0.02, 1.0)),
             ("gobo_width", (0.25, 4.0)),
+            ("gobo_angle", (-90.0, 90.0)),
+            ("gobo_offset_x", (-128.0, 128.0)),
             ("particle_rate", (0.0, 20.0)),
             ("particle_alpha", (0.0, 1.0)),
             ("particle_swirl", (0.0, 2.5)),
@@ -668,6 +672,10 @@ def validate_scene_file(
         for s_key in ("shaft_offset", "shaft_uv_offset"):
             if s_key in pl:
                 check_num(pl[s_key], 0.0, 1.0, f"{ctx}.{s_key}", errors)
+        if "gobo_angle" in pl:
+            check_num(pl["gobo_angle"], -90.0, 90.0, f"{ctx}.gobo_angle", errors)
+        if "gobo_offset_x" in pl:
+            check_num(pl["gobo_offset_x"], -128.0, 128.0, f"{ctx}.gobo_offset_x", errors)
         if "gobo_capture_rect" in pl:
             r = pl["gobo_capture_rect"]
             if (

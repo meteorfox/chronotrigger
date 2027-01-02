@@ -25,8 +25,9 @@ enum {
     INSP_CLOSE_H = 16,
     INSP_TAB_Y = 42,
     INSP_TAB_H = 16,
-    INSP_TAB_W = 104,
-    INSP_TAB_MOTES_X = INSP_PAD_X + INSP_TAB_W + 4,
+    INSP_TAB_W = 68,
+    INSP_TAB_GOBO_X = INSP_PAD_X + INSP_TAB_W + 4,
+    INSP_TAB_MOTES_X = INSP_TAB_GOBO_X + INSP_TAB_W + 4,
     INSP_ROW_H = 17,
     INSP_TRACK_X = 62,
     INSP_TRACK_W = 114,
@@ -38,14 +39,17 @@ enum {
     INSP_HOVER_KIND_PREV = 2,
     INSP_HOVER_KIND_NEXT = 3,
     INSP_HOVER_TAB_SHAFT = 4,
-    INSP_HOVER_TAB_MOTES = 5,
-    INSP_HOVER_PROF_PREV = 6,
-    INSP_HOVER_PROF_NEXT = 7,
-    INSP_HOVER_MOT_PREV = 8,
-    INSP_HOVER_MOT_NEXT = 9,
-    INSP_HOVER_SEC_PREV = 10,
-    INSP_HOVER_SEC_NEXT = 11,
-    INSP_HOVER_MIRROR = 12
+    INSP_HOVER_TAB_GOBO = 5,
+    INSP_HOVER_TAB_MOTES = 6,
+    INSP_HOVER_PROF_PREV = 7,
+    INSP_HOVER_PROF_NEXT = 8,
+    INSP_HOVER_MOT_PREV = 9,
+    INSP_HOVER_MOT_NEXT = 10,
+    INSP_HOVER_SEC_PREV = 11,
+    INSP_HOVER_SEC_NEXT = 12,
+    INSP_HOVER_MIRROR = 13,
+    INSP_HOVER_GOBO_PREV = 14,
+    INSP_HOVER_GOBO_NEXT = 15
 };
 
 #define INSP_OFF_S(field)      offsetof(LightSourceTuning, field), 0, 0
@@ -65,6 +69,19 @@ static const SliderDef shaft_rays_slider = {
 static const SliderDef shaft_uv_sliders[] = {
     { "SCALE",   0.25f, 4.00f, 0.05f, 2, 4, INSP_OFF_S(shaft_uv_scale) },
     { "OFFSET",  0.00f, 1.00f, 0.02f, 2, 4, INSP_OFF_S(shaft_uv_offset) }
+};
+
+static const SliderDef gobo_sliders[] = {
+    { "STR",     0.00f, 1.00f, 0.05f, 2, 0, INSP_OFF_S(shaft_gobo) },
+    { "START",   0.00f, 0.95f, 0.01f, 2, 4, INSP_OFF_S(gobo_start) },
+    { "END",     0.05f, 1.00f, 0.01f, 2, 4, INSP_OFF_S(gobo_end) },
+    { "SHIFT X", -80.0f, 80.0f, 1.0f, 0, 2, INSP_OFF_S(gobo_offset_x) },
+    { "WIDTH",   0.25f, 3.00f, 0.02f, 2, 4, INSP_OFF_S(gobo_width) },
+    { "ANGLE",   -60.0f, 60.0f, 1.0f, 0, 0, INSP_OFF_S(gobo_angle) }
+};
+
+static const SliderDef gobo_cutoff_slider = {
+    "CUTOFF",    0.00f, 0.85f, 0.02f, 2, 4, INSP_OFF_S(gobo_capture_threshold)
 };
 
 static const SliderDef mote_sliders[] = {
@@ -101,6 +118,7 @@ typedef struct InspLayout {
     int mot_y;
     int sec_y;
     int mirror_y;
+    int gobo_y;
     int kind_y;
     int mote_hdr_y;
 } InspLayout;
@@ -169,6 +187,7 @@ static int collect_inspector_layout(InspSliderSlot *out_slots, int max_slots, In
     lay->mot_y = -1;
     lay->sec_y = -1;
     lay->mirror_y = -1;
+    lay->gobo_y = -1;
     lay->kind_y = -1;
     lay->mote_hdr_y = -1;
 
@@ -210,6 +229,19 @@ static int collect_inspector_layout(InspSliderSlot *out_slots, int max_slots, In
                         y += INSP_ROW_H;
                     }
                     lay->mirror_y = y + 3;
+                }
+            }
+        } else if (dev_ui.inspector_beam_tab == 1) {
+            if (s->shape != NSHVC_LIGHT_POINT) {
+                int y = INSP_TAB_Y + INSP_TAB_H + 6;
+                lay->gobo_y = y;
+                y += 20;
+                for (int i = 0; i < (int)(sizeof gobo_sliders / sizeof gobo_sliders[0]) && n < max_slots; i++) {
+                    out_slots[n++] = (InspSliderSlot){ &gobo_sliders[i], y, true };
+                    y += INSP_ROW_H;
+                }
+                if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f && n < max_slots) {
+                    out_slots[n++] = (InspSliderSlot){ &gobo_cutoff_slider, y, true };
                 }
             }
         } else {
@@ -284,6 +316,11 @@ static void slot_set(const InspSliderSlot *slot, float val)
         if (src < 0) return;
         LightSourceTuning *st = &dev_ui.live_scene.sources[src];
         *(float *)((u8 *)st + s->offset) = val;
+        if (s->offset == offsetof(LightSourceTuning, gobo_start) && st->gobo_end < st->gobo_start + 0.05f) {
+            st->gobo_end = dev_clampf(st->gobo_start + 0.05f, 0.05f, 1.0f);
+        } else if (s->offset == offsetof(LightSourceTuning, gobo_end) && st->gobo_start > st->gobo_end - 0.05f) {
+            st->gobo_start = dev_clampf(st->gobo_end - 0.05f, 0.0f, 0.95f);
+        }
         lighting_source_detach_if_modified(st);
         return;
     }
@@ -342,6 +379,41 @@ static void cycle_shaft_motion(int delta)
     lighting_source_detach_if_modified(s);
     dev_ui.inspector_active_slider = -1;
     dev_ui.dirty = true;
+}
+
+static void cycle_gobo_profile(int delta)
+{
+    int src = selected_src_idx();
+    if (src < 0) return;
+    LightSourceTuning *s = &dev_ui.live_scene.sources[src];
+    if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f) {
+        return;
+    }
+    int count = lighting_config_gobo_count();
+    if (count <= 0) return;
+    int cur = lighting_config_find_gobo(s->gobo_profile);
+    int next = (cur + delta + count) % count;
+    if (next == 0) {
+        s->gobo_profile[0] = '\0';
+    } else {
+        const GoboDef *gd = lighting_config_gobo_at(next);
+        snprintf(s->gobo_profile, sizeof s->gobo_profile, "%s", gd->id);
+    }
+    lighting_source_detach_if_modified(s);
+    dev_ui.inspector_active_slider = -1;
+    dev_ui.dirty = true;
+}
+
+static const char *gobo_capture_short_label(int cap_src)
+{
+    switch (cap_src) {
+    case LIGHT_GOBO_CAP_BG1:        return "LIVE BG1";
+    case LIGHT_GOBO_CAP_BG2:        return "LIVE BG2";
+    case LIGHT_GOBO_CAP_BG3:        return "LIVE BG3";
+    case LIGHT_GOBO_CAP_SPRITES:    return "LIVE SPR";
+    case LIGHT_GOBO_CAP_BG_SPRITES: return "LIVE BG+SPR";
+    default:                        return "LIVE BG";
+    }
 }
 
 static void toggle_shaft_mirror(void)
@@ -470,6 +542,8 @@ bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float
         } else if (lay.tab_y >= 0 && ly >= lay.tab_y && ly < lay.tab_y + INSP_TAB_H) {
             if (lx >= INSP_PAD_X && lx < INSP_PAD_X + INSP_TAB_W) {
                 new_ctrl = INSP_HOVER_TAB_SHAFT;
+            } else if (lx >= INSP_TAB_GOBO_X && lx < INSP_TAB_GOBO_X + INSP_TAB_W) {
+                new_ctrl = INSP_HOVER_TAB_GOBO;
             } else if (lx >= INSP_TAB_MOTES_X && lx < INSP_TAB_MOTES_X + INSP_TAB_W) {
                 new_ctrl = INSP_HOVER_TAB_MOTES;
             }
@@ -485,6 +559,9 @@ bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float
         }
         if (new_ctrl == INSP_HOVER_NONE) {
             new_ctrl = hit_cycler_row(lx, ly, lay.sec_y, INSP_HOVER_SEC_PREV, INSP_HOVER_SEC_NEXT);
+        }
+        if (new_ctrl == INSP_HOVER_NONE) {
+            new_ctrl = hit_cycler_row(lx, ly, lay.gobo_y, INSP_HOVER_GOBO_PREV, INSP_HOVER_GOBO_NEXT);
         }
         if (new_ctrl == INSP_HOVER_NONE) {
             new_ctrl = hit_cycler_row(lx, ly, lay.kind_y, INSP_HOVER_KIND_PREV, INSP_HOVER_KIND_NEXT);
@@ -517,8 +594,13 @@ bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float
             dev_ui.inspector_active_slider = -1;
             dev_ui.dirty = true;
             return true;
-        case INSP_HOVER_TAB_MOTES:
+        case INSP_HOVER_TAB_GOBO:
             dev_ui.inspector_beam_tab = 1;
+            dev_ui.inspector_active_slider = -1;
+            dev_ui.dirty = true;
+            return true;
+        case INSP_HOVER_TAB_MOTES:
+            dev_ui.inspector_beam_tab = 2;
             dev_ui.inspector_active_slider = -1;
             dev_ui.dirty = true;
             return true;
@@ -529,6 +611,8 @@ bool dev_ui_inspector_handle_input(const nshvc_input *input, float left_x, float
         case INSP_HOVER_SEC_PREV:  cycle_shaft_profile(-1, true);  return true;
         case INSP_HOVER_SEC_NEXT:  cycle_shaft_profile(1, true);   return true;
         case INSP_HOVER_MIRROR:    toggle_shaft_mirror();          return true;
+        case INSP_HOVER_GOBO_PREV: cycle_gobo_profile(-1);         return true;
+        case INSP_HOVER_GOBO_NEXT: cycle_gobo_profile(1);          return true;
         case INSP_HOVER_KIND_PREV: cycle_attached_particle_kind(-1); return true;
         case INSP_HOVER_KIND_NEXT: cycle_attached_particle_kind(1);  return true;
         default: break;
@@ -645,6 +729,8 @@ static void render_inspector_canvas(DevCanvas *c)
 
             if (lay.tab_y >= 0) {
                 bool on_shaft = (dev_ui.inspector_beam_tab == 0);
+                bool on_gobo  = (dev_ui.inspector_beam_tab == 1);
+                bool on_motes = (dev_ui.inspector_beam_tab == 2);
                 dev_canvas_fill(c, INSP_PAD_X, lay.tab_y, INSP_TAB_W, INSP_TAB_H,
                                 on_shaft ? tab_act
                                 : (dev_ui.inspector_hover_ctrl == INSP_HOVER_TAB_SHAFT ? btn_hot : btn_bg));
@@ -653,13 +739,21 @@ static void render_inspector_canvas(DevCanvas *c)
                 dev_canvas_text_centered(c, INSP_PAD_X, lay.tab_y + 5, INSP_TAB_W, "SHAFT",
                                          on_shaft ? track_cyan : txt_dim);
 
+                dev_canvas_fill(c, INSP_TAB_GOBO_X, lay.tab_y, INSP_TAB_W, INSP_TAB_H,
+                                on_gobo ? tab_act
+                                : (dev_ui.inspector_hover_ctrl == INSP_HOVER_TAB_GOBO ? btn_hot : btn_bg));
+                dev_canvas_stroke(c, INSP_TAB_GOBO_X, lay.tab_y, INSP_TAB_W, INSP_TAB_H,
+                                  on_gobo ? track_grn : border);
+                dev_canvas_text_centered(c, INSP_TAB_GOBO_X, lay.tab_y + 5, INSP_TAB_W, "GOBO",
+                                         on_gobo ? track_grn : txt_dim);
+
                 dev_canvas_fill(c, INSP_TAB_MOTES_X, lay.tab_y, INSP_TAB_W, INSP_TAB_H,
-                                !on_shaft ? tab_act
+                                on_motes ? tab_act
                                 : (dev_ui.inspector_hover_ctrl == INSP_HOVER_TAB_MOTES ? btn_hot : btn_bg));
                 dev_canvas_stroke(c, INSP_TAB_MOTES_X, lay.tab_y, INSP_TAB_W, INSP_TAB_H,
-                                  !on_shaft ? track_hot : border);
+                                  on_motes ? track_hot : border);
                 dev_canvas_text_centered(c, INSP_TAB_MOTES_X, lay.tab_y + 5, INSP_TAB_W, "MOTES",
-                                         !on_shaft ? track_hot : txt_dim);
+                                         on_motes ? track_hot : txt_dim);
             }
 
             if (dev_ui.inspector_beam_tab == 0) {
@@ -706,6 +800,27 @@ static void render_inspector_canvas(DevCanvas *c)
                         dev_canvas_text_centered(c, INSP_PAD_X, lay.mirror_y + 5, INSP_W - 2 * INSP_PAD_X,
                                                  s->shaft_mirror ? "MIRROR UV: ON" : "MIRROR UV: OFF",
                                                  s->shaft_mirror ? track_cyan : txt_dim);
+                    }
+                }
+            } else if (dev_ui.inspector_beam_tab == 1) {
+                if (s->shape == NSHVC_LIGHT_POINT) {
+                    dev_canvas_text(c, INSP_PAD_X, INSP_TAB_Y + 30, "SPOT / AREA LIGHTS ONLY", txt_dim);
+                    dev_canvas_text(c, INSP_PAD_X, INSP_TAB_Y + 46, "SWITCH SHAPE IN LGT TAB.", txt_dim);
+                } else if (lay.gobo_y >= 0) {
+                    char buf[36];
+                    bool live_cap = (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f);
+                    if (live_cap) {
+                        snprintf(buf, sizeof buf, "GOBO: %s", gobo_capture_short_label(s->gobo_capture_source));
+                    } else {
+                        int gidx = lighting_config_find_gobo(s->gobo_profile);
+                        const GoboDef *gd = lighting_config_gobo_at(gidx);
+                        snprintf(buf, sizeof buf, "GOBO: %.14s", gd ? gd->label : "NONE");
+                    }
+                    draw_cycler_row(c, lay.gobo_y, buf, live_cap || s->gobo_profile[0] != '\0',
+                                    INSP_HOVER_GOBO_PREV, INSP_HOVER_GOBO_NEXT, track_grn);
+                    dev_canvas_text(c, INSP_PAD_X, 224, "USE GD:ON FOR FOOTPRINT", track_cyan);
+                    if (live_cap) {
+                        dev_canvas_text(c, INSP_PAD_X, 238, "CAPTURE RECT ACTIVE (TOML)", txt_dim);
                     }
                 }
             } else {

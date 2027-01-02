@@ -1094,6 +1094,10 @@ static void apply_light_template_kv(LightTemplate *lt, const char *k, const char
         src->gobo_end = fv;
     } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
         src->gobo_width = fv;
+    } else if (lc_str_ieq(k, "gobo_angle") && parse_float(v, &fv)) {
+        src->gobo_angle = fv;
+    } else if (lc_str_ieq(k, "gobo_offset_x") && parse_float(v, &fv)) {
+        src->gobo_offset_x = fv;
     } else if (lc_str_ieq(k, "gobo_capture_source")) {
         src->gobo_capture_source = parse_gobo_capture_source(v, src->gobo_capture_source);
     } else if (lc_str_ieq(k, "gobo_capture_rect") && parse_float_array(v, arr, 4) == 4) {
@@ -1527,6 +1531,8 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                         if (!(m & (1ULL << 32))) src->gobo_start = t->gobo_start;
                         if (!(m & (1ULL << 33))) src->gobo_end = t->gobo_end;
                         if (!(m & (1ULL << 34))) src->gobo_width = t->gobo_width;
+                        if (!(m & (1ULL << 38))) src->gobo_angle = t->gobo_angle;
+                        if (!(m & (1ULL << 39))) src->gobo_offset_x = t->gobo_offset_x;
                         if (!(m & (1ULL << 35))) src->gobo_capture_source = t->gobo_capture_source;
                         if (!(m & (1ULL << 36))) {
                             src->gobo_capture_x = t->gobo_capture_x;
@@ -1629,6 +1635,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             } else if (lc_str_ieq(k, "gobo_width") && parse_float(v, &fv)) {
                 src->gobo_width = fv;
                 src_set_mask[si] |= (1ULL << 34);
+            } else if (lc_str_ieq(k, "gobo_angle") && parse_float(v, &fv)) {
+                src->gobo_angle = fv;
+                src_set_mask[si] |= (1ULL << 38);
+            } else if (lc_str_ieq(k, "gobo_offset_x") && parse_float(v, &fv)) {
+                src->gobo_offset_x = fv;
+                src_set_mask[si] |= (1ULL << 39);
             } else if (lc_str_ieq(k, "gobo_capture_source")) {
                 src->gobo_capture_source = parse_gobo_capture_source(v, src->gobo_capture_source);
                 src_set_mask[si] |= (1ULL << 35);
@@ -1713,6 +1725,12 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
                 pl->gobo_capture_y = arr[1];
                 pl->gobo_capture_w = arr[2];
                 pl->gobo_capture_h = arr[3];
+            } else if (lc_str_ieq(k, "gobo_angle") && parse_float(v, &fv)) {
+                pl->has_gobo_angle = true;
+                pl->gobo_angle = fv;
+            } else if (lc_str_ieq(k, "gobo_offset_x") && parse_float(v, &fv)) {
+                pl->has_gobo_offset = true;
+                pl->gobo_offset_x = fv;
             } else if (lc_str_ieq(k, "fade_scroll_y") && parse_float_array(v, arr, 2) == 2) {
                 pl->fade_scroll_y0 = arr[0]; pl->fade_scroll_y1 = arr[1];
             } else if (lc_str_ieq(k, "casts_shadows") && parse_bool(v, &bv)) {
@@ -2005,6 +2023,8 @@ void lighting_config_load_scene(u16 place, LightingScene *out)
             if (!(m & (1ULL << 32))) ds->gobo_start = fs->gobo_start;
             if (!(m & (1ULL << 33))) ds->gobo_end = fs->gobo_end;
             if (!(m & (1ULL << 34))) ds->gobo_width = fs->gobo_width;
+            if (!(m & (1ULL << 38))) ds->gobo_angle = fs->gobo_angle;
+            if (!(m & (1ULL << 39))) ds->gobo_offset_x = fs->gobo_offset_x;
             if (!(m & (1ULL << 35))) ds->gobo_capture_source = fs->gobo_capture_source;
             if (!(m & (1ULL << 36))) {
                 ds->gobo_capture_x = fs->gobo_capture_x;
@@ -2412,6 +2432,12 @@ bool lighting_config_save_scene(const LightingScene *in)
                 if (s->gobo_width > 0.05f && fabsf(s->gobo_width - 1.0f) > 0.005f) {
                     fprintf(f, "gobo_width = %.2f\n", nz(s->gobo_width));
                 }
+                if (fabsf(s->gobo_angle) > 0.05f) {
+                    fprintf(f, "gobo_angle = %.1f\n", nz(s->gobo_angle));
+                }
+                if (fabsf(s->gobo_offset_x) > 0.05f) {
+                    fprintf(f, "gobo_offset_x = %.1f\n", nz(s->gobo_offset_x));
+                }
                 if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f) {
                     fprintf(f, "gobo_capture_rect = [%.1f, %.1f, %.1f, %.1f]\n",
                             nz(s->gobo_capture_x), nz(s->gobo_capture_y),
@@ -2469,6 +2495,12 @@ bool lighting_config_save_scene(const LightingScene *in)
             fprintf(f, "gobo_capture_rect = [%.1f, %.1f, %.1f, %.1f]\n",
                     nz(pl->gobo_capture_x), nz(pl->gobo_capture_y),
                     nz(pl->gobo_capture_w), nz(pl->gobo_capture_h));
+        }
+        if (pl->has_gobo_angle) {
+            fprintf(f, "gobo_angle = %.1f\n", nz(pl->gobo_angle));
+        }
+        if (pl->has_gobo_offset) {
+            fprintf(f, "gobo_offset_x = %.1f\n", nz(pl->gobo_offset_x));
         }
         if (pl->fade_scroll_y0 > pl->fade_scroll_y1) {
             fprintf(f, "fade_scroll_y = [%.1f, %.1f]\n", pl->fade_scroll_y0, pl->fade_scroll_y1);

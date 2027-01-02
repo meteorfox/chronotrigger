@@ -199,6 +199,8 @@ typedef struct LightSourceTuning {
     float gobo_start;       /* 0..0.98 normalized start distance along beam for 2D gobo */
     float gobo_end;         /* 0..1.0 normalized end distance along beam for 2D gobo */
     float gobo_width;       /* 0.25..4.0 horizontal landing width scale (default 1.0) */
+    float gobo_angle;       /* -90..90 deg projection angle offset relative to dir_angle */
+    float gobo_offset_x;    /* -128..128 dots lateral shift of projected gobo patch */
     int gobo_capture_source;/* LIGHT_GOBO_CAP_* (defaults to BG when rect w,h > 0) */
     float gobo_capture_x;   /* world-dot rect X for live BG/sprite gobo capture */
     float gobo_capture_y;   /* world-dot rect Y */
@@ -236,6 +238,10 @@ typedef struct PlacedLight {
     float gobo_capture_y;
     float gobo_capture_w;
     float gobo_capture_h;
+    bool has_gobo_angle;    /* true: override source gobo_angle for this placed light */
+    float gobo_angle;
+    bool has_gobo_offset;   /* true: override source gobo_offset_x for this placed light */
+    float gobo_offset_x;
 } PlacedLight;
 
 /* Dynamic tile-detected light rule (automatically illuminates matching live map tiles). */

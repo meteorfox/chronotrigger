@@ -688,6 +688,8 @@ static void build_scene_lighting(nshvc_lighting *L,
         }
         bool sh_mirror = pl->has_shaft_mirror ? pl->shaft_mirror : src->shaft_mirror;
         float sh_offset = pl->has_shaft_offset ? pl->shaft_uv_offset : src->shaft_uv_offset;
+        float gobo_angle = pl->has_gobo_angle ? pl->gobo_angle : src->gobo_angle;
+        float gobo_offset_x = pl->has_gobo_offset ? pl->gobo_offset_x : src->gobo_offset_x;
         lights[(*light_count)++] = (nshvc_point_light){
             .x = lx + jx,
             .y = ly + jy,
@@ -717,7 +719,9 @@ static void build_scene_lighting(nshvc_lighting *L,
             .gobo_profile = gobo_prof,
             .gobo_start = src->gobo_start,
             .gobo_end = src->gobo_end,
-            .gobo_width = src->gobo_width
+            .gobo_width = src->gobo_width,
+            .gobo_angle = gobo_angle,
+            .gobo_offset_x = gobo_offset_x
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -820,7 +824,9 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .gobo_profile = gobo_prof,
                             .gobo_start = src->gobo_start,
                             .gobo_end = src->gobo_end,
-                            .gobo_width = src->gobo_width
+                            .gobo_width = src->gobo_width,
+                            .gobo_angle = src->gobo_angle,
+                            .gobo_offset_x = src->gobo_offset_x
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){
