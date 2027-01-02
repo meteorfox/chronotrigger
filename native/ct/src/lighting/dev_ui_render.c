@@ -232,11 +232,11 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     dev_canvas_stroke(c, ACT_DEL_X, act_y, ACT_DEL_W, ACT_H, p->border);
     dev_canvas_text_centered(c, ACT_DEL_X, act_y + 5, ACT_DEL_W, "DEL", has_src ? p->track_red : p->txt_dim);
 
-    /* Copy/Paste + Attached Beam Motes bar: [COPY] [P.NEW] [P.ON] [MOTE:...] */
+    /* Copy/Paste + Shadow Toggle + Beam Inspector bar: [CPY] [P.NEW] [P.ON] [SHD:..] [BEAM] */
     dev_canvas_fill(c, CP_COPY_X, cp_y, CP_COPY_W, CP_H,
                     (has_src && dev_ui.hover_ctrl == HOVER_LIGHT_COPY) ? p->btn_hot : p->btn_bg);
     dev_canvas_stroke(c, CP_COPY_X, cp_y, CP_COPY_W, CP_H, p->border);
-    dev_canvas_text_centered(c, CP_COPY_X, cp_y + 5, CP_COPY_W, "COPY", has_src ? p->txt : p->txt_dim);
+    dev_canvas_text_centered(c, CP_COPY_X, cp_y + 5, CP_COPY_W, "CPY", has_src ? p->txt : p->txt_dim);
 
     bool can_paste_new = dev_ui.clipboard.valid && dev_ui.live_scene.light_count < LIGHT_PLACED_MAX;
     dev_canvas_fill(c, CP_PASTE_NEW_X, cp_y, CP_PASTE_NEW_W, CP_H,
@@ -252,13 +252,25 @@ static void render_light_tab_bars(DevCanvas *c, const UiPalette *p, int src)
     dev_canvas_text_centered(c, CP_PASTE_ON_X, cp_y + 5, CP_PASTE_ON_W, "P.ON",
                              can_paste_on ? p->track_cyan : p->txt_dim);
 
+    bool has_shad_target = false;
+    bool shad_on = dev_ui_selected_light_casts_shadows(&has_shad_target);
+    dev_canvas_fill(c, CP_SHAD_X, cp_y, CP_SHAD_W, CP_H,
+                    (has_shad_target && shad_on) ? p->tab_active
+                    : (has_shad_target && dev_ui.hover_ctrl == HOVER_LIGHT_SHADOWS) ? p->btn_hot : p->btn_bg);
+    dev_canvas_stroke(c, CP_SHAD_X, cp_y, CP_SHAD_W, CP_H,
+                      (has_shad_target && shad_on) ? p->track_green : p->border);
+    dev_canvas_text_centered(c, CP_SHAD_X, cp_y + 5, CP_SHAD_W,
+                             !has_shad_target ? "SHD:--" : (shad_on ? "SHD:ON" : "SHD:OFF"),
+                             !has_shad_target ? p->txt_dim : (shad_on ? p->track_green : p->txt_dim));
+
     bool has_beam_fx = has_src && (dev_ui.live_scene.sources[src].shaft_strength > 0.005f ||
+                                   dev_ui.live_scene.sources[src].shaft_gobo > 0.005f ||
                                    dev_ui.live_scene.sources[src].has_particles);
     bool insp_open = (dev_ui.inspector_kind == INSP_LIGHT_BEAM);
-    const char *mote_lbl = !has_src ? "BEAM/FX"
-                         : insp_open ? "BEAM/FX <"
-                         : has_beam_fx ? "BEAM:ON >"
-                         : "BEAM/FX >";
+    const char *mote_lbl = !has_src ? "BEAM"
+                         : insp_open ? "BEAM <"
+                         : has_beam_fx ? "BEAM:ON"
+                         : "BEAM >";
     dev_canvas_fill(c, CP_MOTES_X, cp_y, CP_MOTES_W, CP_H,
                     insp_open ? p->tab_active
                     : (has_src && dev_ui.hover_ctrl == HOVER_LIGHT_MOTES) ? p->btn_hot : p->btn_bg);

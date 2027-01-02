@@ -364,6 +364,8 @@ static void hit_test_panel(float lx, float ly, bool inside, int scount, bool *ou
                 new_hover_ctrl = HOVER_LIGHT_PASTE_NEW;
             } else if (lx >= CP_PASTE_ON_X && lx < CP_PASTE_ON_X + CP_PASTE_ON_W) {
                 new_hover_ctrl = HOVER_LIGHT_PASTE_ON;
+            } else if (lx >= CP_SHAD_X && lx < CP_SHAD_X + CP_SHAD_W) {
+                new_hover_ctrl = HOVER_LIGHT_SHADOWS;
             } else if (lx >= CP_MOTES_X && lx < CP_MOTES_X + CP_MOTES_W) {
                 new_hover_ctrl = HOVER_LIGHT_MOTES;
             }
@@ -570,6 +572,9 @@ static void handle_panel_click(float lx)
         break;
     case HOVER_LIGHT_PASTE_ON:
         dev_ui_paste_onto_selected_light();
+        break;
+    case HOVER_LIGHT_SHADOWS:
+        dev_ui_toggle_selected_light_shadows();
         break;
     case HOVER_LIGHT_MOTES:
         if (dev_ui.live_scene.source_count > 0) {

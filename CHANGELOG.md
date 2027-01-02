@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **In-game lighting inspector and blocker editor:** Right-side secondary inspector panel for shaft and particle tuning, plus interactive 2D blocker editing.
   - Hold `Space` to temporarily hide dev UI overlays and gizmos while inspecting live scene lighting.
 - **Kitchen blocker and bedroom sunbeam showcases:** Added Crono's Kitchen dividing-wall blocker and Crono's Bedroom fluted morning sunbeam with drifting dust motes.
+- **1D shaft profiles and 2D projected gobos:** Added declarative window profiles, 2D gobos, live BG/sprite capture, and a 3-tab inspector with placement and angle controls.
+- **Per-light shadow toggle and dev overrides:** Added live `casts_shadows` toggle in `LGT` tab and in-memory lighting, particles, and cathode overrides in `dev_scene.txt`.
 - **Project documentation:** Dedicated Project Luminaire [README.md](README.md), verbatim [README.upstream.md](README.upstream.md), lighting authoring guide, and showcase media.
 
 ### Changed
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Battle spell light filtering:** Stopped physical attacks, enemy throws, and Layer-3 battle effects from spawning unintended spell lights or particle trails.
 - **In-game TOML save persistence:** Stopped incremental builds and hot-reload polling from clobbering newer lighting saves made in the dev editor.
 - **Android lighting TOML loading:** Bundled `native/ct/lighting/` into mobile app assets with an `nshvc_asset_open` fallback so scenes load on phones.
+- **Indoor void masking and sub-screen layer lighting:** Replaced implicit indoor heuristics with explicit `mask_void` and lossless dual-screen layer tagging for crisp shadows and dark exteriors.
 
 ---
 

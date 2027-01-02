@@ -626,9 +626,17 @@ static bool sources_tuning_equal(const LightSourceTuning *a, const LightSourceTu
         || fabsf(a->intensity - b->intensity) >= 1e-3f || fabsf(a->falloff - b->falloff) >= 1e-3f
         || fabsf(a->flicker_amt - b->flicker_amt) >= 1e-3f || fabsf(a->core_intensity - b->core_intensity) >= 1e-3f
         || fabsf(a->shaft_strength - b->shaft_strength) >= 1e-3f
-        || (a->shaft_strength > 0.005f &&
+        || ((a->shaft_strength > 0.005f || a->shaft_gobo > 0.005f) &&
             (fabsf(a->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
-             fabsf(a->shaft_streaks - b->shaft_streaks) >= 0.2f))
+             fabsf(a->shaft_streaks - b->shaft_streaks) >= 0.2f ||
+             strcmp(a->shaft_profile, b->shaft_profile) != 0 ||
+             strcmp(a->shaft_secondary, b->shaft_secondary) != 0 ||
+             a->shaft_motion != b->shaft_motion ||
+             fabsf(a->shaft_blur - b->shaft_blur) >= 1e-2f ||
+             fabsf(a->shaft_gobo - b->shaft_gobo) >= 1e-2f ||
+             fabsf(a->shaft_uv_scale - b->shaft_uv_scale) >= 1e-2f ||
+             fabsf(a->shaft_uv_offset - b->shaft_uv_offset) >= 1e-2f ||
+             a->shaft_mirror != b->shaft_mirror))
         || a->has_particles != b->has_particles
         || (a->has_particles && (a->particle_kind != b->particle_kind
                                  || fabsf(a->particle_rate - b->particle_rate) >= 0.05f
@@ -743,7 +751,8 @@ void dev_ui_add_new_light(void)
         .core_r = 1.00f, .core_g = 0.96f, .core_b = 0.82f,
         .radius = 96.0f, .inner_radius = 8.0f,
         .intensity = 1.35f, .falloff = 1.70f, .flicker_amt = 0.00f, .core_intensity = 0.16f,
-        .dir_angle = 90.0f, .cone_deg = 60.0f, .width = 28.0f
+        .dir_angle = 90.0f, .cone_deg = 60.0f, .width = 28.0f,
+        .shaft_motion = LIGHT_SHAFT_MOTION_AUTO, .shaft_blur = 0.45f, .shaft_uv_scale = 1.0f
     };
     for (int n = 1; n <= 99; n++) {
         snprintf(t.name, sizeof t.name, "LIGHT %d", n);
@@ -768,6 +777,10 @@ void dev_ui_copy_selected_light(void)
     dev_ui.clipboard.intensity_scale = 1.0f;
     dev_ui.clipboard.has_angle = false;
     dev_ui.clipboard.dir_angle = dev_ui.clipboard.source.dir_angle;
+    dev_ui.clipboard.has_shaft_mirror = false;
+    dev_ui.clipboard.shaft_mirror = dev_ui.clipboard.source.shaft_mirror;
+    dev_ui.clipboard.has_shaft_offset = false;
+    dev_ui.clipboard.shaft_uv_offset = dev_ui.clipboard.source.shaft_uv_offset;
     dev_ui.clipboard.casts_shadows = true;
     dev_ui.clipboard.jitter = false;
     dev_ui.clipboard.only_when[0] = '\0';
@@ -779,6 +792,10 @@ void dev_ui_copy_selected_light(void)
         dev_ui.clipboard.intensity_scale = pl->intensity_scale;
         dev_ui.clipboard.has_angle = pl->has_angle;
         dev_ui.clipboard.dir_angle = pl->dir_angle;
+        dev_ui.clipboard.has_shaft_mirror = pl->has_shaft_mirror;
+        dev_ui.clipboard.shaft_mirror = pl->shaft_mirror;
+        dev_ui.clipboard.has_shaft_offset = pl->has_shaft_offset;
+        dev_ui.clipboard.shaft_uv_offset = pl->shaft_uv_offset;
         dev_ui.clipboard.casts_shadows = pl->casts_shadows;
         dev_ui.clipboard.jitter = pl->jitter;
         snprintf(dev_ui.clipboard.only_when, sizeof dev_ui.clipboard.only_when, "%s", pl->only_when);
@@ -800,6 +817,16 @@ void dev_ui_paste_new_light(void)
             dev_ui.selected_light < dev_ui.live_scene.light_count) {
             dev_ui.live_scene.lights[dev_ui.selected_light].has_angle = true;
             dev_ui.live_scene.lights[dev_ui.selected_light].dir_angle = dev_ui.clipboard.dir_angle;
+        }
+        if (dev_ui.clipboard.has_shaft_mirror && dev_ui.selected_light >= 0 &&
+            dev_ui.selected_light < dev_ui.live_scene.light_count) {
+            dev_ui.live_scene.lights[dev_ui.selected_light].has_shaft_mirror = true;
+            dev_ui.live_scene.lights[dev_ui.selected_light].shaft_mirror = dev_ui.clipboard.shaft_mirror;
+        }
+        if (dev_ui.clipboard.has_shaft_offset && dev_ui.selected_light >= 0 &&
+            dev_ui.selected_light < dev_ui.live_scene.light_count) {
+            dev_ui.live_scene.lights[dev_ui.selected_light].has_shaft_offset = true;
+            dev_ui.live_scene.lights[dev_ui.selected_light].shaft_uv_offset = dev_ui.clipboard.shaft_uv_offset;
         }
         char msg[44];
         snprintf(msg, sizeof msg, "PASTED: %.26s", dev_ui.clipboard.source.name);
@@ -1039,6 +1066,81 @@ void dev_ui_cycle_selected_light_only_when(void)
             }
         }
     }
+    dev_ui.dirty = true;
+}
+
+bool dev_ui_selected_light_casts_shadows(bool *out_has_target)
+{
+    if (out_has_target != NULL) {
+        *out_has_target = false;
+    }
+    if (dev_ui.live_scene.source_count <= 0 ||
+        dev_ui.selected_source < 0 || dev_ui.selected_source >= dev_ui.live_scene.source_count) {
+        return false;
+    }
+    const char *sname = dev_ui.live_scene.sources[dev_ui.selected_source].name;
+    if (dev_ui.selected_light >= 0 && dev_ui.selected_light < dev_ui.live_scene.light_count &&
+        strcmp(dev_ui.live_scene.lights[dev_ui.selected_light].source_name, sname) == 0) {
+        if (out_has_target != NULL) *out_has_target = true;
+        return dev_ui.live_scene.lights[dev_ui.selected_light].casts_shadows;
+    }
+    for (int i = 0; i < dev_ui.live_scene.light_count; i++) {
+        if (strcmp(dev_ui.live_scene.lights[i].source_name, sname) == 0) {
+            if (out_has_target != NULL) *out_has_target = true;
+            return dev_ui.live_scene.lights[i].casts_shadows;
+        }
+    }
+    for (int ri = 0; ri < dev_ui.live_scene.tile_rule_count; ri++) {
+        if (strcmp(dev_ui.live_scene.tile_rules[ri].source_name, sname) == 0) {
+            if (out_has_target != NULL) *out_has_target = true;
+            return dev_ui.live_scene.tile_rules[ri].casts_shadows;
+        }
+    }
+    return false;
+}
+
+void dev_ui_toggle_selected_light_shadows(void)
+{
+    if (dev_ui.live_scene.source_count <= 0 ||
+        dev_ui.selected_source < 0 || dev_ui.selected_source >= dev_ui.live_scene.source_count) {
+        return;
+    }
+    const char *sname = dev_ui.live_scene.sources[dev_ui.selected_source].name;
+    bool found = false;
+    bool next = false;
+
+    if (dev_ui.selected_light >= 0 && dev_ui.selected_light < dev_ui.live_scene.light_count &&
+        strcmp(dev_ui.live_scene.lights[dev_ui.selected_light].source_name, sname) == 0) {
+        PlacedLight *pl = &dev_ui.live_scene.lights[dev_ui.selected_light];
+        pl->casts_shadows = !pl->casts_shadows;
+        next = pl->casts_shadows;
+        found = true;
+    } else {
+        for (int i = 0; i < dev_ui.live_scene.light_count; i++) {
+            if (strcmp(dev_ui.live_scene.lights[i].source_name, sname) == 0) {
+                PlacedLight *pl = &dev_ui.live_scene.lights[i];
+                pl->casts_shadows = !pl->casts_shadows;
+                next = pl->casts_shadows;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (!found) {
+        for (int ri = 0; ri < dev_ui.live_scene.tile_rule_count; ri++) {
+            if (strcmp(dev_ui.live_scene.tile_rules[ri].source_name, sname) == 0) {
+                if (!found) {
+                    next = !dev_ui.live_scene.tile_rules[ri].casts_shadows;
+                    found = true;
+                }
+                dev_ui.live_scene.tile_rules[ri].casts_shadows = next;
+            }
+        }
+    }
+    if (!found) {
+        return;
+    }
+    dev_ui_set_status_flash(next ? "LIGHT SHADOWS: ON" : "LIGHT SHADOWS: OFF");
     dev_ui.dirty = true;
 }
 

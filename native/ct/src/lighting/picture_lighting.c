@@ -223,6 +223,252 @@ static bool editor_is_open(void) { return false; }
 static bool editor_bypass_particles(void) { return false; }
 #endif
 
+/* ---- Dynamic BG & Sprite Tilemap Gobo Capture ---- */
+
+typedef struct DynamicGoboCache {
+    bool valid;
+    u16 place;
+    int source;
+    float rx, ry, rw, rh, thresh;
+    u32 bg_ver;
+    u32 pal_hash;
+    u32 frame_tag;
+} DynamicGoboCache;
+
+static DynamicGoboCache dyn_gobos[NSHVC_GOBOS_MAX];
+
+static float smoothstep_pl(float e0, float e1, float x)
+{
+    float t = e1 > e0 ? (x - e0) / (e1 - e0) : (x >= e0 ? 1.0f : 0.0f);
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    return t * t * (3.0f - 2.0f * t);
+}
+
+static u32 hash_palette_fnv(void)
+{
+    u32 h = 2166136261u;
+    for (int i = 0; i < 256; i++) {
+        u16 c = picture.colours[i];
+        h ^= (u32)(c & 0xFFu);
+        h *= 16777619u;
+        h ^= (u32)(c >> 8);
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static u32 bg_version_sig(void)
+{
+    u32 h = 2166136261u;
+    for (int i = 0; i < 3; i++) {
+        const Layer *ly = &picture.layer[i];
+        h ^= ly->tiles ? ly->tiles->version : 0u;
+        h *= 16777619u;
+        h ^= ly->map ? ly->map->version : 0u;
+        h *= 16777619u;
+    }
+    h ^= (u32)(picture.main | (picture.sub << 8));
+    h *= 16777619u;
+    return h;
+}
+
+static bool sample_bg_layer_pixel(int layer, int prio, int wx, int wy, u16 *out_bgr15)
+{
+    const Layer *ly = &picture.layer[layer];
+    if (ly->tiles == NULL || ly->tiles->tiles == NULL || ly->map == NULL || ly->map->cells == NULL) {
+        return false;
+    }
+    int mw = (int)ly->map->width;
+    int mh = (int)ly->map->height;
+    if (mw <= 0 || mh <= 0) {
+        return false;
+    }
+    int cx = (wx >> 3) % mw;
+    int cy = (wy >> 3) % mh;
+    if (cx < 0) cx += mw;
+    if (cy < 0) cy += mh;
+    const Cell *cell = &ly->map->cells[cy * mw + cx];
+    if ((int)cell->priority != prio) {
+        return false;
+    }
+    u32 tid = (u32)ly->first_tile + (u32)cell->tile;
+    if (tid >= ly->tiles->count) {
+        return false;
+    }
+    int tx = wx & 7;
+    int ty = wy & 7;
+    if (cell->hflip) tx = 7 - tx;
+    if (cell->vflip) ty = 7 - ty;
+    u8 idx = ly->tiles->tiles[tid].dots[ty][tx];
+    if (idx == 0) {
+        return false;
+    }
+    u32 col_idx = (u32)cell->palette * (u32)ly->tiles->colours + (u32)idx;
+    if (col_idx >= 256u) {
+        return false;
+    }
+    *out_bgr15 = picture.colours[col_idx];
+    return true;
+}
+
+static bool capture_bg_pixel(int wx, int wy, int cap_src, u16 *out_bgr15)
+{
+    static const int order[6][2] = {
+        { LAYER_3, 1 }, { LAYER_1, 1 }, { LAYER_2, 1 },
+        { LAYER_1, 0 }, { LAYER_2, 0 }, { LAYER_3, 0 }
+    };
+    if (cap_src == LIGHT_GOBO_CAP_BG1 || cap_src == LIGHT_GOBO_CAP_BG2 || cap_src == LIGHT_GOBO_CAP_BG3) {
+        int l = cap_src == LIGHT_GOBO_CAP_BG1 ? LAYER_1
+              : cap_src == LIGHT_GOBO_CAP_BG2 ? LAYER_2 : LAYER_3;
+        return sample_bg_layer_pixel(l, 1, wx, wy, out_bgr15)
+            || sample_bg_layer_pixel(l, 0, wx, wy, out_bgr15);
+    }
+    u8 shown = (u8)(picture.main | picture.sub);
+    for (int i = 0; i < 6; i++) {
+        int l = order[i][0];
+        if ((shown & (SHOW_1 << l)) == 0) {
+            continue;
+        }
+        if (sample_bg_layer_pixel(l, order[i][1], wx, wy, out_bgr15)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool capture_sprite_pixel(int wx, int wy, u16 *out_bgr15)
+{
+    int px = wx - MapLayerX(&field_map.layers[LAYER_1]);
+    int py = wy - MapLayerY(&field_map.layers[LAYER_1]);
+    for (unsigned i = 0; i < SPRITES; i++) {
+        const Sprite *sp = &picture.sprites[i];
+        if (!sp->shown) {
+            continue;
+        }
+        const TileSet *ts = sp->set == 0 ? picture.sprite_tiles : picture.more_sprite_tiles[sp->set - 1];
+        if (ts == NULL || ts->tiles == NULL) {
+            continue;
+        }
+        int sz = sp->large ? picture.sprite_large : picture.sprite_small;
+        int sw = sp->wide != 0 ? (int)sp->wide * 8 : sz;
+        int sh = sp->high != 0 ? (int)sp->high * 8 : sz;
+        int sx = px - (int)sp->x;
+        int sy = py - (int)sp->y;
+        if (sx < 0 || sx >= sw || sy < 0 || sy >= sh) {
+            continue;
+        }
+        if (sp->hflip) sx = sw - 1 - sx;
+        if (sp->vflip) sy = sh - 1 - sy;
+        u32 row_t = (((u32)sp->tile >> 4) + (u32)(sy >> 3)) & 0x0Fu;
+        u32 col_t = (((u32)sp->tile & 0x0Fu) + (u32)(sx >> 3)) & 0x0Fu;
+        u32 tid = ((u32)sp->tile & ~0xFFu) | (row_t << 4) | col_t;
+        if (tid >= ts->count) {
+            continue;
+        }
+        u8 idx = ts->tiles[tid].dots[sy & 7][sx & 7];
+        if (idx == 0) {
+            continue;
+        }
+        if (sp->palette < 8) {
+            *out_bgr15 = picture.colours[128u + (u32)sp->palette * 16u + (u32)idx];
+        } else {
+            u32 mi = (u32)(sp->palette - 8) * 16u + (u32)idx;
+            if (mi >= (u32)((SPRITE_PALETTES - 8) * 16)) {
+                continue;
+            }
+            *out_bgr15 = picture.more_colours[mi];
+        }
+        return true;
+    }
+    return false;
+}
+
+static uint8_t resolve_captured_gobo_slot(u16 place, int cap_src,
+                                          float rx, float ry, float rw, float rh,
+                                          float thresh, int *next_slot)
+{
+    if (*next_slot < 1) *next_slot = 1;
+    if (*next_slot >= NSHVC_GOBOS_MAX || rw < 2.0f || rh < 2.0f || cap_src == LIGHT_GOBO_CAP_NONE) {
+        return 0;
+    }
+    int slot = (*next_slot)++;
+    u32 bg_ver = bg_version_sig();
+    u32 pal_hash = hash_palette_fnv();
+    bool has_spr = (cap_src == LIGHT_GOBO_CAP_SPRITES || cap_src == LIGHT_GOBO_CAP_BG_SPRITES);
+    u32 ftag = has_spr ? (u32)(nshvc_updates() & 0xFFFFFFFFu) : 0u;
+    DynamicGoboCache *c = &dyn_gobos[slot];
+    if (c->valid && !has_spr && c->place == place && c->source == cap_src
+        && fabsf(c->rx - rx) < 0.05f && fabsf(c->ry - ry) < 0.05f
+        && fabsf(c->rw - rw) < 0.05f && fabsf(c->rh - rh) < 0.05f
+        && fabsf(c->thresh - thresh) < 0.005f
+        && c->bg_ver == bg_ver && c->pal_hash == pal_hash) {
+        return (uint8_t)slot;
+    }
+    if (c->valid && has_spr && c->frame_tag == ftag && c->place == place && c->source == cap_src) {
+        return (uint8_t)slot;
+    }
+
+    u32 cw = (u32)lroundf(rw);
+    u32 ch = (u32)lroundf(rh);
+    if (cw < 2u) cw = 2u;
+    if (cw > NSHVC_GOBO_SIZE) cw = NSHVC_GOBO_SIZE;
+    if (ch < 2u) ch = 2u;
+    if (ch > NSHVC_GOBO_SIZE) ch = NSHVC_GOBO_SIZE;
+
+    uint32_t rgba[NSHVC_GOBO_SIZE * NSHVC_GOBO_SIZE];
+    for (u32 y = 0; y < ch; y++) {
+        int wy = (int)floorf(ry + ((float)y + 0.5f) * rh / (float)ch);
+        for (u32 x = 0; x < cw; x++) {
+            int wx = (int)floorf(rx + ((float)x + 0.5f) * rw / (float)cw);
+            u16 bgr15 = 0;
+            bool hit = false;
+            if (cap_src == LIGHT_GOBO_CAP_SPRITES) {
+                hit = capture_sprite_pixel(wx, wy, &bgr15);
+            } else if (cap_src == LIGHT_GOBO_CAP_BG_SPRITES) {
+                hit = capture_sprite_pixel(wx, wy, &bgr15)
+                   || capture_bg_pixel(wx, wy, LIGHT_GOBO_CAP_BG, &bgr15);
+            } else {
+                hit = capture_bg_pixel(wx, wy, cap_src, &bgr15);
+            }
+            float a = 0.0f, rr = 1.0f, gg = 1.0f, bb = 1.0f;
+            if (hit) {
+                u32 rv = (u32)(bgr15 & 31u);
+                u32 gv = (u32)((bgr15 >> 5) & 31u);
+                u32 bv = (u32)((bgr15 >> 10) & 31u);
+                float r = (float)((rv << 3) | (rv >> 2)) / 255.0f;
+                float g = (float)((gv << 3) | (gv >> 2)) / 255.0f;
+                float b = (float)((bv << 3) | (bv >> 2)) / 255.0f;
+                float luma = 0.299f * r + 0.587f * g + 0.114f * b;
+                float maxc = fmaxf(r, fmaxf(g, b));
+                float sig = fmaxf(luma, maxc * 0.85f);
+                a = smoothstep_pl(thresh, thresh + 0.22f, sig);
+                if (a >= 0.004f) {
+                    /* Gentle saturation boost so authentic stained-glass colors read richly on stone. */
+                    rr = ls_clampf(luma + (r - luma) * 1.28f, 0.0f, 1.0f);
+                    gg = ls_clampf(luma + (g - luma) * 1.28f, 0.0f, 1.0f);
+                    bb = ls_clampf(luma + (b - luma) * 1.28f, 0.0f, 1.0f);
+                }
+            }
+            u32 au = (u32)(a * 255.0f + 0.5f);
+            u32 ru = (u32)(rr * 255.0f + 0.5f);
+            u32 gu = (u32)(gg * 255.0f + 0.5f);
+            u32 bu = (u32)(bb * 255.0f + 0.5f);
+            rgba[y * cw + x] = (au << 24) | (ru << 16) | (gu << 8) | bu;
+        }
+    }
+    nshvc_lighting_gobo_set((uint8_t)slot, rgba, cw, ch, 0u);
+    c->valid = true;
+    c->place = place;
+    c->source = cap_src;
+    c->rx = rx; c->ry = ry; c->rw = rw; c->rh = rh;
+    c->thresh = thresh;
+    c->bg_ver = bg_ver;
+    c->pal_hash = pal_hash;
+    c->frame_tag = ftag;
+    return (uint8_t)slot;
+}
+
 /* ---- Generic Data-Driven Scene Lighting Builder ---- */
 
 static void build_scene_lighting(nshvc_lighting *L,
@@ -339,20 +585,12 @@ static void build_scene_lighting(nshvc_lighting *L,
             L->map_offset_y = my;
             L->time_sec = (float)t;
         }
-    } else if (S->indoor) {
-        L->lit_layers = (uint8_t)(NSHVC_LIGHT_ALL & ~NSHVC_LIGHT_BACKDROP);
-        L->shadow_layers = S->shadow_bg2_only
-                         ? NSHVC_LIGHT_BG2
-                         : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2);
-        L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
-        L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
-        L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
-        L->map_offset_y = (float)MapLayerY(&field_map.layers[LAYER_1]) - (float)picture_rows_above();
     } else {
         L->lit_layers = NSHVC_LIGHT_ALL;
         L->shadow_layers = S->shadow_bg2_only
                          ? (NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP)
                          : (NSHVC_LIGHT_BG1 | NSHVC_LIGHT_BG2 | NSHVC_LIGHT_BACKDROP);
+        L->mask_void = S->indoor ? 1 : 0;
         L->water_shimmer = ls_clampf(water_shimmer, 0.0f, 1.0f);
         L->canopy_dapple = ls_clampf(canopy_dapple, 0.0f, 1.0f);
         L->map_offset_x = (float)MapLayerX(&field_map.layers[LAYER_1]) - (float)view.margin;
@@ -370,6 +608,7 @@ static void build_scene_lighting(nshvc_lighting *L,
     /* Deferred core-glow sub-lights so every primary light gets a slot before cores fill remaining budget. */
     nshvc_point_light cores[NSHVC_LIGHTS_MAX];
     uint32_t core_count = 0;
+    int next_gobo_slot = lighting_config_gobo_count();
 
     /* 1. World-space placed lights ([[lights]]). */
     for (int i = 0; i < S->light_count && *light_count < NSHVC_LIGHTS_MAX; i++) {
@@ -431,6 +670,26 @@ static void build_scene_lighting(nshvc_lighting *L,
         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
         float pl_angle = pl->has_angle ? pl->dir_angle : src->dir_angle;
+        uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
+        lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
+        uint8_t gobo_prof = (uint8_t)lighting_config_find_gobo(src->gobo_profile);
+        if (!world && (pl->has_gobo_capture || (src->gobo_capture_w >= 2.0f && src->gobo_capture_h >= 2.0f))) {
+            float rx = pl->has_gobo_capture ? pl->gobo_capture_x : src->gobo_capture_x;
+            float ry = pl->has_gobo_capture ? pl->gobo_capture_y : src->gobo_capture_y;
+            float rw = pl->has_gobo_capture ? pl->gobo_capture_w : src->gobo_capture_w;
+            float rh = pl->has_gobo_capture ? pl->gobo_capture_h : src->gobo_capture_h;
+            int cap_src = src->gobo_capture_source != LIGHT_GOBO_CAP_NONE
+                        ? src->gobo_capture_source : LIGHT_GOBO_CAP_BG;
+            uint8_t dyn_slot = resolve_captured_gobo_slot(S->place, cap_src, rx, ry, rw, rh,
+                                                          src->gobo_capture_threshold, &next_gobo_slot);
+            if (dyn_slot != 0) {
+                gobo_prof = dyn_slot;
+            }
+        }
+        bool sh_mirror = pl->has_shaft_mirror ? pl->shaft_mirror : src->shaft_mirror;
+        float sh_offset = pl->has_shaft_offset ? pl->shaft_uv_offset : src->shaft_uv_offset;
+        float gobo_angle = pl->has_gobo_angle ? pl->gobo_angle : src->gobo_angle;
+        float gobo_offset_x = pl->has_gobo_offset ? pl->gobo_offset_x : src->gobo_offset_x;
         lights[(*light_count)++] = (nshvc_point_light){
             .x = lx + jx,
             .y = ly + jy,
@@ -448,7 +707,21 @@ static void build_scene_lighting(nshvc_lighting *L,
             .width = src->width * pl->radius_scale,
             .shaft_strength = src->shaft_strength,
             .shaft_contrast = src->shaft_contrast,
-            .shaft_streaks = src->shaft_streaks
+            .shaft_streaks = src->shaft_streaks,
+            .shaft_profile = sh_prof,
+            .shaft_secondary_profile = sh_sec,
+            .shaft_motion = sh_motion,
+            .shaft_flags = sh_mirror ? NSHVC_SHAFT_MIRROR : 0u,
+            .shaft_blur = src->shaft_blur,
+            .shaft_gobo = src->shaft_gobo,
+            .shaft_uv_scale = src->shaft_uv_scale,
+            .shaft_uv_offset = sh_offset,
+            .gobo_profile = gobo_prof,
+            .gobo_start = src->gobo_start,
+            .gobo_end = src->gobo_end,
+            .gobo_width = src->gobo_width,
+            .gobo_angle = gobo_angle,
+            .gobo_offset_x = gobo_offset_x
         };
 
         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
@@ -520,6 +793,9 @@ static void build_scene_lighting(nshvc_lighting *L,
                         uint8_t sflags = source_light_flags(src);
                         uint8_t sshape = (src->shape >= NSHVC_LIGHT_POINT && src->shape <= NSHVC_LIGHT_AREA)
                                        ? (uint8_t)src->shape : (uint8_t)NSHVC_LIGHT_POINT;
+                        uint8_t sh_prof = 0, sh_sec = 0, sh_motion = 0;
+                        lighting_config_resolve_shaft(src, &sh_prof, &sh_sec, &sh_motion);
+                        uint8_t gobo_prof = (uint8_t)lighting_config_find_gobo(src->gobo_profile);
                         lights[(*light_count)++] = (nshvc_point_light){
                             .x = lx, .y = ly,
                             .radius = ls_clampf(rad + drad, 4.0f, 280.0f),
@@ -536,7 +812,21 @@ static void build_scene_lighting(nshvc_lighting *L,
                             .width = src->width * tr->scale,
                             .shaft_strength = src->shaft_strength,
                             .shaft_contrast = src->shaft_contrast,
-                            .shaft_streaks = src->shaft_streaks
+                            .shaft_streaks = src->shaft_streaks,
+                            .shaft_profile = sh_prof,
+                            .shaft_secondary_profile = sh_sec,
+                            .shaft_motion = sh_motion,
+                            .shaft_flags = src->shaft_mirror ? NSHVC_SHAFT_MIRROR : 0u,
+                            .shaft_blur = src->shaft_blur,
+                            .shaft_gobo = src->shaft_gobo,
+                            .shaft_uv_scale = src->shaft_uv_scale,
+                            .shaft_uv_offset = src->shaft_uv_offset,
+                            .gobo_profile = gobo_prof,
+                            .gobo_start = src->gobo_start,
+                            .gobo_end = src->gobo_end,
+                            .gobo_width = src->gobo_width,
+                            .gobo_angle = src->gobo_angle,
+                            .gobo_offset_x = src->gobo_offset_x
                         };
                         if (src->core_intensity > 0.001f && core_count < NSHVC_LIGHTS_MAX) {
                             cores[core_count++] = (nshvc_point_light){

@@ -157,6 +157,40 @@ void lc_sanitize_source(LightSourceTuning *s)
                       ? lc_clampf_safe(s->shaft_contrast, 0.0f, 1.0f, 0.72f) : 0.72f;
     s->shaft_streaks = (s->shaft_streaks > 0.5f)
                      ? lc_clampf_safe(s->shaft_streaks, 2.0f, 10.0f, 4.0f) : 4.0f;
+    if (s->shaft_profile[0] == '\0') {
+        lc_copy_str(s->shaft_profile, sizeof s->shaft_profile, "fluted");
+    }
+    if (s->shaft_motion < LIGHT_SHAFT_MOTION_AUTO || s->shaft_motion > NSHVC_SHAFT_MOTION_SWELL) {
+        s->shaft_motion = LIGHT_SHAFT_MOTION_AUTO;
+    }
+    s->shaft_blur = lc_clampf_safe(s->shaft_blur, 0.0f, 1.0f, 0.45f);
+    s->shaft_gobo = lc_clampf_safe(s->shaft_gobo, 0.0f, 1.0f, 0.0f);
+    s->shaft_uv_scale = (s->shaft_uv_scale > 0.01f)
+                      ? lc_clampf_safe(s->shaft_uv_scale, 0.25f, 4.0f, 1.0f) : 1.0f;
+    if (!isfinite(s->shaft_uv_offset)) {
+        s->shaft_uv_offset = 0.0f;
+    } else {
+        s->shaft_uv_offset = fmodf(s->shaft_uv_offset, 1.0f);
+        if (s->shaft_uv_offset < 0.0f) s->shaft_uv_offset += 1.0f;
+    }
+    s->gobo_start = lc_clampf_safe(s->gobo_start, 0.0f, 0.98f, 0.0f);
+    s->gobo_end = (s->gobo_end > s->gobo_start + 0.02f)
+                ? lc_clampf_safe(s->gobo_end, 0.02f, 1.0f, 1.0f) : 1.0f;
+    s->gobo_width = (s->gobo_width > 0.05f)
+                  ? lc_clampf_safe(s->gobo_width, 0.25f, 4.0f, 1.0f) : 1.0f;
+    s->gobo_angle = lc_clampf_safe(s->gobo_angle, -90.0f, 90.0f, 0.0f);
+    s->gobo_offset_x = lc_clampf_safe(s->gobo_offset_x, -128.0f, 128.0f, 0.0f);
+    if (s->gobo_capture_source < LIGHT_GOBO_CAP_NONE || s->gobo_capture_source > LIGHT_GOBO_CAP_BG_SPRITES) {
+        s->gobo_capture_source = LIGHT_GOBO_CAP_NONE;
+    }
+    s->gobo_capture_w = lc_clampf_safe(s->gobo_capture_w, 0.0f, 128.0f, 0.0f);
+    s->gobo_capture_h = lc_clampf_safe(s->gobo_capture_h, 0.0f, 128.0f, 0.0f);
+    if (s->gobo_capture_w >= 2.0f && s->gobo_capture_h >= 2.0f && s->gobo_capture_source == LIGHT_GOBO_CAP_NONE) {
+        s->gobo_capture_source = LIGHT_GOBO_CAP_BG;
+    }
+    s->gobo_capture_threshold = (s->gobo_capture_threshold > 0.001f)
+                              ? lc_clampf_safe(s->gobo_capture_threshold, 0.0f, 0.90f, 0.22f)
+                              : 0.22f;
     if (s->has_particles) {
         if (s->particle_kind < PARTICLE_EMBERS || s->particle_kind > PARTICLE_ERA_SNOW) {
             s->particle_kind = PARTICLE_DUST;
@@ -178,6 +212,220 @@ void lc_sanitize_light_template(LightTemplate *lt)
 {
     lt->era_index = lc_parse_era_index(lt->era);
     lc_sanitize_source(&lt->tuning);
+}
+
+static float smoothstep01_lc(float x)
+{
+    if (x <= 0.0f) return 0.0f;
+    if (x >= 1.0f) return 1.0f;
+    return x * x * (3.0f - 2.0f * x);
+}
+
+void lc_sanitize_shaft_profile(ShaftProfileDef *p)
+{
+    if (p->id[0] == '\0') {
+        lc_copy_str(p->id, sizeof p->id, "profile");
+    }
+    if (p->label[0] == '\0') {
+        lc_copy_str(p->label, sizeof p->label, p->id);
+    }
+    p->edge_softness = lc_clampf_safe(p->edge_softness, 0.0f, 0.15f, 0.015f);
+    if (p->default_motion < NSHVC_SHAFT_MOTION_NONE || p->default_motion > NSHVC_SHAFT_MOTION_SWELL) {
+        p->default_motion = NSHVC_SHAFT_MOTION_NONE;
+    }
+    if (p->span_count < 0) p->span_count = 0;
+    if (p->span_count > LIGHT_SHAFT_SPANS_MAX) p->span_count = LIGHT_SHAFT_SPANS_MAX;
+    for (int i = 0; i < p->span_count; i++) {
+        ShaftProfileSpan *sp = &p->spans[i];
+        sp->u0 = lc_clampf_safe(sp->u0, 0.0f, 1.0f, 0.0f);
+        sp->u1 = lc_clampf_safe(sp->u1, 0.0f, 1.0f, 1.0f);
+        if (sp->u1 < sp->u0) {
+            float tmp = sp->u0;
+            sp->u0 = sp->u1;
+            sp->u1 = tmp;
+        }
+        sp->alpha = lc_clampf_safe(sp->alpha, 0.0f, 1.0f, 1.0f);
+        sp->r = lc_clampf_safe(sp->r, 0.0f, 1.0f, 1.0f);
+        sp->g = lc_clampf_safe(sp->g, 0.0f, 1.0f, 1.0f);
+        sp->b = lc_clampf_safe(sp->b, 0.0f, 1.0f, 1.0f);
+    }
+}
+
+void lc_upload_shaft_profiles(void)
+{
+    uint32_t rgba[NSHVC_SHAFT_PROFILE_WIDTH];
+    for (int slot = 1; slot < lc_store.shaft_profile_count && slot < NSHVC_SHAFT_PROFILES_MAX; slot++) {
+        const ShaftProfileDef *p = &lc_store.shaft_profiles[slot];
+        float soft = p->edge_softness > 0.002f ? p->edge_softness : 0.002f;
+        for (int x = 0; x < NSHVC_SHAFT_PROFILE_WIDTH; x++) {
+            float u = ((float)x + 0.5f) / (float)NSHVC_SHAFT_PROFILE_WIDTH;
+            float a_out = 0.0f;
+            float wa = 0.0f, r_acc = 0.0f, g_acc = 0.0f, b_acc = 0.0f;
+            for (int si = 0; si < p->span_count; si++) {
+                const ShaftProfileSpan *sp = &p->spans[si];
+                float dl = smoothstep01_lc((u - (sp->u0 - soft)) / (2.0f * soft));
+                float dr = smoothstep01_lc(((sp->u1 + soft) - u) / (2.0f * soft));
+                float cov = dl * dr;
+                if (p->wrap) {
+                    /* Seam-wrap coverage near 0 and 1 for seamless drifting profiles. */
+                    float dl_p = smoothstep01_lc(((u + 1.0f) - (sp->u0 - soft)) / (2.0f * soft));
+                    float dr_p = smoothstep01_lc(((sp->u1 + soft) - (u + 1.0f)) / (2.0f * soft));
+                    float dl_m = smoothstep01_lc(((u - 1.0f) - (sp->u0 - soft)) / (2.0f * soft));
+                    float dr_m = smoothstep01_lc(((sp->u1 + soft) - (u - 1.0f)) / (2.0f * soft));
+                    float c_p = dl_p * dr_p;
+                    float c_m = dl_m * dr_m;
+                    if (c_p > cov) cov = c_p;
+                    if (c_m > cov) cov = c_m;
+                }
+                if (cov <= 0.001f) {
+                    continue;
+                }
+                float w = cov * sp->alpha;
+                if (w > a_out) a_out = w;
+                wa += w;
+                r_acc += w * sp->r;
+                g_acc += w * sp->g;
+                b_acc += w * sp->b;
+            }
+            float rr = wa > 1e-4f ? r_acc / wa : 1.0f;
+            float gg = wa > 1e-4f ? g_acc / wa : 1.0f;
+            float bb = wa > 1e-4f ? b_acc / wa : 1.0f;
+            uint32_t au = (uint32_t)(lc_clampf_safe(a_out, 0.0f, 1.0f, 0.0f) * 255.0f + 0.5f);
+            uint32_t ru = (uint32_t)(lc_clampf_safe(rr,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            uint32_t gu = (uint32_t)(lc_clampf_safe(gg,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            uint32_t bu = (uint32_t)(lc_clampf_safe(bb,    0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+            rgba[x] = (au << 24) | (ru << 16) | (gu << 8) | bu;
+        }
+        nshvc_lighting_shaft_profile_set((uint8_t)slot, rgba, NSHVC_SHAFT_PROFILE_WIDTH,
+                                         p->wrap ? NSHVC_SHAFT_PROFILE_WRAP : 0u);
+    }
+}
+
+void lc_sanitize_gobo(GoboDef *g)
+{
+    if (g->id[0] == '\0') {
+        lc_copy_str(g->id, sizeof g->id, "gobo");
+    }
+    if (g->label[0] == '\0') {
+        lc_copy_str(g->label, sizeof g->label, g->id);
+    }
+    g->kind = (g->kind == LIGHT_GOBO_KIND_MOSAIC) ? LIGHT_GOBO_KIND_MOSAIC : LIGHT_GOBO_KIND_GRID;
+    if (g->cols < 1) g->cols = 1;
+    if (g->cols > 12) g->cols = 12;
+    if (g->rows < 1) g->rows = 1;
+    if (g->rows > 12) g->rows = 12;
+    g->arch = lc_clampf_safe(g->arch, 0.0f, 0.80f, 0.0f);
+    g->mullion = lc_clampf_safe(g->mullion, 0.0f, 0.50f, 0.12f);
+    g->transom = lc_clampf_safe(g->transom, 0.0f, 0.50f, 0.12f);
+    g->border = lc_clampf_safe(g->border, 0.0f, 0.40f, 0.06f);
+    g->edge_softness = lc_clampf_safe(g->edge_softness, 0.0f, 0.20f, 0.03f);
+    g->r = lc_clampf_safe(g->r, 0.0f, 1.0f, 1.0f);
+    g->g = lc_clampf_safe(g->g, 0.0f, 1.0f, 1.0f);
+    g->b = lc_clampf_safe(g->b, 0.0f, 1.0f, 1.0f);
+    if (g->palette_count < 0) g->palette_count = 0;
+    if (g->palette_count > LIGHT_GOBO_PALETTE_MAX) g->palette_count = LIGHT_GOBO_PALETTE_MAX;
+    for (int i = 0; i < g->palette_count; i++) {
+        for (int c = 0; c < 4; c++) {
+            g->pal_rgba[i][c] = lc_clampf_safe(g->pal_rgba[i][c], 0.0f, 1.0f, c == 0 ? 0.0f : 1.0f);
+        }
+    }
+    if (g->row_count < 0) g->row_count = 0;
+    if (g->row_count > LIGHT_GOBO_ROWS_MAX) g->row_count = LIGHT_GOBO_ROWS_MAX;
+}
+
+static float gobo_arch_cov(float u, float v, float arch, float soft)
+{
+    if (arch <= 0.001f || v >= arch) {
+        return 1.0f;
+    }
+    /* Pointed Gothic arch narrowing smoothly from full width at v = arch to apex at (0.5, 0.0). */
+    float t = v / arch; /* 0 at apex, 1 at springing line */
+    float half_w = 0.5f * sqrtf(t * (2.0f - t) * 0.55f + t * 0.45f);
+    float d = fabsf(u - 0.5f);
+    float edge = soft > 0.005f ? soft : 0.015f;
+    return 1.0f - smoothstep01_lc((d - (half_w - edge)) / (2.0f * edge));
+}
+
+void lc_upload_gobos(void)
+{
+    uint32_t rgba[NSHVC_GOBO_SIZE * NSHVC_GOBO_SIZE];
+    for (int slot = 1; slot < lc_store.gobo_count && slot < LIGHT_GOBOS_MAX; slot++) {
+        const GoboDef *g = &lc_store.gobos[slot];
+        float soft = g->edge_softness > 0.004f ? g->edge_softness : 0.004f;
+        for (int y = 0; y < NSHVC_GOBO_SIZE; y++) {
+            float v = ((float)y + 0.5f) / (float)NSHVC_GOBO_SIZE;
+            for (int x = 0; x < NSHVC_GOBO_SIZE; x++) {
+                float u = ((float)x + 0.5f) / (float)NSHVC_GOBO_SIZE;
+                float a = 0.0f, rr = 1.0f, gg = 1.0f, bb = 1.0f;
+                float arch_m = gobo_arch_cov(u, v, g->arch, soft * 0.8f);
+                if (g->kind == LIGHT_GOBO_KIND_MOSAIC && g->row_count > 0) {
+                    int ri = (int)floorf(v * (float)g->row_count);
+                    if (ri >= g->row_count) ri = g->row_count - 1;
+                    const char *row_str = g->grid_rows[ri];
+                    int rlen = (int)strlen(row_str);
+                    if (rlen > 0) {
+                        int ci = (int)floorf(u * (float)rlen);
+                        if (ci >= rlen) ci = rlen - 1;
+                        char ch = row_str[ci];
+                        for (int pi = 0; pi < g->palette_count; pi++) {
+                            if (g->pal_key[pi] == ch) {
+                                a  = g->pal_rgba[pi][0] * arch_m;
+                                rr = g->pal_rgba[pi][1];
+                                gg = g->pal_rgba[pi][2];
+                                bb = g->pal_rgba[pi][3];
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    /* Parametric grid window with optional outer frame, Gothic arch, mullions, and transoms. */
+                    float b = g->border;
+                    float m = arch_m;
+                    if (b > 0.001f) {
+                        float bx = smoothstep01_lc((u - (b - soft)) / (2.0f * soft))
+                                 * smoothstep01_lc(((1.0f - b + soft) - u) / (2.0f * soft));
+                        float by = smoothstep01_lc((v - (b * 0.6f - soft)) / (2.0f * soft))
+                                 * smoothstep01_lc(((1.0f - b + soft) - v) / (2.0f * soft));
+                        m *= bx * by;
+                        if (g->arch > 0.001f && v < g->arch) {
+                            m = fminf(m, gobo_arch_cov(u, v + b * 0.5f, g->arch, soft * 0.8f));
+                        }
+                    }
+                    float u_in = b < 0.45f ? (u - b) / (1.0f - 2.0f * b) : 0.5f;
+                    float v_in = b < 0.45f ? (v - b * 0.5f) / (1.0f - 1.5f * b) : 0.5f;
+                    float fx = u_in * (float)g->cols;
+                    float fy = v_in * (float)g->rows;
+                    float cx = fx - floorf(fx);
+                    float cy = fy - floorf(fy);
+                    float hm = g->mullion * 0.5f;
+                    float ht = g->transom * 0.5f;
+                    float ms = soft * (float)g->cols;
+                    float ts = soft * (float)g->rows;
+                    float open_x = (g->cols > 1 && g->mullion > 0.001f)
+                                 ? smoothstep01_lc((cx - (hm - ms)) / (2.0f * ms))
+                                 * smoothstep01_lc(((1.0f - hm + ms) - cx) / (2.0f * ms))
+                                 : 1.0f;
+                    float open_y = (g->rows > 1 && g->transom > 0.001f)
+                                 ? smoothstep01_lc((cy - (ht - ts)) / (2.0f * ts))
+                                 * smoothstep01_lc(((1.0f - ht + ts) - cy) / (2.0f * ts))
+                                 : 1.0f;
+                    a = m * open_x * open_y;
+                    rr = g->r;
+                    gg = g->g;
+                    bb = g->b;
+                }
+                if (a < 0.004f) {
+                    rr = gg = bb = 1.0f;
+                }
+                uint32_t au = (uint32_t)(lc_clampf_safe(a,  0.0f, 1.0f, 0.0f) * 255.0f + 0.5f);
+                uint32_t ru = (uint32_t)(lc_clampf_safe(rr, 0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+                uint32_t gu = (uint32_t)(lc_clampf_safe(gg, 0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+                uint32_t bu = (uint32_t)(lc_clampf_safe(bb, 0.0f, 1.0f, 1.0f) * 255.0f + 0.5f);
+                rgba[y * NSHVC_GOBO_SIZE + x] = (au << 24) | (ru << 16) | (gu << 8) | bu;
+            }
+        }
+        nshvc_lighting_gobo_set((uint8_t)slot, rgba, NSHVC_GOBO_SIZE, NSHVC_GOBO_SIZE, 0u);
+    }
 }
 
 void lc_sanitize_state(LightingState *st, int index)
@@ -422,6 +670,9 @@ static u64 compute_watch_signature(void)
     snprintf(path, sizeof path, "%s/light_presets.toml", lc_store.resolved_dir);
     h = fnv1a_u64(h, file_stat_hash(path));
 
+    snprintf(path, sizeof path, "%s/shaft_profiles.toml", lc_store.resolved_dir);
+    h = fnv1a_u64(h, file_stat_hash(path));
+
     /* Order-independent accumulator over all .toml files in lighting/scenes/. */
     char scenes_dir[1100];
     snprintf(scenes_dir, sizeof scenes_dir, "%s/scenes", lc_store.resolved_dir);
@@ -631,6 +882,9 @@ static void reload_catalogs(void)
 {
     lc_load_global_toml();
     lc_load_presets_toml();
+    lc_load_shaft_profiles_toml();
+    lc_upload_shaft_profiles();
+    lc_upload_gobos();
     lc_load_light_presets_toml();
     if (lighting_config_find_preset(lc_store.live_global.default_preset) < 0) {
         lc_copy_str(lc_store.live_global.default_preset,
@@ -777,6 +1031,84 @@ int lighting_config_guess_era_for_place(u16 place)
     return LIGHT_ERA_COMMON;
 }
 
+int lighting_config_shaft_profile_count(void)
+{
+    lighting_config_init();
+    return lc_store.shaft_profile_count;
+}
+
+const ShaftProfileDef *lighting_config_shaft_profile_at(int slot)
+{
+    lighting_config_init();
+    if (slot < 0 || slot >= lc_store.shaft_profile_count) {
+        return &lc_store.shaft_profiles[0];
+    }
+    return &lc_store.shaft_profiles[slot];
+}
+
+int lighting_config_find_shaft_profile(const char *id)
+{
+    lighting_config_init();
+    if (id == NULL || id[0] == '\0' || lc_str_ieq(id, "fluted")) {
+        return 0;
+    }
+    for (int i = 1; i < lc_store.shaft_profile_count; i++) {
+        if (lc_str_ieq(lc_store.shaft_profiles[i].id, id)) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+void lighting_config_resolve_shaft(const LightSourceTuning *src,
+                                   uint8_t *out_prof, uint8_t *out_sec, uint8_t *out_motion)
+{
+    int prof = lighting_config_find_shaft_profile(src->shaft_profile);
+    const ShaftProfileDef *pd = lighting_config_shaft_profile_at(prof);
+    int motion = src->shaft_motion;
+    if (motion < NSHVC_SHAFT_MOTION_NONE || motion > NSHVC_SHAFT_MOTION_SWELL) {
+        motion = pd->default_motion;
+    }
+    int sec = 0;
+    if (src->shaft_secondary[0] != '\0') {
+        sec = lighting_config_find_shaft_profile(src->shaft_secondary);
+    } else if (pd->default_secondary[0] != '\0') {
+        sec = lighting_config_find_shaft_profile(pd->default_secondary);
+    }
+    if (out_prof)   *out_prof = (uint8_t)prof;
+    if (out_sec)    *out_sec = (uint8_t)sec;
+    if (out_motion) *out_motion = (uint8_t)motion;
+}
+
+int lighting_config_gobo_count(void)
+{
+    lighting_config_init();
+    return lc_store.gobo_count;
+}
+
+const GoboDef *lighting_config_gobo_at(int slot)
+{
+    lighting_config_init();
+    if (slot < 0 || slot >= lc_store.gobo_count) {
+        return &lc_store.gobos[0];
+    }
+    return &lc_store.gobos[slot];
+}
+
+int lighting_config_find_gobo(const char *id)
+{
+    lighting_config_init();
+    if (id == NULL || id[0] == '\0' || lc_str_ieq(id, "none") || lc_str_ieq(id, "off")) {
+        return 0;
+    }
+    for (int i = 1; i < lc_store.gobo_count; i++) {
+        if (lc_str_ieq(lc_store.gobos[i].id, id)) {
+            return i;
+        }
+    }
+    return 0;
+}
+
 int lighting_scene_find_source(const LightingScene *scene, const char *name)
 {
     if (scene == NULL || name == NULL) {
@@ -825,9 +1157,29 @@ bool lighting_source_matches_template(const LightSourceTuning *src, const LightT
     if (src->shape != NSHVC_LIGHT_POINT) {
         if (fabsf(src->dir_angle - b->dir_angle) >= 0.1f || fabsf(src->cone_deg - b->cone_deg) >= 0.1f ||
             fabsf(src->shaft_strength - b->shaft_strength) >= 1e-3f ||
-            (src->shaft_strength > 0.005f &&
+            ((src->shaft_strength > 0.005f || src->shaft_gobo > 0.005f) &&
              (fabsf(src->shaft_contrast - b->shaft_contrast) >= 1e-2f ||
-              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f))) {
+              fabsf(src->shaft_streaks - b->shaft_streaks) >= 0.2f ||
+              !lc_str_ieq(src->shaft_profile, b->shaft_profile) ||
+              !lc_str_ieq(src->shaft_secondary, b->shaft_secondary) ||
+              src->shaft_motion != b->shaft_motion ||
+              fabsf(src->shaft_blur - b->shaft_blur) >= 1e-2f ||
+              fabsf(src->shaft_gobo - b->shaft_gobo) >= 1e-2f ||
+              fabsf(src->shaft_uv_scale - b->shaft_uv_scale) >= 1e-2f ||
+              fabsf(src->shaft_uv_offset - b->shaft_uv_offset) >= 1e-2f ||
+              src->shaft_mirror != b->shaft_mirror ||
+              !lc_str_ieq(src->gobo_profile, b->gobo_profile) ||
+              fabsf(src->gobo_start - b->gobo_start) >= 1e-2f ||
+              fabsf(src->gobo_end - b->gobo_end) >= 1e-2f ||
+              fabsf(src->gobo_width - b->gobo_width) >= 1e-2f ||
+              fabsf(src->gobo_angle - b->gobo_angle) >= 0.1f ||
+              fabsf(src->gobo_offset_x - b->gobo_offset_x) >= 0.1f ||
+              src->gobo_capture_source != b->gobo_capture_source ||
+              fabsf(src->gobo_capture_x - b->gobo_capture_x) >= 0.1f ||
+              fabsf(src->gobo_capture_y - b->gobo_capture_y) >= 0.1f ||
+              fabsf(src->gobo_capture_w - b->gobo_capture_w) >= 0.1f ||
+              fabsf(src->gobo_capture_h - b->gobo_capture_h) >= 0.1f ||
+              fabsf(src->gobo_capture_threshold - b->gobo_capture_threshold) >= 1e-2f))) {
             return false;
         }
         if (src->shape == NSHVC_LIGHT_AREA && fabsf(src->width - b->width) >= 0.1f) {
